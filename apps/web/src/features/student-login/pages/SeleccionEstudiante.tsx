@@ -66,7 +66,6 @@ export default function SeleccionEstudiante({
     return () => controlador.abort();
   }, [aula.id]);
 
-  // Paginación
   const totalPaginas = Math.max(1, Math.ceil(estudiantes.length / POR_PAGINA));
   const paginaSegura = Math.min(paginaActual, totalPaginas - 1);
   const inicio = paginaSegura * POR_PAGINA;
@@ -138,7 +137,6 @@ export default function SeleccionEstudiante({
             ))}
           </div>
 
-          {/* Paginación: solo si hay más de 4 alumnos */}
           {totalPaginas > 1 && (
             <div className="mt-[4vh] flex items-center justify-center gap-6">
               <div className="flex w-40 justify-end">

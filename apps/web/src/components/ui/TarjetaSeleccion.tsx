@@ -9,7 +9,6 @@ interface TarjetaSeleccionProps {
   onClick: () => void;
 }
 
-// Cuanto más largo el nombre, más pequeña la letra (mínimo 60%)
 const factorTamano = (texto: string): number => {
   const n = texto.length;
   if (n <= 10) return 1;
@@ -18,7 +17,6 @@ const factorTamano = (texto: string): number => {
   return 0.62;
 };
 
-/** Tarjeta con cuadro de inicial, título, subtítulo y flecha. La usan "Elige tu clase" y "¿Quién eres?". */
 export default function TarjetaSeleccion({
   color,
   inicial,
@@ -38,7 +36,6 @@ export default function TarjetaSeleccion({
       </div>
 
       <div className="min-w-0 flex-1">
-        {/* Sin line-clamp: el nombre se muestra siempre completo, en las líneas que haga falta */}
         <h3
           className="mb-1 break-words font-bold leading-tight text-black"
           style={{

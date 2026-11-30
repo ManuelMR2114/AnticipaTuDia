@@ -55,12 +55,16 @@ export default function InicioSesionClase({ onVolver, onSeleccionarClase }: Inic
     return () => controlador.abort();
   }, []);
 
-  // Paginación
+  
   const totalPaginas = Math.max(1, Math.ceil(clases.length / POR_PAGINA));
   const paginaSegura = Math.min(paginaActual, totalPaginas - 1);
   const inicio = paginaSegura * POR_PAGINA;
   const clasesVisibles = clases.slice(inicio, inicio + POR_PAGINA);
 
+
+
+
+  
   return (
     <div className="flex min-h-screen w-full">
       <PanelLateral />
@@ -122,7 +126,6 @@ export default function InicioSesionClase({ onVolver, onSeleccionarClase }: Inic
             ))}
           </div>
 
-          {/* Paginación: solo si hay más de 4 clases */}
           {totalPaginas > 1 && (
             <div className="mt-[4vh] flex items-center justify-center gap-6">
               <div className="flex w-40 justify-end">
