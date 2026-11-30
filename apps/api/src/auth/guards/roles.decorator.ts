@@ -1,6 +1,9 @@
 import { SetMetadata } from '@nestjs/common';
+import type { UserRole } from '@agenda/shared';
 
-export const Roles = (...roles: string[]) =>
-    SetMetadata('roles', roles);
+export const ROLES_KEY = 'roles';
 
-//esto es solamente para poder usar @Roles como si fuera un decorador de nestjs nada más
+// Tipado con UserRole: un rol mal escrito ya no compila, en vez de
+// denegar (o permitir) en silencio en tiempo de ejecución.
+export const Roles = (...roles: UserRole[]) =>
+    SetMetadata(ROLES_KEY, roles);

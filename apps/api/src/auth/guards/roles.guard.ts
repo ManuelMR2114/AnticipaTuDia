@@ -5,7 +5,9 @@ import {
     Injectable,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import type { UserRole } from '@agenda/shared';
 
+import { ROLES_KEY } from './roles.decorator.js';
 import { SupabaseUser } from './supabase-user.js';
 
 @Injectable()
@@ -18,8 +20,8 @@ export class RolesGuard implements CanActivate {
         context: ExecutionContext,
     ): boolean {
         const requiredRoles =
-            this.reflector.getAllAndOverride<string[]>(
-                'roles',
+            this.reflector.getAllAndOverride<UserRole[]>(
+                ROLES_KEY,
                 [context.getHandler(), context.getClass()],
             );
 

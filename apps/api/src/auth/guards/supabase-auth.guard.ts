@@ -7,6 +7,7 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 
+import type { UserRole } from '@agenda/shared';
 import { SupabaseService } from '../../supabase/supabase.service.js';
 
 interface AuthenticatedRequest {
@@ -16,7 +17,7 @@ interface AuthenticatedRequest {
   user?: {
     sub: string;
     role: string;
-    user_role: string;
+    user_role: UserRole;
     email?: string;
   };
 }
@@ -74,7 +75,7 @@ export class SupabaseAuthGuard implements CanActivate {
         .select('role, deactivated_at')
         .eq('id', user.id)
         .maybeSingle<{
-          role: string;
+          role: UserRole;
           deactivated_at: string | null;
         }>();
 
