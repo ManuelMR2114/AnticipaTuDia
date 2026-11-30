@@ -24,8 +24,8 @@ interface AuthedRequest {
 }
 
 /**
- * OJO: RolesGuard solo lee @Roles() del MÉTODO, no de la clase. Un método sin
- * @Roles('admin') queda abierto a cualquier usuario autenticado (incluido un alumno).
+ * RolesGuard es fail-closed: un método sin @Roles (de método o de clase)
+ * se deniega con 403, no queda abierto a cualquier usuario autenticado.
  */
 @Controller('users')
 @UseGuards(SupabaseAuthGuard, RolesGuard)

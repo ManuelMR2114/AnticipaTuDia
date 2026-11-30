@@ -18,15 +18,17 @@ export class RolesGuard implements CanActivate {
         context: ExecutionContext,
     ): boolean {
         const requiredRoles =
-            this.reflector.get<string[]>(
+            this.reflector.getAllAndOverride<string[]>(
                 'roles',
-                context.getHandler(),
+                [context.getHandler(), context.getClass()],
             );
 
-        // Si el endpoint no tiene @Roles(),
-        // no necesitamos comprobar ningún rol.
-        if (!requiredRoles) {
-            return true;
+        // Fail-closed: un endpoint protegido con este guard que olvida
+        // su @Roles() (de método o de clase) se deniega, no se permite.
+        if (!requiredRoles || requiredRoles.length === 0) {
+            throw new ForbiddenException(
+                'Insufficient permissions',
+            );
         }
 
         const request =

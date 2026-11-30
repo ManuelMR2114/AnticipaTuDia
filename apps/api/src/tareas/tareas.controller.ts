@@ -29,8 +29,8 @@ import { TasksService } from './tareas.service.js';
 import { UpdateTaskDto } from './update-task.dto.js';
 
 /**
- * OJO: RolesGuard solo lee @Roles() del MÉTODO, no de la clase. Todos los métodos de
- * este controlador llevan su @Roles. Los @Roles dan un 403 rápido; la regla de verdad
+ * RolesGuard es fail-closed: un método sin @Roles se deniega con 403.
+ * Los @Roles dan un 403 rápido; la regla de verdad
  * (por ejemplo, "este tutor no es el de ese alumno") la aplica la base de datos.
  */
 @Controller('tasks')

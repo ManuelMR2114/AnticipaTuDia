@@ -18,8 +18,8 @@ import { LinkStudentDto } from './link-student.dto.js';
 import { StudentLinksService } from './vinculos.service.js';
 
 /**
- * OJO: RolesGuard solo lee @Roles() del MÉTODO, no de la clase. Todos los métodos
- * de este controlador llevan su @Roles.
+ * RolesGuard es fail-closed: un método sin @Roles se deniega con 403.
+ * Todos los métodos de este controlador llevan su @Roles.
  */
 @Controller('student-links')
 @UseGuards(SupabaseAuthGuard, RolesGuard)
