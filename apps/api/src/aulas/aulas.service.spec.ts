@@ -31,6 +31,20 @@ function serviceWithStudents(names: string[]) {
 }
 
 describe('ClassroomsService', () => {
+    it('findAll mapea las aulas a camelCase', async () => {
+        const service = serviceWithResult({
+            data: [
+                { id: 'aula-1', name: 'Infantil 4A', group_name: 'A' },
+                { id: 'aula-2', name: 'Primaria 1B', group_name: null },
+            ],
+            error: null,
+        });
+        await expect(service.findAll()).resolves.toEqual([
+            { id: 'aula-1', name: 'Infantil 4A', groupName: 'A' },
+            { id: 'aula-2', name: 'Primaria 1B', groupName: null },
+        ]);
+    });
+
     it('findByStudent mapea el aula anidada del join (sin as any)', async () => {
         const service = serviceWithResult({
             data: {
