@@ -1,10 +1,9 @@
 import {
     BadRequestException,
     Injectable,
-    InternalServerErrorException,
     Logger,
-    ServiceUnavailableException,
 } from '@nestjs/common';
+import { dbFailure, serviceFailure } from '../common/rpc-error.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
 import { UserProfilesService } from './user-profiles.service.js';
 
@@ -36,8 +35,7 @@ export class UsersAdminService {
             ban_duration: BAJA_INDEFINIDA,
         });
         if (error) {
-            this.logger.error(`No se pudo bloquear al usuario en Auth: ${error.message}`);
-            throw new ServiceUnavailableException('Servicio no disponible');
+            throw serviceFailure(error, this.logger, 'auth/ban-user');
         }
 
         const { error: errorPerfil } = await this.supabase.admin
@@ -47,8 +45,7 @@ export class UsersAdminService {
             .is('deactivated_at', null);
 
         if (errorPerfil) {
-            this.logger.error(`Error marcando la baja: ${errorPerfil.message}`);
-            throw new InternalServerErrorException('No se pudo completar la baja');
+            throw dbFailure(errorPerfil, this.logger, 'profiles/deactivate');
         }
     }
 
@@ -72,8 +69,7 @@ export class UsersAdminService {
             .eq('id', id);
 
         if (error) {
-            this.logger.error(`Error cambiando el rol: ${error.message}`);
-            throw new InternalServerErrorException('No se pudo cambiar el rol');
+            throw dbFailure(error, this.logger, 'profiles/set-role');
         }
 
         return { id, role };

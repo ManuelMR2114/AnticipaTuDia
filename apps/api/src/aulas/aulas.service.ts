@@ -1,6 +1,6 @@
 import {
     Injectable,
-    InternalServerErrorException,
+    Logger,
     NotFoundException
 } from '@nestjs/common';
 
@@ -9,6 +9,7 @@ import type {
     ClassroomStudent,
     StudentLoginMethod,
 } from '@agenda/shared';
+import { dbFailure } from '../common/rpc-error.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
 
 // Fila de la tabla "classrooms" en Supabase (snake_case)
@@ -30,6 +31,8 @@ interface StudentProfileRow {
 
 @Injectable()
 export class ClassroomsService {
+    private readonly logger = new Logger(ClassroomsService.name);
+
     constructor(
         private readonly supabaseService: SupabaseService,
     ) { }
@@ -46,9 +49,7 @@ export class ClassroomsService {
             });
 
         if (error) {
-            throw new InternalServerErrorException(
-                'No se pudieron obtener las aulas',
-            );
+            throw dbFailure(error, this.logger, 'classrooms/select');
         }
 
         return ((data ?? []) as ClassroomRow[]).map((classroom) => ({
@@ -80,7 +81,7 @@ export class ClassroomsService {
                     `El estudiante con ID ${id_student} no está asignado a ninguna aula`,
                 );
             }
-            throw new InternalServerErrorException('Error al obtener el aula del estudiante');
+            throw dbFailure(error, this.logger, 'student-classroom/by-student');
         }
 
         // Supabase devuelve el objeto anidado classrooms
@@ -132,7 +133,7 @@ export class ClassroomsService {
             .is('profiles.deactivated_at', null);
 
         if (error) {
-            throw new InternalServerErrorException('Error al obtener los estudiantes del aula');
+            throw dbFailure(error, this.logger, 'student-classroom/students');
         }
 
         const rows = (data ?? []) as unknown as StudentProfileRow[];

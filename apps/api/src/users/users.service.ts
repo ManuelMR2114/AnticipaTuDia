@@ -1,9 +1,9 @@
 import {
     Injectable,
     Logger,
-    ServiceUnavailableException,
 } from '@nestjs/common';
 import type { UserSummary, UserRole } from '@agenda/shared';
+import { dbFailure, serviceFailure } from '../common/rpc-error.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
 
 export interface PerfilLista {
@@ -31,8 +31,7 @@ export class UsersService {
         ]);
 
         if (perfiles.error) {
-            this.logger.error(`Error listando usuarios: ${perfiles.error.message}`);
-            throw new ServiceUnavailableException('Servicio no disponible');
+            throw dbFailure(perfiles.error, this.logger, 'profiles/select');
         }
 
         const filas = (perfiles.data ?? []) as unknown as PerfilLista[];
@@ -58,8 +57,7 @@ export class UsersService {
             });
 
             if (error) {
-                this.logger.error(`Error leyendo correos de Auth: ${error.message}`);
-                throw new ServiceUnavailableException('Servicio no disponible');
+                throw serviceFailure(error, this.logger, 'auth/listUsers');
             }
 
             for (const usuario of data.users) {

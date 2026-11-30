@@ -1,6 +1,7 @@
 
 import {
   Injectable,
+  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
   type CanActivate,
@@ -8,6 +9,7 @@ import {
 } from '@nestjs/common';
 
 import type { UserRole } from '@agenda/shared';
+import { dbFailure, serviceFailure } from '../../common/rpc-error.js';
 import { SupabaseService } from '../../supabase/supabase.service.js';
 
 interface AuthenticatedRequest {
@@ -24,6 +26,8 @@ interface AuthenticatedRequest {
 
 @Injectable()
 export class SupabaseAuthGuard implements CanActivate {
+  private readonly logger = new Logger(SupabaseAuthGuard.name);
+
   constructor(
     private readonly supabase: SupabaseService,
   ) { }
@@ -80,9 +84,7 @@ export class SupabaseAuthGuard implements CanActivate {
         }>();
 
       if (profileError) {
-        throw new ServiceUnavailableException(
-          'No se pudo comprobar el perfil',
-        );
+        throw dbFailure(profileError, this.logger, 'profiles/select');
       }
 
       // 4. Rechazar usuarios inexistentes o dados de baja
@@ -113,9 +115,7 @@ export class SupabaseAuthGuard implements CanActivate {
         throw error;
       }
 
-      throw new ServiceUnavailableException(
-        'No se pudo verificar la sesión',
-      );
+      throw serviceFailure(error, this.logger, 'auth/verify-session');
     }
   }
 }

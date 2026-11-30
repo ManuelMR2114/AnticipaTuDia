@@ -76,3 +76,29 @@ export function dbFailure(
             return new ServiceUnavailableException('Servicio no disponible');
     }
 }
+
+/**
+ * Fallo de un servicio externo que no es la BD (Supabase Auth):
+ * se registra el detalle y al cliente solo llega un 503 genérico.
+ * Es el único sitio donde se decide ese criterio, igual que
+ * dbFailure lo decide para los errores de PostgreSQL.
+ */
+export function serviceFailure(
+    error: unknown,
+    logger: Logger,
+    operation: string,
+): Error {
+    let message = 'Error desconocido';
+    if (error instanceof Error) {
+        message = error.message;
+    } else if (typeof error === 'string') {
+        message = error;
+    } else if (typeof error === 'object' && error !== null && 'message' in error) {
+        const candidate = (error as { message?: unknown }).message;
+        if (typeof candidate === 'string') message = candidate;
+    }
+
+    logger.error(`[${operation}] Fallo del servicio: ${message}`);
+
+    return new ServiceUnavailableException('Servicio no disponible');
+}

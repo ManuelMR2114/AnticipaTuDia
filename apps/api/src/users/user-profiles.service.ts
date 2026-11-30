@@ -1,11 +1,10 @@
 import {
     BadRequestException,
     Injectable,
-    InternalServerErrorException,
     Logger,
     NotFoundException,
-    ServiceUnavailableException,
 } from '@nestjs/common';
+import { dbFailure } from '../common/rpc-error.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
 
 export interface PerfilBasico {
@@ -46,8 +45,7 @@ export class UserProfilesService {
         );
 
         if (error) {
-            this.logger.error(`Error guardando perfil: ${error.message}`);
-            throw new InternalServerErrorException('No se pudo crear el usuario');
+            throw dbFailure(error, this.logger, 'profiles/upsert');
         }
     }
 
@@ -61,8 +59,7 @@ export class UserProfilesService {
 
         const { error } = await this.supabase.admin.from('pictogram_credentials').insert(filas);
         if (error) {
-            this.logger.error(`Error guardando pictogramas del alumno: ${error.message}`);
-            throw new InternalServerErrorException('No se pudo crear el usuario');
+            throw dbFailure(error, this.logger, 'pictogram_credentials/insert');
         }
     }
 
@@ -91,8 +88,7 @@ export class UserProfilesService {
             .maybeSingle<PerfilBasico>();
 
         if (error) {
-            this.logger.error(`Error leyendo perfil: ${error.message}`);
-            throw new ServiceUnavailableException('Servicio no disponible');
+            throw dbFailure(error, this.logger, 'profiles/select');
         }
         if (!data) {
             throw new NotFoundException('Usuario no encontrado');
@@ -109,8 +105,7 @@ export class UserProfilesService {
             .in('id', ids);
 
         if (error) {
-            this.logger.error(`Error comprobando pictogramas: ${error.message}`);
-            throw new ServiceUnavailableException('Servicio no disponible');
+            throw dbFailure(error, this.logger, 'pictograms/select');
         }
         if ((data ?? []).length !== ids.length) {
             throw new BadRequestException('Algún pictograma no existe o no está activo');

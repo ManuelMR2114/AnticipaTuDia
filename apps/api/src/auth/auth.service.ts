@@ -5,6 +5,7 @@ import {
     UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { dbFailure, serviceFailure } from '../common/rpc-error.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
 import type { SessionResponse, StudentLoginMethod, UserRole } from '@agenda/shared';
 import { derivarPassword } from '../users/credentials.js';
@@ -42,8 +43,7 @@ export class AuthService {
             if (error?.status !== undefined && error.status < 500) {
                 throw new UnauthorizedException(MENSAJE_CREDENCIALES);
             }
-            this.logger.error(`Fallo de Supabase Auth en login: ${error?.message}`);
-            throw new ServiceUnavailableException('Servicio no disponible');
+            throw serviceFailure(error ?? new Error('Sin sesión'), this.logger, 'auth/sign-in');
         }
 
         const { session } = data;
@@ -55,9 +55,8 @@ export class AuthService {
             .maybeSingle<ProfileRow>();
 
         if (profileError) {
-            this.logger.error(`Error leyendo perfil: ${profileError.message}`);
             await this.revocarSesion(session.access_token);
-            throw new ServiceUnavailableException('Servicio no disponible');
+            throw dbFailure(profileError, this.logger, 'profiles/select');
         }
 
         // Sin perfil, de baja o alumno (entra por su flujo): misma respuesta
@@ -87,8 +86,7 @@ export class AuthService {
             .maybeSingle<StudentProfileRow>();
 
         if (profileError) {
-            this.logger.error(`Error leyendo perfil: ${profileError.message}`);
-            throw new ServiceUnavailableException('Servicio no disponible');
+            throw dbFailure(profileError, this.logger, 'profiles/select');
         }
 
         // Sin perfil, de baja o que no es alumno: misma respuesta que una
@@ -102,8 +100,7 @@ export class AuthService {
             await this.supabase.admin.auth.admin.getUserById(id);
 
         if (errorUsuario && (errorUsuario.status === undefined || errorUsuario.status >= 500)) {
-            this.logger.error(`Fallo al leer el usuario de Auth: ${errorUsuario.message}`);
-            throw new ServiceUnavailableException('Servicio no disponible');
+            throw serviceFailure(errorUsuario, this.logger, 'auth/get-user');
         }
         const email = usuario?.user?.email;
         if (!email) {
@@ -134,8 +131,7 @@ export class AuthService {
             if (error?.status !== undefined && error.status < 500) {
                 throw new UnauthorizedException(MENSAJE_CREDENCIALES);
             }
-            this.logger.error(`Fallo de Supabase Auth en login de estudiante: ${error?.message}`);
-            throw new ServiceUnavailableException('Servicio no disponible');
+            throw serviceFailure(error ?? new Error('Sin sesión'), this.logger, 'auth/student-sign-in');
         }
 
         const { session } = data;
@@ -167,13 +163,7 @@ export class AuthService {
                 );
 
             if (error) {
-                this.logger.error(
-                    `Error cerrando sesión: ${error.message}`,
-                );
-
-                throw new ServiceUnavailableException(
-                    'No se pudo cerrar la sesión',
-                );
+                throw serviceFailure(error, this.logger, 'auth/sign-out');
             }
 
         } catch (error) {
@@ -182,13 +172,7 @@ export class AuthService {
                 throw error;
             }
 
-            this.logger.error(
-                `Error cerrando sesión: ${String(error)}`,
-            );
-
-            throw new ServiceUnavailableException(
-                'No se pudo cerrar la sesión',
-            );
+            throw serviceFailure(error, this.logger, 'auth/sign-out');
         }
     }
 }

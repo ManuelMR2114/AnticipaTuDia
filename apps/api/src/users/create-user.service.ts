@@ -4,10 +4,10 @@ import {
     ConflictException,
     Injectable,
     Logger,
-    ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { SessionResponse } from '@agenda/shared';
+import { serviceFailure } from '../common/rpc-error.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
 import type { CreateUserDto, StudentAccessDto } from './create-user.dto.js';
 import { derivarPassword } from './credentials.js';
@@ -87,8 +87,7 @@ export class CreateUserService {
             if (error?.status === 422 || error?.code === 'email_exists') {
                 throw new ConflictException('Ya existe un usuario con ese correo');
             }
-            this.logger.error(`Fallo al crear usuario en Auth: ${error?.message}`);
-            throw new ServiceUnavailableException('Servicio no disponible');
+            throw serviceFailure(error ?? new Error('Sin usuario creado'), this.logger, 'auth/createUser');
         }
 
         const userId = data.user.id;
@@ -130,8 +129,7 @@ export class CreateUserService {
         });
 
         if (error || !data.user) {
-            this.logger.error(`Fallo al crear estudiante en Auth: ${error?.message}`);
-            throw new ServiceUnavailableException('Servicio no disponible');
+            throw serviceFailure(error ?? new Error('Sin usuario creado'), this.logger, 'auth/createStudent');
         }
 
         const userId = data.user.id;
@@ -147,8 +145,7 @@ export class CreateUserService {
                     ),
                 });
                 if (errorPassword) {
-                    this.logger.error(`No se pudo fijar la contraseña: ${errorPassword.message}`);
-                    throw new ServiceUnavailableException('Servicio no disponible');
+                    throw serviceFailure(errorPassword, this.logger, 'auth/set-password');
                 }
             }
 

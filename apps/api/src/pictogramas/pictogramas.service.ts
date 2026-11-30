@@ -1,9 +1,10 @@
 import {
     Injectable,
-    InternalServerErrorException,
+    Logger,
 } from '@nestjs/common';
 
 import type { Pictogram } from '@agenda/shared';
+import { dbFailure } from '../common/rpc-error.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
 
 interface PictogramRow {
@@ -48,6 +49,8 @@ function mezclar<T>(items: T[]): T[] {
 
 @Injectable()
 export class PictogramsService {
+    private readonly logger = new Logger(PictogramsService.name);
+
     constructor(
         private readonly supabaseService: SupabaseService,
     ) { }
@@ -71,9 +74,7 @@ export class PictogramsService {
             });
 
         if (error) {
-            throw new InternalServerErrorException(
-                'No se pudieron obtener los pictogramas',
-            );
+            throw dbFailure(error, this.logger, 'pictograms/select');
         }
 
         return ((data ?? []) as PictogramRow[]).map(aPictogram);
@@ -100,9 +101,7 @@ export class PictogramsService {
             .eq('pictograms.active', true);
 
         if (error) {
-            throw new InternalServerErrorException(
-                'No se pudieron obtener los pictogramas del estudiante',
-            );
+            throw dbFailure(error, this.logger, 'pictogram_credentials/select');
         }
 
         const rows = (data ?? []) as unknown as StudentPictogramRow[];
@@ -133,9 +132,7 @@ export class PictogramsService {
             .not('id', 'in', `(${idsReales.join(',')})`);
 
         if (errorSenuelos) {
-            throw new InternalServerErrorException(
-                'No se pudieron obtener los pictogramas del estudiante',
-            );
+            throw dbFailure(errorSenuelos, this.logger, 'pictograms/decoys');
         }
 
         const senuelos = mezclar((candidatos ?? []) as PictogramRow[])
