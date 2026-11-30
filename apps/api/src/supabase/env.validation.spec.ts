@@ -25,6 +25,22 @@ describe('validateEnv', () => {
         );
     });
 
+    it('aplica CORS_ORIGIN por defecto y acepta varios orígenes', () => {
+        expect(validateEnv(COMPLETO).CORS_ORIGIN).toBe('http://localhost:5173');
+        const varios = 'https://app.ejemplo.es, http://localhost:5173';
+        expect(validateEnv({ ...COMPLETO, CORS_ORIGIN: varios }).CORS_ORIGIN).toBe(varios);
+        expect(() => validateEnv({ ...COMPLETO, CORS_ORIGIN: 'no-es-url' })).toThrow(/CORS_ORIGIN/);
+    });
+
+    it('rechaza SUPABASE_URL con sufijo /rest/v1/ o /auth/v1/', () => {
+        expect(() =>
+            validateEnv({ ...COMPLETO, SUPABASE_URL: 'https://proyecto.supabase.co/rest/v1/' }),
+        ).toThrow(/SUPABASE_URL/);
+        expect(() =>
+            validateEnv({ ...COMPLETO, SUPABASE_URL: 'https://proyecto.supabase.co/auth/v1' }),
+        ).toThrow(/SUPABASE_URL/);
+    });
+
     it('falla si falta cualquier otra variable obligatoria', () => {
         const { SUPABASE_URL: _omitida, ...sinUrl } = COMPLETO;
         expect(() => validateEnv(sinUrl)).toThrow(/SUPABASE_URL/);

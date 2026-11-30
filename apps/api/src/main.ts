@@ -8,8 +8,12 @@ import type { EnvVars } from './supabase/env.validation.js';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.use(helmet());
+  const config = app.get(ConfigService<EnvVars, true>);
   app.enableCors({
-    origin: 'http://localhost:5173',
+    origin: config
+      .get('CORS_ORIGIN', { infer: true })
+      .split(',')
+      .map((origen) => origen.trim()),
   });
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
@@ -19,8 +23,7 @@ async function bootstrap() {
       transform: true,
     }),
   );
-  
-  const config = app.get(ConfigService<EnvVars, true>);
+
   await app.listen(config.get('PORT', { infer: true }));
 }
 await bootstrap();

@@ -3,8 +3,11 @@ export interface EnvVars {
     SUPABASE_ANON_KEY: string;
     SUPABASE_SERVICE_ROLE_KEY: string;
     PASSWORD_PEPPER: string;
+    CORS_ORIGIN: string;
     PORT: number;
 }
+
+const CORS_ORIGIN_POR_DEFECTO = 'http://localhost:5173';
 
 const REQUIRED = [
     'SUPABASE_URL',
@@ -25,11 +28,30 @@ export function validateEnv(config: Record<string, unknown>): EnvVars {
         throw new Error(`Faltan variables de entorno: ${missing.join(', ')}`);
     }
 
-    const url = config.SUPABASE_URL as string;
+    const url = (config.SUPABASE_URL as string).replace(/\/+$/, '');
     try {
         new URL(url);
     } catch {
         throw new Error('SUPABASE_URL no es una URL válida');
+    }
+    // supabase-js espera la URL del proyecto; con sufijo construiría
+    // rutas como /rest/v1/auth/v1/...
+    if (/\/(rest|auth)\/v1$/.test(url)) {
+        throw new Error(
+            'SUPABASE_URL debe ser la URL del proyecto, sin sufijo /rest/v1/ ni /auth/v1/',
+        );
+    }
+
+    const corsOrigin =
+        typeof config.CORS_ORIGIN === 'string' && config.CORS_ORIGIN.trim() !== ''
+            ? config.CORS_ORIGIN.trim()
+            : CORS_ORIGIN_POR_DEFECTO;
+    for (const origen of corsOrigin.split(',')) {
+        try {
+            new URL(origen.trim());
+        } catch {
+            throw new Error(`CORS_ORIGIN contiene un origen no válido: ${origen.trim()}`);
+        }
     }
 
     const pepper = config.PASSWORD_PEPPER as string;
@@ -47,6 +69,7 @@ export function validateEnv(config: Record<string, unknown>): EnvVars {
         SUPABASE_ANON_KEY: config.SUPABASE_ANON_KEY as string,
         SUPABASE_SERVICE_ROLE_KEY: config.SUPABASE_SERVICE_ROLE_KEY as string,
         PASSWORD_PEPPER: pepper,
+        CORS_ORIGIN: corsOrigin,
         PORT: port,
     };
 }
