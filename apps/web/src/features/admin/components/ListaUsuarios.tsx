@@ -59,6 +59,7 @@ export default function ListaUsuarios({ usuarios, cargando, error, renderAccion 
       <input
         id="buscar-usuario"
         type="search"
+        maxLength={60}
         autoComplete="off"
         value={busqueda}
         onChange={(e) => setBusqueda(e.target.value)}

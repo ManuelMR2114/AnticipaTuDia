@@ -32,6 +32,15 @@ const METODOS: { valor: MetodoAcceso; etiqueta: string }[] = [
   { valor: 'pictogram', etiqueta: 'Pictogramas' },
 ];
 
+const LIMITES = {
+  nombre: 60,       
+  correo: 100,
+  password: 72,     
+  pin: 4,
+  patron: 30,       // "0,1,2,3,4,5,6,7,8" son 17
+  pictogramas: 150, 
+} as const;
+
 
 // Estilos de los campos, iguales que en el inicio de sesión para mantener la estética
 const claseInput = 'h-[clamp(44px,4.6vh,60px)] w-full rounded-xl border-[1.5px] border-borde bg-transparent px-5 text-[clamp(16px,1.1vw,22px)] text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-azul-oscuro disabled:opacity-50 [&>option]:bg-white [&>option]:text-black';
@@ -254,6 +263,7 @@ export default function AltaUsuario({ sesion }: AltaUsuarioProps) {
           <input
             id="nombre"
             type="text"
+            maxLength={LIMITES.nombre}
             autoComplete="off"
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
@@ -271,6 +281,7 @@ export default function AltaUsuario({ sesion }: AltaUsuarioProps) {
             <input
               id="correo"
               type="email"
+              maxLength={LIMITES.correo}
               autoComplete="off"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -319,6 +330,7 @@ export default function AltaUsuario({ sesion }: AltaUsuarioProps) {
             <input
               id="credencial"
               type="text"
+              maxLength={LIMITES.password}
               autoComplete="off"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -331,7 +343,7 @@ export default function AltaUsuario({ sesion }: AltaUsuarioProps) {
                 <input
                   id="credencial"
                   type="text"
-                  maxLength={4}
+                  maxLength={LIMITES.pin}
                   placeholder="Ej: 1234"
                   value={pinAlumno}
                   onChange={(e) => setPinAlumno(e.target.value)}
@@ -343,6 +355,7 @@ export default function AltaUsuario({ sesion }: AltaUsuarioProps) {
                 <input
                   id="credencial"
                   type="text"
+                  maxLength={LIMITES.patron}
                   placeholder="Ej: 0,1,2,5"
                   value={patronAlumno}
                   onChange={(e) => setPatronAlumno(e.target.value)}
@@ -354,6 +367,7 @@ export default function AltaUsuario({ sesion }: AltaUsuarioProps) {
                 <input
                   id="credencial"
                   type="text"
+                  maxLength={LIMITES.password}
                   value={passwordAlumno}
                   onChange={(e) => setPasswordAlumno(e.target.value)}
                   className={claseInput}
@@ -364,6 +378,7 @@ export default function AltaUsuario({ sesion }: AltaUsuarioProps) {
                 <input
                   id="credencial"
                   type="text"
+                  maxLength={LIMITES.pictogramas}
                   placeholder="uuid-1, uuid-2, uuid-3"
                   value={pictogramas}
                   onChange={(e) => setPictogramas(e.target.value)}
