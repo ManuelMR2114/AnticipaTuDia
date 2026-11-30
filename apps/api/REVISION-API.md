@@ -2,7 +2,7 @@
 
 > Fecha: 2026-11-12. Verificado: `nest build` OK, 10 tests en verde (3 ficheros), `oxlint --type-aware` con 0 errores y 2 warnings.
 >
-> Actualizado 2026-11-30: obligatorios 1-7 hechos (un commit por punto, ver historial). Verificado tras los cambios: `nest build` OK, 26 tests en verde (7 ficheros), `oxlint --type-aware` 0/0, arranque real con health 200. Pendiente endurecer los límites de throttling antes de producción (60/min en login y 300/min global, generosos a propósito para las pruebas del frontend).
+> Actualizado 2026-11-30: obligatorios 1-7 y mejoras prioritarias 1-9 hechos (un commit por punto, ver historial). Verificado tras los cambios: `nest build` OK, 93 tests unitarios + 5 e2e en verde, `oxlint --type-aware` 0/0, arranque real con health 200 y cobertura 79,5 % de líneas (solo informe). Decisiones tomadas por el equipo durante las mejoras: ruta pública mínima de login con nombre recortado + ruta completa autenticada, pictogramas con señuelos hasta 9, `SupabaseModule` se queda `@Global()`. Pendiente endurecer los límites de throttling antes de producción (60/min en login y 300/min global, generosos a propósito para las pruebas del frontend).
 >
 > Marca cada punto con `[x]` cuando esté hecho.
 
@@ -31,15 +31,15 @@
 ---
 
 ## Mejoras prioritarias
-- [ ] **Cerrar los endpoints públicos que devuelven datos de menores.** `src/aulas/aulas.controller.ts` y `src/pictogramas/pictogramas.controller.ts` no tienen ningún guard, y consultan con el cliente `admin`. Que el listado de aulas sea público para «Elige tu clase» es defendible; `GET /classrooms/:id/students` (nombres + método de login de alumnos) y `/pictograms/student/:id` sin autenticar, no. Hay que autenticarlos o reducirlos a lo mínimo imprescindible pre-login.
-- [ ] **Partir `UsersService`:** alta staff, alta alumno, bajas, roles, lectura de correos y limpieza comparten fichero; además usa `dto.email as string` / `acceso.pictograms as string[]` que anulan lo que el DTO garantiza.
-- [ ] **Unificar el manejo de errores entre módulos:** `tareas`/`vinculos` usan `dbFailure`, `users`/`aulas`/`pictogramas` lanzan `InternalServerErrorException`/`ServiceUnavailableException` a mano con criterios distintos para el mismo fallo de BD.
-- [ ] **Eliminar el `as any` de `src/aulas/aulas.service.ts`**
-- [ ] **Eliminar duplicados:** interfaz `AuthedRequest` duplicada en `src/users/users.controller.ts`, mapeo de pictograma duplicado entre `findAll`/`findByStudent` en `src/pictogramas/pictogramas.service.ts`.
-- [ ] **Tests:** Hay que hacer los test de cobertura de cada funcionalidad aunque sean básicos y alguno que busque un caso borde.
-- [ ] **Quitar `jose` como dependencia** si solo se usa para el tipo `JWTPayload` (`src/auth/guards/supabase-user.ts`); se puede definir el tipo sin la librería.
-- [ ] **Limpiar `SupabaseModule` global redundante:** está marcado `@Global()` y a la vez importado en `tareas`/`vinculos`; sobra una de las dos cosas.
-- [ ] **Validar cota superior de `PORT`** en `src/supabase/env.validation.ts` (hoy acepta 99999).
+- [x] **Cerrar los endpoints públicos que devuelven datos de menores.** `src/aulas/aulas.controller.ts` y `src/pictogramas/pictogramas.controller.ts` no tienen ningún guard, y consultan con el cliente `admin`. Que el listado de aulas sea público para «Elige tu clase» es defendible; `GET /classrooms/:id/students` (nombres + método de login de alumnos) y `/pictograms/student/:id` sin autenticar, no. Hay que autenticarlos o reducirlos a lo mínimo imprescindible pre-login.
+- [x] **Partir `UsersService`:** alta staff, alta alumno, bajas, roles, lectura de correos y limpieza comparten fichero; además usa `dto.email as string` / `acceso.pictograms as string[]` que anulan lo que el DTO garantiza.
+- [x] **Unificar el manejo de errores entre módulos:** `tareas`/`vinculos` usan `dbFailure`, `users`/`aulas`/`pictogramas` lanzan `InternalServerErrorException`/`ServiceUnavailableException` a mano con criterios distintos para el mismo fallo de BD.
+- [x] **Eliminar el `as any` de `src/aulas/aulas.service.ts`**
+- [x] **Eliminar duplicados:** interfaz `AuthedRequest` duplicada en `src/users/users.controller.ts`, mapeo de pictograma duplicado entre `findAll`/`findByStudent` en `src/pictogramas/pictogramas.service.ts`.
+- [x] **Tests:** Hay que hacer los test de cobertura de cada funcionalidad aunque sean básicos y alguno que busque un caso borde.
+- [x] **Quitar `jose` como dependencia** si solo se usa para el tipo `JWTPayload` (`src/auth/guards/supabase-user.ts`); se puede definir el tipo sin la librería.
+- [x] **Limpiar `SupabaseModule` global redundante:** está marcado `@Global()` y a la vez importado en `tareas`/`vinculos`; sobra una de las dos cosas.
+- [x] **Validar cota superior de `PORT`** en `src/supabase/env.validation.ts` (hoy acepta 99999).
 
 ## Mejoras secundarias
 
