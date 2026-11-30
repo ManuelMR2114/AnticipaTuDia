@@ -93,7 +93,27 @@ export class ClassroomsService {
         };
     }
 
+    /** Alumnos del aula con nombre completo: solo para rutas autenticadas. */
     async findByClass(classId: string): Promise<ClassroomStudent[]> {
+        return this.obtenerAlumnos(classId);
+    }
+
+    /**
+     * Versión mínima para la pantalla pública «¿Quién eres?» (pre-login):
+     * mismo contrato, pero `fullName` va recortado a nombre + inicial del
+     * apellido (p. ej. «Lucía M.») para no exponer apellidos de menores
+     * sin sesión. Si dos alumnos del aula coinciden, se alarga el apellido
+     * letra a letra hasta que se pueden distinguir.
+     */
+    async findForLogin(classId: string): Promise<ClassroomStudent[]> {
+        const alumnos = await this.obtenerAlumnos(classId);
+        return alumnos.map((alumno) => ({
+            ...alumno,
+            fullName: nombreParaLogin(alumno.fullName, alumnos),
+        }));
+    }
+
+    private async obtenerAlumnos(classId: string): Promise<ClassroomStudent[]> {
         const supabase = this.supabaseService.admin;
 
         // 1. Consultamos la tabla 'student-classroom' filtrando por el id del aula
@@ -128,4 +148,35 @@ export class ClassroomsService {
     }
 
 
+}
+
+/** «Lucía Martín Ruiz» -> «Lucía M.»; con colisión en el aula, «Lucía Mar.»… */
+function nombreParaLogin(fullName: string, aula: ClassroomStudent[]): string {
+    const partes = fullName.trim().split(/\s+/);
+    if (partes.length < 2) return fullName.trim();
+
+    const [nombre, apellido, ...resto] = partes;
+    const otros = aula
+        .map((a) => a.fullName.trim().split(/\s+/))
+        .filter((p) => p.length >= 2 && p[0] === nombre && p[1] !== apellido);
+
+    let letras = 1;
+    while (
+        letras < apellido.length &&
+        otros.some((p) => p[1].startsWith(apellido.slice(0, letras)))
+    ) {
+        letras++;
+    }
+
+    const base = `${nombre} ${apellido.slice(0, letras)}.`;
+    // Mismo nombre y mismo primer apellido: ayuda la inicial del segundo.
+    const gemelo = aula.some(
+        (a) => a.fullName !== fullName && nombreParaLoginBase(a.fullName) === nombreParaLoginBase(fullName),
+    );
+    return gemelo && resto.length > 0 ? `${base} ${resto[0][0]}.` : base;
+}
+
+function nombreParaLoginBase(fullName: string): string {
+    const partes = fullName.trim().split(/\s+/);
+    return partes.length < 2 ? fullName.trim() : `${partes[0]} ${partes[1][0]}.`;
 }

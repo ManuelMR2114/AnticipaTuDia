@@ -21,6 +21,31 @@ interface StudentPictogramRow {
     pictograms: PictogramRow;
 }
 
+/** Total de pictogramas que ve el alumno al entrar: los suyos + señuelos. */
+const TOTAL_EN_LOGIN = 9;
+
+function aPictogram(row: PictogramRow): Pictogram {
+    return {
+        id: row.id,
+        name: row.name,
+        description: row.description,
+        imageUrl:
+            row.arasaac_id !== null
+                ? `https://static.arasaac.org/pictograms/${row.arasaac_id}/${row.arasaac_id}_500.png`
+                : null,
+        sortOrder: row.sort_order,
+    };
+}
+
+function mezclar<T>(items: T[]): T[] {
+    const copia = [...items];
+    for (let i = copia.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copia[i], copia[j]] = [copia[j], copia[i]];
+    }
+    return copia;
+}
+
 @Injectable()
 export class PictogramsService {
     constructor(
@@ -51,18 +76,7 @@ export class PictogramsService {
             );
         }
 
-        return ((data ?? []) as PictogramRow[]).map((pictogram) => ({
-            id: pictogram.id,
-            name: pictogram.name,
-            description: pictogram.description,
-
-            imageUrl:
-                pictogram.arasaac_id !== null
-                    ? `https://static.arasaac.org/pictograms/${pictogram.arasaac_id}/${pictogram.arasaac_id}_500.png`
-                    : null,
-
-            sortOrder: pictogram.sort_order,
-        }));
+        return ((data ?? []) as PictogramRow[]).map(aPictogram);
     }
 
     async findByStudent(id_student: string): Promise<Pictogram[]> {
@@ -92,20 +106,42 @@ export class PictogramsService {
         }
 
         const rows = (data ?? []) as unknown as StudentPictogramRow[];
+        const reales = rows.map((row) => aPictogram(row.pictograms));
 
-        // Mapeamos los pictogramas anidados al contrato Pictogram[] de @agenda/shared
-        return rows.map((row) => {
-            const pictogram = row.pictograms;
-            return {
-                id: pictogram.id,
-                name: pictogram.name,
-                description: pictogram.description,
-                imageUrl:
-                    pictogram.arasaac_id !== null
-                        ? `https://static.arasaac.org/pictograms/${pictogram.arasaac_id}/${pictogram.arasaac_id}_500.png`
-                        : null,
-                sortOrder: pictogram.sort_order,
-            };
-        });
+        // Sin pictogramas configurados no hay nada que camuflar: el
+        // frontend ya muestra «no tiene pictogramas» con la lista vacía.
+        if (reales.length === 0) return [];
+
+        // Los pictogramas del alumno SON su contraseña: devolver solo esos
+        // revelaría el conjunto a cualquiera con su id. Se mezclan con
+        // señuelos activos hasta TOTAL_EN_LOGIN y en orden aleatorio.
+        const faltan = TOTAL_EN_LOGIN - reales.length;
+        if (faltan <= 0) return mezclar(reales);
+
+        const idsReales = reales.map((p) => p.id);
+        const { data: candidatos, error: errorSenuelos } = await supabase
+            .from('pictograms')
+            .select(`
+        id,
+        name,
+        description,
+        active,
+        sort_order,
+        arasaac_id
+      `)
+            .eq('active', true)
+            .not('id', 'in', `(${idsReales.join(',')})`);
+
+        if (errorSenuelos) {
+            throw new InternalServerErrorException(
+                'No se pudieron obtener los pictogramas del estudiante',
+            );
+        }
+
+        const senuelos = mezclar((candidatos ?? []) as PictogramRow[])
+            .slice(0, faltan)
+            .map(aPictogram);
+
+        return mezclar([...reales, ...senuelos]);
     }
 }
