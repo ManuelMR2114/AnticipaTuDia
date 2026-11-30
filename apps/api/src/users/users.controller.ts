@@ -16,7 +16,9 @@ import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { SupabaseAuthGuard } from '../auth/guards/supabase-auth.guard.js';
 import type { SupabaseUser } from '../auth/guards/supabase-user.js';
 import { CreateUserDto } from './create-user.dto.js';
+import { CreateUserService } from './create-user.service.js';
 import { SetRoleDto } from './set-role.dto.js';
+import { UsersAdminService } from './users-admin.service.js';
 import { UsersService } from './users.service.js';
 
 interface AuthedRequest {
@@ -30,13 +32,17 @@ interface AuthedRequest {
 @Controller('users')
 @UseGuards(SupabaseAuthGuard, RolesGuard)
 export class UsersController {
-    constructor(private readonly users: UsersService) { }
+    constructor(
+        private readonly users: UsersService,
+        private readonly createUser: CreateUserService,
+        private readonly admin: UsersAdminService,
+    ) { }
 
     /** alta de usuarios. */
     @Post()
     @Roles('admin')
     create(@Body() dto: CreateUserDto): Promise<SessionResponse['user']> {
-        return this.users.create(dto);
+        return this.createUser.create(dto);
     }
 
     /** baja */
@@ -47,7 +53,7 @@ export class UsersController {
         @Param('id', ParseUUIDPipe) id: string,
         @Req() req: AuthedRequest,
     ): Promise<void> {
-        return this.users.deactivate(id, req.user.sub);
+        return this.admin.deactivate(id, req.user.sub);
     }
 
     /** asignar o cambiar el rol. */
@@ -58,7 +64,7 @@ export class UsersController {
         @Body() dto: SetRoleDto,
         @Req() req: AuthedRequest,
     ): Promise<{ id: string; role: string }> {
-        return this.users.setRole(id, dto.role, req.user.sub);
+        return this.admin.setRole(id, dto.role, req.user.sub);
     }
 
     /** listado de usuarios para el panel de administración. */
