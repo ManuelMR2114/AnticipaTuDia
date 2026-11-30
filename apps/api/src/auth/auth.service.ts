@@ -113,13 +113,16 @@ export class AuthService {
         // Con contraseña normal se usa tal cual; con PIN, patrón o pictogramas se
         // "amplía" igual que en el alta (users.service.ts).
         const metodo = profile.login_method ?? 'password';
+        // El patrón se normaliza igual que en el alta (create-user.dto.ts):
+        // sin espacios al principio ni al final.
+        const secretoCrudo = metodo === 'pattern' ? password.trim() : password;
         const secreto = metodo === 'password'
-            ? password
+            ? secretoCrudo
             : derivarPassword(
                 this.config.getOrThrow<string>('PASSWORD_PEPPER'),
                 profile.id,
                 metodo,
-                password,
+                secretoCrudo,
             );
 
         const { data, error } = await this.supabase

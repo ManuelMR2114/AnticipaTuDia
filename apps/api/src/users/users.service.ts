@@ -22,7 +22,7 @@ const BAJA_INDEFINIDA = '876000h';
 
 /**
  * Valor de cada método en el enum login_method de profiles.
- * Enum real: password | pin | pattern | pictogram (pattern, las formas, aún no está soportado).
+ * Enum real: password | pin | pattern | pictogram.
  */
 
 const LOGIN_METHOD_DB: Record<StudentAccessDto['method'], string> = {
