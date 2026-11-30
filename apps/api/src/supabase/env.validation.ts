@@ -60,8 +60,8 @@ export function validateEnv(config: Record<string, unknown>): EnvVars {
     }
 
     const port = config.PORT === undefined || config.PORT === '' ? 3000 : Number(config.PORT);
-    if (!Number.isInteger(port) || port <= 0) {
-        throw new Error('PORT debe ser un entero positivo');
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        throw new Error('PORT debe ser un entero entre 1 y 65535');
     }
 
     return {

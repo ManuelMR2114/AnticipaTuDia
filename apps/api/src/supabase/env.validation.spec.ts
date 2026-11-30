@@ -41,6 +41,15 @@ describe('validateEnv', () => {
         ).toThrow(/SUPABASE_URL/);
     });
 
+    it('valida el rango de PORT (1-65535)', () => {
+        expect(validateEnv({ ...COMPLETO, PORT: '65535' }).PORT).toBe(65535);
+        expect(validateEnv({ ...COMPLETO, PORT: '1' }).PORT).toBe(1);
+        expect(() => validateEnv({ ...COMPLETO, PORT: '65536' })).toThrow(/PORT/);
+        expect(() => validateEnv({ ...COMPLETO, PORT: '99999' })).toThrow(/PORT/);
+        expect(() => validateEnv({ ...COMPLETO, PORT: '0' })).toThrow(/PORT/);
+        expect(() => validateEnv({ ...COMPLETO, PORT: 'abc' })).toThrow(/PORT/);
+    });
+
     it('falla si falta cualquier otra variable obligatoria', () => {
         const { SUPABASE_URL: _omitida, ...sinUrl } = COMPLETO;
         expect(() => validateEnv(sinUrl)).toThrow(/SUPABASE_URL/);
