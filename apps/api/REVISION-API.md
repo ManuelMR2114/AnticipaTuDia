@@ -2,7 +2,7 @@
 
 > Fecha: 2026-11-12. Verificado: `nest build` OK, 10 tests en verde (3 ficheros), `oxlint --type-aware` con 0 errores y 2 warnings.
 >
-> Actualizado 2026-11-30: obligatorios 1-7 hechos (un commit por punto, ver historial). Verificado tras los cambios: `nest build` OK, 26 tests en verde (7 ficheros), `oxlint --type-aware` 0/0, arranque real con health 200. Pendiente valorar: rotar el `PASSWORD_PEPPER` que estuvo en `.env.example` (sigue en el historial de git) y endurecer los límites de throttling antes de producción (60/min en login y 300/min global, generosos a propósito para las pruebas del frontend).
+> Actualizado 2026-11-30: obligatorios 1-7 hechos (un commit por punto, ver historial). Verificado tras los cambios: `nest build` OK, 26 tests en verde (7 ficheros), `oxlint --type-aware` 0/0, arranque real con health 200. Pendiente endurecer los límites de throttling antes de producción (60/min en login y 300/min global, generosos a propósito para las pruebas del frontend).
 >
 > Marca cada punto con `[x]` cuando esté hecho.
 
@@ -30,25 +30,24 @@
 
 ---
 
-## Mejoras (sin prisa)
-
+## Mejoras prioritarias
 - [ ] **Cerrar los endpoints públicos que devuelven datos de menores.** `src/aulas/aulas.controller.ts` y `src/pictogramas/pictogramas.controller.ts` no tienen ningún guard, y consultan con el cliente `admin`. Que el listado de aulas sea público para «Elige tu clase» es defendible; `GET /classrooms/:id/students` (nombres + método de login de alumnos) y `/pictograms/student/:id` sin autenticar, no. Hay que autenticarlos o reducirlos a lo mínimo imprescindible pre-login.
-- [ ] **Tests donde está el riesgo:** hay specs de mapeo en `tareas` y `pictogramas`, pero nada de `UsersService` (357 líneas, el fichero más complejo), ni de guards, ni e2e pese a tener `vitest.config.e2e.ts` y supertest instalados. Y no hay CI que ejecute nada de esto.
 - [ ] **Partir `UsersService`:** alta staff, alta alumno, bajas, roles, lectura de correos y limpieza comparten fichero; además usa `dto.email as string` / `acceso.pictograms as string[]` que anulan lo que el DTO garantiza.
 - [ ] **Unificar el manejo de errores entre módulos:** `tareas`/`vinculos` usan `dbFailure`, `users`/`aulas`/`pictogramas` lanzan `InternalServerErrorException`/`ServiceUnavailableException` a mano con criterios distintos para el mismo fallo de BD.
-- [ ] **Optimizar el guard de autenticación:** `src/auth/guards/supabase-auth.guard.ts` hace 2 viajes a Supabase (Auth + `profiles`) por cada petición, sin caché. Aceptable ahora; será el primer cuello de botella.
-- [ ] **Eliminar el `as any` de `src/aulas/aulas.service.ts`** y reactivar `typescript/no-explicit-any` en `.oxlintrc.json` (hoy desactivado).
+- [ ] **Eliminar el `as any` de `src/aulas/aulas.service.ts`**
 - [ ] **Eliminar duplicados:** interfaz `AuthedRequest` duplicada en `src/users/users.controller.ts`, mapeo de pictograma duplicado entre `findAll`/`findByStudent` en `src/pictogramas/pictogramas.service.ts`.
+- [ ] **Tests:** Hay que hacer los test de cobertura de cada funcionalidad aunque sean básicos y alguno que busque un caso borde.
 - [ ] **Quitar `jose` como dependencia** si solo se usa para el tipo `JWTPayload` (`src/auth/guards/supabase-user.ts`); se puede definir el tipo sin la librería.
-- [ ] **Unificar convenciones de nombres:** carpetas en español (`aulas`, `tareas`) mezcladas con `users`/`auth` y rutas en inglés; clases en inglés. Funciona, pero conviene fijar un criterio.
 - [ ] **Limpiar `SupabaseModule` global redundante:** está marcado `@Global()` y a la vez importado en `tareas`/`vinculos`; sobra una de las dos cosas.
-- [ ] **Activar `strictPropertyInitialization`** en `tsconfig.json` (hoy en `false`).
 - [ ] **Validar cota superior de `PORT`** en `src/supabase/env.validation.ts` (hoy acepta 99999).
+
+## Mejoras secundarias
+
+- [ ] **Optimizar el guard de autenticación:** `src/auth/guards/supabase-auth.guard.ts` hace 2 viajes a Supabase (Auth + `profiles`) por cada petición, sin caché. Aceptable ahora; será el primer cuello de botella.
+- [ ] **Reactivar `typescript/no-explicit-any`** en `.oxlintrc.json` (hoy desactivado).
+- [ ] **Unificar convenciones de nombres:** carpetas en español (`aulas`, `tareas`) mezcladas con `users`/`auth` y rutas en inglés; clases en inglés. Funciona, pero conviene fijar un criterio.
+- [ ] **Activar `strictPropertyInitialization`** en `tsconfig.json` (hoy en `false`).
 - [ ] **Health check real:** `src/app.controller.ts` no comprueba Supabase; añadir comprobación de BD si se va a usar para despliegue/monitorización.
 - [ ] **Valorar OpenAPI/Swagger** pese a tener el contrato en `shared`, para documentar la API.
 - [ ] **Eliminar o corregir el script `"deploy": "nest deploy"`** en `package.json`, que no despliega nada.
 
-
----
-
-**Resumen:** arquitectura y criterio, bien; el trabajo pendiente está en cerrar el perímetro (puntos 1–3) y en no dejar que `pattern`/`PASSWORD_PEPPER` rompan en producción (puntos 3–4).
