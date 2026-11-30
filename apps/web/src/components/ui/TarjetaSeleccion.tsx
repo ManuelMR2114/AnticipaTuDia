@@ -7,8 +7,22 @@ interface TarjetaSeleccionProps {
     subtitulo?: string | null;
     ariaLabel: string;
     onClick: () => void;
+  
+  
+  
   }
   
+
+  // Cuanto más largo el nombre, más pequeña la letra (mínimo 65%)
+  const factorTamano = (texto: string): number => {
+    const n = texto.length;
+    if (n <= 14) return 1;
+    if (n <= 20) return 0.85;
+    if (n <= 28) return 0.75;
+    return 0.65;
+  };
+
+
   /** Tarjeta con cuadro de inicial, título, subtítulo y flecha. La usan "Elige tu clase" y "¿Quién eres?". */
   export default function TarjetaSeleccion({
     color,
@@ -20,7 +34,7 @@ interface TarjetaSeleccionProps {
   }: TarjetaSeleccionProps) {
     return (
       <button
-        className={`anillo-foco flex min-h-[clamp(110px,13vh,150px)] w-full items-center gap-[clamp(12px,1.2vw,24px)] rounded-3xl border-2 border-borde px-[clamp(12px,1vw,20px)] py-3 text-left transition-[transform,box-shadow] duration-200 ease-[ease] hover:-translate-y-1 hover:shadow-[0_6px_14px_rgba(0,0,0,0.15)] ${color}`}
+        className={`anillo-foco flex min-h-[clamp(110px,13vh,150px)] w-full items-center gap-[clamp(12px,1.2vw,24px)] rounded-3xl border-2 border-borde px-[clamp(12px,1vw,20px)] py-3 text-left ... ${color}`}
         onClick={onClick}
         aria-label={ariaLabel}
       >
@@ -29,9 +43,19 @@ interface TarjetaSeleccionProps {
         </div>
   
         <div className="min-w-0 flex-1">
-          <h3 className="mb-2 text-tarjeta font-bold text-black">{titulo}</h3>
+          <h3
+            title={titulo}
+            className="mb-1 line-clamp-2 break-words text-tarjeta font-bold leading-tight text-black"
+            style={{
+              fontSize: `calc(var(--text-tarjeta) * ${factorTamano(titulo)})`,
+            }}
+          >
+            {titulo}
+          </h3>
           {subtitulo && (
-            <p className="text-tarjeta-detalle leading-[1.15] text-[#111]">{subtitulo}</p>
+            <p className="line-clamp-1 break-words text-tarjeta-detalle leading-[1.15] text-[#111]">
+              {subtitulo}
+            </p>
           )}
         </div>
   
