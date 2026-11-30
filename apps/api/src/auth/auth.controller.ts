@@ -9,6 +9,8 @@ import {
     UseGuards,
 } from '@nestjs/common';
 
+import { Throttle } from '@nestjs/throttler';
+
 import { AuthService } from './auth.service.js';
 import { LoginDto } from './login.dto.js';
 import { SupabaseAuthGuard } from './guards/supabase-auth.guard.js';
@@ -24,6 +26,9 @@ export class AuthController {
     ) { }
 
     // Login de personal, familia y administradores.
+    // Límite generoso a propósito (pruebas del frontend y aulas tras la
+    // misma IP); endurecer antes de exponer fuera de localhost.
+    @Throttle({ default: { limit: 60, ttl: 60_000 } })
     @Post('login')
     @HttpCode(HttpStatus.OK)
     login(
@@ -36,6 +41,7 @@ export class AuthController {
     }
 
     // Este es login para estudiantes, usa un dto distinto porque recibe un id no un email
+    @Throttle({ default: { limit: 60, ttl: 60_000 } })
     @Post('student/login')
     @HttpCode(200)
     loginStudent(@Body() dto: StudentLoginDto): Promise<SessionResponse> {

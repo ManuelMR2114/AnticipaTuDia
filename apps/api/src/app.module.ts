@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller.js';
 import { PictogramsModule } from './pictogramas/pictogramas.module.js';
 import { validateEnv } from './supabase/env.validation.js';
@@ -17,6 +19,10 @@ import { StudentLinksModule } from './vinculos/vinculos.module.js';
       envFilePath: '.env',
       validate: validateEnv,
     }),
+    // Techo global generoso por IP. Los login llevan su propio límite
+    // (@Throttle en auth.controller.ts). Endurecer antes de producción:
+    // hoy prima no estorbar las pruebas del frontend.
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]),
     SupabaseModule,
     PictogramsModule,
     AuthModule,
@@ -26,5 +32,6 @@ import { StudentLinksModule } from './vinculos/vinculos.module.js';
     StudentLinksModule,
   ],
   controllers: [AppController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule { }
