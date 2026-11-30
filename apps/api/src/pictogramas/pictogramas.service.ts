@@ -22,6 +22,9 @@ interface StudentPictogramRow {
     pictograms: PictogramRow;
 }
 
+/** Columnas de `pictograms` que pide toda consulta de este servicio. */
+const CAMPOS_PICTOGRAMA = 'id, name, description, active, sort_order, arasaac_id';
+
 /** Total de pictogramas que ve el alumno al entrar: los suyos + señuelos. */
 const TOTAL_EN_LOGIN = 9;
 
@@ -60,14 +63,7 @@ export class PictogramsService {
 
         const { data, error } = await supabase
             .from('pictograms')
-            .select(`
-        id,
-        name,
-        description,
-        active,
-        sort_order,
-        arasaac_id
-      `)
+            .select(CAMPOS_PICTOGRAMA)
             .eq('active', true)
             .order('sort_order', {
                 ascending: true,
@@ -86,17 +82,7 @@ export class PictogramsService {
         // Consultamos la tabla 'pictogram_credentials' y hacemos JOIN con 'pictograms' para obtener unicamente aquellos que pertenezcan al estudiante
         const { data, error } = await supabase
             .from('pictogram_credentials')
-            .select(`
-                user_id,
-                pictograms!inner (
-                    id,
-                    name,
-                    description,
-                    active,
-                    sort_order,
-                    arasaac_id
-                )
-            `)
+            .select(`user_id, pictograms!inner (${CAMPOS_PICTOGRAMA})`)
             .eq('user_id', id_student)
             .eq('pictograms.active', true);
 
@@ -120,14 +106,7 @@ export class PictogramsService {
         const idsReales = reales.map((p) => p.id);
         const { data: candidatos, error: errorSenuelos } = await supabase
             .from('pictograms')
-            .select(`
-        id,
-        name,
-        description,
-        active,
-        sort_order,
-        arasaac_id
-      `)
+            .select(CAMPOS_PICTOGRAMA)
             .eq('active', true)
             .not('id', 'in', `(${idsReales.join(',')})`);
 

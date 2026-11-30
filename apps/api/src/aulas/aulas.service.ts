@@ -19,6 +19,12 @@ interface ClassroomRow {
     group_name: string | null;
 }
 
+// Fila de "student-classroom" con el aula anidada (join de findByStudent)
+interface StudentClassroomRow {
+    student: string;
+    classrooms: ClassroomRow;
+}
+
 //interfaz para recibir los datos de supabase
 interface StudentProfileRow {
     student: string;
@@ -85,7 +91,7 @@ export class ClassroomsService {
         }
 
         // Supabase devuelve el objeto anidado classrooms
-        const classroom = (data as any).classrooms as ClassroomRow;
+        const classroom = (data as unknown as StudentClassroomRow).classrooms;
 
         return {
             id: classroom.id,

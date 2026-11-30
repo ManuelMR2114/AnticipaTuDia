@@ -11,19 +11,15 @@ import {
     UseGuards,
 } from '@nestjs/common';
 import type { SessionResponse, UserSummary } from '@agenda/shared';
+import type { AuthedRequest } from '../auth/guards/authed-request.js';
 import { Roles } from '../auth/guards/roles.decorator.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { SupabaseAuthGuard } from '../auth/guards/supabase-auth.guard.js';
-import type { SupabaseUser } from '../auth/guards/supabase-user.js';
 import { CreateUserDto } from './create-user.dto.js';
 import { CreateUserService } from './create-user.service.js';
 import { SetRoleDto } from './set-role.dto.js';
 import { UsersAdminService } from './users-admin.service.js';
 import { UsersService } from './users.service.js';
-
-interface AuthedRequest {
-    user: SupabaseUser;
-}
 
 /**
  * RolesGuard es fail-closed: un método sin @Roles (de método o de clase)

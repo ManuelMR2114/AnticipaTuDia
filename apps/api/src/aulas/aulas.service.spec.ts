@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import type { SupabaseService } from '../supabase/supabase.service.js';
 import { ClassroomsService } from './aulas.service.js';
@@ -9,9 +10,15 @@ function chain(result: { data: unknown; error: unknown }) {
         eq: () => query,
         is: () => query,
         not: () => query,
+        single: () => query,
         order: () => query,
     });
     return query;
+}
+
+function serviceWithResult(result: { data: unknown; error: unknown }) {
+    const supabase = { admin: { from: () => chain(result) } };
+    return new ClassroomsService(supabase as unknown as SupabaseService);
 }
 
 function serviceWithStudents(names: string[]) {
@@ -24,6 +31,29 @@ function serviceWithStudents(names: string[]) {
 }
 
 describe('ClassroomsService', () => {
+    it('findByStudent mapea el aula anidada del join (sin as any)', async () => {
+        const service = serviceWithResult({
+            data: {
+                student: 'alumno-1',
+                classrooms: { id: 'aula-1', name: 'Infantil 4A', group_name: 'A' },
+            },
+            error: null,
+        });
+        await expect(service.findByStudent('alumno-1')).resolves.toEqual({
+            id: 'aula-1',
+            name: 'Infantil 4A',
+            groupName: 'A',
+        });
+    });
+
+    it('findByStudent devuelve 404 si el alumno no tiene aula (PGRST116)', async () => {
+        const service = serviceWithResult({
+            data: null,
+            error: { code: 'PGRST116', message: 'Results contain 0 rows' },
+        });
+        await expect(service.findByStudent('alumno-1')).rejects.toBeInstanceOf(NotFoundException);
+    });
+
     it('findByClass devuelve el nombre completo (ruta autenticada)', async () => {
         const service = serviceWithStudents(['Lucía Martín Ruiz']);
         await expect(service.findByClass('aula-1')).resolves.toEqual([
