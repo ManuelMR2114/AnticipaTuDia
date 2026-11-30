@@ -104,17 +104,17 @@ describe('AuthService.loginStudent', () => {
         });
     });
 
-    it('con patrón normaliza como en el alta (trim) antes de derivar', async () => {
+    it('con patrón normaliza como en el alta (forma canónica) antes de derivar', async () => {
         const { service, signIn } = preparar({
             perfilAlumno: {
                 data: { id: 'user-1', full_name: 'Leo', role: 'student', deactivated_at: null, login_method: 'pattern' },
                 error: null,
             },
         });
-        await service.loginStudent('user-1', '  circulo,triangulo  ');
+        await service.loginStudent('user-1', '  0, 1, 2 ,5  ');
         expect(signIn).toHaveBeenCalledWith(
             expect.objectContaining({
-                password: derivarPassword(PEPPER, 'user-1', 'pattern', 'circulo,triangulo'),
+                password: derivarPassword(PEPPER, 'user-1', 'pattern', '0,1,2,5'),
             }),
         );
     });

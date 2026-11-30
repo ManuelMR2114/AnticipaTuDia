@@ -16,6 +16,7 @@ import {
     ValidateIf,
     ValidateNested,
 } from 'class-validator';
+import { normalizarPatron } from './credentials.js';
 
 export const ROLES = [
     'student',
@@ -29,15 +30,15 @@ export const ROLES = [
 const PIN_REGEX = /^\d{4}$/;
 
 /**
- * Normaliza el patrón tanto si llega como cadena como si llega como array.
- * Se utilizará exactamente la misma normalización durante el login.
+ * Deja el patrón en su forma canónica (ver normalizarPatron en
+ * credentials.ts) tanto si llega como cadena como si llega como array.
  */
-const normalizarPatron = ({ value }: { value: unknown }): unknown => {
+const aPatronCanonico = ({ value }: { value: unknown }): unknown => {
     if (Array.isArray(value)) {
-        return value.map((elemento) => String(elemento)).join(',');
+        return normalizarPatron(value.map((elemento) => String(elemento)).join(','));
     }
 
-    return typeof value === 'string' ? value.trim() : value;
+    return typeof value === 'string' ? normalizarPatron(value) : value;
 };
 
 /** Cómo entrará el estudiante. */
@@ -56,7 +57,7 @@ export class StudentAccessDto {
     pin?: string;
 
     @ValidateIf((o: StudentAccessDto) => o.method === 'pattern')
-    @Transform(normalizarPatron)
+    @Transform(aPatronCanonico)
     @IsString()
     @IsNotEmpty()
     @MinLength(4)

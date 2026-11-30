@@ -68,9 +68,9 @@ describe('CreateUserDto', () => {
         const deCadena = await erroresDe({
             fullName: 'Leo',
             role: 'student',
-            access: { method: 'pattern', pattern: '  circulo,triangulo  ' },
+            access: { method: 'pattern', pattern: '  0, 1, 2 ,5  ' },
         });
-        expect(deCadena.dto.access?.pattern).toBe('circulo,triangulo');
+        expect(deCadena.dto.access?.pattern).toBe('0,1,2,5');
     });
 
     it('rechaza un rol desconocido y un alumno sin access', async () => {

@@ -8,7 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { dbFailure, serviceFailure } from '../common/rpc-error.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
 import type { SessionResponse, StudentLoginMethod, UserRole } from '@agenda/shared';
-import { derivarPassword } from '../users/credentials.js';
+import { derivarPassword, normalizarPatron } from '../users/credentials.js';
 
 const MENSAJE_CREDENCIALES = 'Credenciales incorrectas';
 
@@ -110,9 +110,9 @@ export class AuthService {
         // Con contraseña normal se usa tal cual; con PIN, patrón o pictogramas se
         // "amplía" igual que en el alta (users.service.ts).
         const metodo = profile.login_method ?? 'password';
-        // El patrón se normaliza igual que en el alta (create-user.dto.ts):
-        // sin espacios al principio ni al final.
-        const secretoCrudo = metodo === 'pattern' ? password.trim() : password;
+        // El patrón se deja en la forma canónica del alta (credentials.ts):
+        // sin espacios en los extremos ni alrededor de las comas.
+        const secretoCrudo = metodo === 'pattern' ? normalizarPatron(password) : password;
         const secreto = metodo === 'password'
             ? secretoCrudo
             : derivarPassword(
