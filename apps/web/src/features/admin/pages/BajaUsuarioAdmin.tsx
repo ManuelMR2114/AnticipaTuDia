@@ -13,6 +13,27 @@ interface BajaUsuarioProps {
 // Botones de cada fila de la lista
 const claseBotonPrimario = 'anillo-foco h-[clamp(36px,4vh,52px)] rounded-xl border-[1.5px] border-azul-oscuro bg-azul-oscuro px-5 text-[clamp(14px,1vw,20px)] font-semibold text-white disabled:opacity-50';
 const claseBotonSecundario = 'anillo-foco h-[clamp(36px,4vh,52px)] rounded-xl border-[1.5px] border-borde bg-transparent px-5 text-[clamp(14px,1vw,20px)] font-semibold text-black disabled:opacity-50';
+const clasePapelera ='anillo-foco inline-flex h-[clamp(48px,5.2vh,60px)] items-center justify-center rounded-xl border-[1.5px] border-red-300 bg-red-50/80 px-3.5 text-red-700 transition-colors hover:border-red-500 hover:bg-red-100 disabled:opacity-50';
+function IconoPapelera() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="size-[26px] shrink-0"
+    >
+      <path d="M3 6h18" />
+      <path d="M8 6V4h8v2" />
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      <path d="M10 11v6" />
+      <path d="M14 11v6" />
+    </svg>
+  );
+}
 
 export default function BajaUsuarioAdmin({ sesion }: BajaUsuarioProps) {
 
@@ -99,17 +120,27 @@ export default function BajaUsuarioAdmin({ sesion }: BajaUsuarioProps) {
         </p>
       </div>
 
-      {/* Mensajes de error y éxito */}
-      {error && (
-        <div role="alert" className="mb-[2vh] rounded-xl border border-red-400 bg-red-100 p-3 text-sm font-medium text-red-700">
-          {error}
+      {/* Error y éxito */}
+        <div className="mb-[2vh] flex w-full max-w-[520px] min-h-[clamp(56px,7vh,84px)] items-center">
+          {error && (
+            <div
+              role="alert"
+              className="w-full rounded-xl border border-red-400 bg-red-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-red-700"
+            >
+              {error}
+            </div>
+          )}
+
+          {exito && (
+            <div
+              role="status"
+              className="w-full rounded-xl border border-green-400 bg-green-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-green-700"
+            >
+              {exito}
+            </div>
+          )}
+
         </div>
-      )}
-      {exito && (
-        <div role="status" className="mb-[2vh] rounded-xl border border-verde-agua bg-verde-agua/40 p-3 text-sm font-medium text-black">
-          {exito}
-        </div>
-      )}
 
       {/* Lista con solo los usuarios activos */}
       <ListaUsuarios
@@ -139,8 +170,8 @@ export default function BajaUsuarioAdmin({ sesion }: BajaUsuarioProps) {
 
           // Pedir la baja
           return (
-            <button type="button" className={claseBotonSecundario} disabled={enviandoId !== null} onClick={() => setConfirmandoId(usuario.id)}>
-              Dar de baja
+            <button type="button" className={clasePapelera} disabled={enviandoId !== null} onClick={() => setConfirmandoId(usuario.id)}>
+              <IconoPapelera />
             </button>
           );
         }}

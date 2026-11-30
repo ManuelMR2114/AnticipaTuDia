@@ -109,20 +109,24 @@ export default function InicioSesionCodigo({
             </p>
           </div>
 
+          {/* Error  */}
+          <div className="mb-[2vh] flex w-full max-w-[520px] min-h-[clamp(56px,7vh,84px)] items-center">
+              {error && (
+              <div
+                role="alert"
+                className="w-full rounded-xl border border-red-400 bg-red-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-red-700"
+              >
+                {error}
+              </div>
+            )}
+          </div>
+
           <form
             onSubmit={procesarLogin}
             noValidate
             aria-busy={cargando}
             className="flex w-[22.2vw] min-w-[300px] flex-col gap-[3.2vh]"
           >
-            {error && (
-              <div
-                role="alert"
-                className="rounded-xl border border-red-400 bg-red-100 p-3 text-sm font-medium text-red-700"
-              >
-                {error}
-              </div>
-            )}
 
             <div>
               <label htmlFor="codigo" className={claseLabel}>

@@ -130,7 +130,17 @@ export default function InicioSesionTutorFamilia({
               Introduce tus datos para entrar en tu espacio
             </p>
           </div>
-
+          {/* Error  */}
+          <div className="mb-[2vh] flex w-full max-w-[520px] min-h-[clamp(56px,7vh,84px)] items-center">
+              {error && (
+              <div
+                role="alert"
+                className="w-full rounded-xl border border-red-400 bg-red-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-red-700"
+              >
+                {error}
+              </div>
+            )}
+          </div>
           {/* Formulario  */}
           <form
             onSubmit={procesarLogin}
@@ -138,15 +148,6 @@ export default function InicioSesionTutorFamilia({
             aria-busy={cargando}
             className="flex w-[22.2vw] min-w-[300px] flex-col gap-[4.2vh]"
           >
-            {/* Error  al fallar la validación  */}
-            {error && (
-              <div
-                role="alert"
-                className="rounded-xl border border-red-400 bg-red-100 p-3 text-sm font-medium text-red-700"
-              >
-                {error}
-              </div>
-            )}
 
             { /* Correo*/}
             <div>
@@ -178,17 +179,6 @@ export default function InicioSesionTutorFamilia({
                 className={claseInput}
                 disabled={cargando}
               />
-              <a
-                href="#"
-                onClick={(e) => {
-                  // Evita saltar a "#" mientras no exista esa pantalla
-                  e.preventDefault();
-                  alert('Función de recuperación de contraseña');
-                }}
-                className="mt-[2.9vh] inline-block text-[clamp(13px,0.85vw,17px)] text-azul-oscuro underline"
-              >
-                He olvidado mi contraseña
-              </a>
             </div>
 
             {/* Botón Entrar */}

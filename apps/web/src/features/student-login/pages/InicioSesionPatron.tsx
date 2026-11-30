@@ -200,10 +200,11 @@ export default function InicioSesionPatron({
           </div>
 
           <div className="mb-[2vh] min-h-[48px] w-[32vw] min-w-[300px]">
+            {/* Error  */}
             {error && (
               <div
                 role="alert"
-                className="rounded-xl border border-red-400 bg-red-100 p-3 text-center text-sm font-medium text-red-700"
+                className=" text-center w-full rounded-xl border border-red-400 bg-red-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-red-700"
               >
                 {error}
               </div>

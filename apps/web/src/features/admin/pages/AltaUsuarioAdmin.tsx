@@ -222,6 +222,28 @@ export default function AltaUsuario({ sesion }: AltaUsuarioProps) {
         <p className="text-subtitulo font-normal italic text-black">Introduce los datos de la persona que va a usar la aplicación</p>
       </div>
 
+      {/* Error y éxito */}
+        <div className="mb-[2vh] flex w-full max-w-[520px] min-h-[clamp(56px,7vh,84px)] items-center">
+          {error && (
+            <div
+              role="alert"
+              className="w-full rounded-xl border border-red-400 bg-red-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-red-700"
+            >
+              {error}
+            </div>
+          )}
+
+          {exito && (
+            <div
+              role="status"
+              className="w-full rounded-xl border border-green-400 bg-green-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-green-700"
+            >
+              {exito}
+            </div>
+          )}
+
+        </div>
+
       {/* Formulario */}
       <form onSubmit={darDeAlta} noValidate aria-busy={enviando} className="grid w-[46vw] min-w-[560px] grid-cols-2 gap-x-[3vw] gap-y-[3.2vh]">
         {/* Nombre */}
@@ -365,23 +387,6 @@ export default function AltaUsuario({ sesion }: AltaUsuarioProps) {
         </div>
       </form>
 
-      {/* Mensajes de error y éxito */}
-      {error && (
-        <div
-          role="alert"
-          className="absolute top-full left-0 mt-[2vh] rounded-xl border border-red-400 bg-red-100 p-3 text-sm font-medium text-red-700"
-        >
-          {error}
-        </div>
-      )}
-      {exito && (
-        <div
-          role="status"
-          className="absolute top-full left-0 mt-[2vh] rounded-xl border border-verde-agua bg-verde-agua/40 p-3 text-sm font-medium text-black"
-        >
-          {exito}
-        </div>
-      )}
     </div>
   );
 }
