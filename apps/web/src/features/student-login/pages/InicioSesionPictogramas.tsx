@@ -1,9 +1,12 @@
 import PanelLateral from '../../../components/layout/PanelLateral';
 import BotonAccesibilidad from '../../accessibility/BotonAccesibilidad';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import type { SessionResponse, Pictogram } from '@agenda/shared';
 import { loginAlumno } from '../../../lib/api/auth';
 import { listarPictogramasAlumno } from '../../../lib/api/pictograms';
+
+// El maximo de pictogramas que el alumno puede tener configurados. Si tiene más, se bloquea para que no pueda poner más.
+const MAX_PICTOGRAMAS = 3;
 
 interface InicioSesionPictogramasProps {
   // Alumno elegido en "¿Quién eres?"
@@ -12,7 +15,14 @@ interface InicioSesionPictogramasProps {
   onLoginExitoso: (sessionData: SessionResponse) => void;
 }
 
-
+// Se normaliza el texto para que no haya problemas con acentos, mayúsculas o espacios en la búsqueda de pictogramas en el buscador.
+function normalizarTexto(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
 
 export default function InicioSesionPictogramas({
   estudiante,
@@ -24,6 +34,8 @@ export default function InicioSesionPictogramas({
   const [pictogramas, setPictogramas] = useState<Pictogram[]>([]);
   // Ids en el orden en que el alumno los va seleccionando
   const [seleccion, setSeleccion] = useState<string[]>([]);
+  // Texto para filtrar pictogramas en tiempo real
+  const [busqueda, setBusqueda] = useState('');
   // Mensaje de error
   const [error, setError] = useState('');
   // Esperamos a la API a que carge los pictogramas, esto es si es toma valor true.
@@ -35,6 +47,11 @@ export default function InicioSesionPictogramas({
 
   useEffect(() => {
     const cargarPictogramas = async () => {
+
+      // Mientras se cargan los pictogramas, mostramos el mensaje "Cargando pictogramas..." y bloqueamos los botones.
+      setCargando_pictogramas(true);
+      setError('');
+
       try {
           const response = await listarPictogramasAlumno(estudiante.id);
 
@@ -69,6 +86,21 @@ export default function InicioSesionPictogramas({
     };
     cargarPictogramas();
   }, [estudiante.id]);
+
+  const pictogramasFiltrados = useMemo(() => {
+
+    const filtro = normalizarTexto(busqueda);
+
+    if (!filtro){
+
+      return pictogramas;
+    } 
+
+    return pictogramas.filter((pic) => normalizarTexto(pic.name).includes(filtro));
+
+  }, [pictogramas, busqueda]);
+
+  const limiteAlcanzado = seleccion.length >= MAX_PICTOGRAMAS;
   
   const elegirPictograma = async (id: string) => {
     // Si ya está elegido o se está comprobando, lo ignoramos
@@ -192,17 +224,51 @@ export default function InicioSesionPictogramas({
             )}
           </div>
 
+          {/* Filtro por nombre de pictograma */}
+          {!cargando_pictogramas && pictogramas.length > 0 && (
+            <div className="mb-[3vh] max-w-[420px]">
+              <label
+                htmlFor="buscar-pictograma"
+                className="mb-[0.8vh] block text-[clamp(15px,1vw,20px)] font-semibold text-black"
+              >
+                Buscar pictograma
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="buscar-pictograma"
+                  type="text"
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  placeholder="Ej. pan..."
+                  className="anillo-foco w-full rounded-xl border border-borde bg-white px-4 py-2.5 text-[clamp(15px,1vw,20px)] text-black"
+                />
+                {busqueda && (
+                  <button
+                    type="button"
+                    onClick={() => setBusqueda('')}
+                    className="anillo-foco rounded-xl border border-borde bg-transparent px-4 py-2.5 text-[clamp(14px,0.95vw,18px)] font-semibold text-black hover:bg-black/5"
+                  >
+                    Limpiar
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Pictogramas */}
           {cargando_pictogramas ? (
             <p className="text-subtitulo italic text-black">Cargando pictogramas...</p>
+          ) : pictogramas.length === 0 ? null : pictogramasFiltrados.length === 0 ? (
+            <p className="text-subtitulo italic text-black">
+              No hay pictogramas que coincidan con &ldquo;{busqueda}&rdquo;.
+            </p>
           ) : (
-            <div className="ml-[1.2vw] flex gap-[4.5vw]">
-              {pictogramas.map((pic) => {
-                
+            <div className="ml-[1.2vw] flex flex-wrap gap-[3vw]">
+              {pictogramasFiltrados.map((pic) => {
                 // Posición en la que el alumno lo ha tocado y se pone -1 si todavía no lo ha tocado
                 const indice = seleccion.indexOf(pic.id);
-
                 const orden = indice !== -1 ? indice + 1 : null;
+                const bloqueadoPorLimite = limiteAlcanzado && indice === -1;
 
                 return (
                   <div key={pic.id} className="flex flex-col items-center">
@@ -217,15 +283,14 @@ export default function InicioSesionPictogramas({
                     <button
                       type="button"
                       onClick={() => elegirPictograma(pic.id)}
-                      disabled={verificando}
+                      disabled={verificando || bloqueadoPorLimite}
                       aria-pressed={indice !== -1}
                       aria-label={orden ? `${pic.name}, elegido en posición ${orden}` : pic.name}
-                      className="anillo-foco flex size-[clamp(140px,11.3vw,230px)] items-center justify-center border border-borde bg-transparent p-[4%] disabled:cursor-wait"
+                      className="anillo-foco flex size-[clamp(140px,11.3vw,230px)] items-center justify-center border border-borde bg-transparent p-[4%] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {pic.imageUrl ? (
                         <img src={pic.imageUrl} alt="" className="size-full object-contain" />
                       ) : (
-                        // Si la API no trae imagen, mostramos el nombre para que no quede vacío
                         <span className="text-subtitulo font-bold text-black">{pic.name}</span>
                       )}
                     </button>
@@ -235,19 +300,19 @@ export default function InicioSesionPictogramas({
             </div>
           )}
 
-          {/* Borrar selección o el aviso de comprobación */}
-          <div className="ml-[0.5vw] mt-[4.1vh] h-[4vh]">
+          {/* Borrar selección o aviso de comprobación */}
+          <div className="ml-[0.5vw] mt-[4.1vh] flex min-h-[4vh] items-center gap-4">
             {seleccion.length > 0 && !verificando && (
               <button
                 type="button"
                 onClick={borrarSeleccion}
-                className="anillo-foco text-[clamp(13px,0.85vw,17px)] text-azul-oscuro underline"
+                className="anillo-foco text-[clamp(14px,0.95vw,18px)] text-azul-oscuro underline"
               >
-                Borrar selección
+                Borrar selección ({seleccion.length}/{MAX_PICTOGRAMAS})
               </button>
             )}
             {verificando && (
-              <p role="status" className="text-[clamp(13px,0.85vw,17px)] text-black">
+              <p role="status" className="text-[clamp(14px,0.95vw,18px)] text-black">
                 Comprobando secuencia...
               </p>
             )}
