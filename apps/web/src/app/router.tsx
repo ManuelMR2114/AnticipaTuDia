@@ -5,6 +5,8 @@ import FlujoAcceso from './FlujoAcceso';
 import RutaProtegida from '../features/auth/components/RutaProtegida';
 import RutaAgendaPropia from '../features/auth/components/RutaAgendaPropia';
 import { leerSesion, ROLES_AGENDA } from '../features/auth/session';
+import { destinoTrasLogin } from '../features/auth/destino';
+import MisAlumnosPage from '../features/mis-alumnos/pages/MisAlumnosPage';
 import AgendaEstudiantePage from '../features/agenda/pages/AgendaEstudiantePage';
 import NuevaTareaPage from '../features/agenda/pages/NuevaTareaPage';
 import ModificarTareaPage from '../features/agenda/pages/ModificarTareaPage';
@@ -31,15 +33,10 @@ function ConSesion({ children }: { children: (sesion: SessionResponse) => ReactN
   return <>{children(sesion)}</>;
 }
 
-// Si ya hay sesión de admin o tutor, "/" lleva directamente a su panel.
-function rutaPanel(sesion: SessionResponse | null): string | null {
-  if (sesion?.user.role === 'admin') return '/admin';
-  if (sesion?.user.role === 'tutor') return '/tutor';
-  return null;
-}
-
+// Si ya hay sesión, "/" lleva directamente al destino de ese rol.
 export default function AppRouter() {
-  const panel = rutaPanel(leerSesion());
+  const sesionInicial = leerSesion();
+  const panel = sesionInicial ? destinoTrasLogin(sesionInicial) : null;
 
   return (
     <Suspense
@@ -108,6 +105,20 @@ export default function AppRouter() {
             />
 
           </Route>
+        </Route>
+
+        <Route
+          path="/mis-alumnos"
+          element={
+            <RutaProtegida roles={['family', 'teacher', 'specialist']} />
+          }
+        >
+          <Route
+            index
+            element={
+              <ConSesion>{(sesion) => <MisAlumnosPage sesion={sesion} />}</ConSesion>
+            }
+          />
         </Route>
 
         <Route element={<RutaProtegida roles={[...ROLES_AGENDA]} />}>

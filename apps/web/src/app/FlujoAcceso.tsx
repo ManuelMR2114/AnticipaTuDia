@@ -6,6 +6,7 @@ import InicioSesionTutorFamilia, {
   type RolPersonal,
 } from '../features/auth/pages/InicioSesionTutorFamilia';
 import { guardarSesion } from '../features/auth/session';
+import { destinoTrasLogin } from '../features/auth/destino';
 import InicioSesionClase from '../features/student-login/pages/InicioSesionClase';
 import SeleccionEstudiante from '../features/student-login/pages/SeleccionEstudiante';
 import InicioSesionCodigo from '../features/student-login/pages/InicioSesionCodigo';
@@ -30,7 +31,7 @@ export default function FlujoAcceso() {
   const [estudianteSeleccionado, setEstudianteSeleccionado] =
     useState<ClassroomStudent | null>(null);
   const [avisoLogin, setAvisoLogin] = useState<string | null>(null);
-  const [, setSesion] = useState<SessionResponse | null>(null);
+  const [avisoAcceso, setAvisoAcceso] = useState<string | null>(null);
 
   const abrirLogin = (rol: RolPersonal) => {
     setRolSeleccionado(rol);
@@ -39,35 +40,35 @@ export default function FlujoAcceso() {
 
   const alEntrar = (sessionData: SessionResponse) => {
     guardarSesion(sessionData);
-    setSesion(sessionData);
 
-    const rol = sessionData.user.role;
-    if (rol === 'student') {
-      const idAlumno = sessionData.user.id ?? estudianteSeleccionado?.id;
-      const nombreAlumno =
-        (sessionData.user as { fullName?: string }).fullName ??
-        estudianteSeleccionado?.fullName;
-
-      if (idAlumno) {
-        navigate(`/agenda/${idAlumno}`, {
-          state: { nombreAlumno },
-        });
-      }
+    const destino = destinoTrasLogin(sessionData);
+    if (!destino) {
+      // Rol válido pero sin destino (p. ej. alumno sin id): nunca en silencio.
+      setAvisoAcceso(
+        'Has iniciado sesión, pero tu cuenta todavía no tiene una pantalla asignada. Pide ayuda a tu tutor o al administrador.',
+      );
+      setVistaActual('seleccion-rol');
       return;
     }
 
-    if (rol === 'admin') {
-      navigate('/admin', { replace: true });
-      return;
-    }
-
-    if (rol === 'tutor') {
-      navigate('/tutor', { replace: true });
-    }
+    setAvisoAcceso(null);
+    navigate(destino, {
+      replace: true,
+      state:
+        sessionData.user.role === 'student'
+          ? { nombreAlumno: sessionData.user.fullName }
+          : undefined,
+    });
   };
 
   return (
     <div>
+      {vistaActual === 'seleccion-rol' && avisoAcceso && (
+        <p role="alert" className="mx-auto max-w-xl p-4 text-center font-medium text-red-700">
+          {avisoAcceso}
+        </p>
+      )}
+
       {vistaActual === 'seleccion-rol' && (
         <SeleccionRol
           onSeleccionarEstudiante={() => setVistaActual('inicio-clase')}
