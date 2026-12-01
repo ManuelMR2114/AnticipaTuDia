@@ -214,13 +214,14 @@ export default function InicioSesionPictogramas({
 
           {/* Filtro por nombre de pictograma */}
           {!cargando_pictogramas && pictogramas.length > 0 && (
-            <div className="mb-[3vh] max-w-[420px]">
+            <div className="flex w-full max-w-[300px] flex-col gap-2">
               <label
                 htmlFor="buscar-pictograma"
-                className="mb-[0.8vh] block text-[clamp(15px,1vw,20px)] font-semibold text-black"
+                className=" block text-[clamp(15px,1vw,20px)] font-semibold text-black"
               >
                 Buscar pictograma
               </label>
+
               <div className="flex gap-2">
                 <input
                   id="buscar-pictograma"
@@ -240,6 +241,29 @@ export default function InicioSesionPictogramas({
                   </button>
                 )}
               </div>
+
+               {/* Borrar selección o aviso de comprobación */}
+              <div className="flex min-h-[48px] items-center">
+                {seleccion.length > 0 && !verificando && (
+                  <button
+                    type="button"
+                    onClick={borrarSeleccion}
+                    disabled={seleccion.length === 0 || verificando}
+                    className="anillo-foco inline-flex min-h-[48px] items-center gap-3 rounded-xl border-2 border-azul-oscuro bg-transparent px-6 py-3 text-boton font-bold text-azul-oscuro transition-colors hover:bg-azul-oscuro/10 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-[1.3em] shrink-0" aria-hidden="true">
+                      <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6" />
+                    </svg>
+                    Borrar selección
+                  </button>
+                )}
+                {verificando && (
+                  <p role="status" className="anillo-foco inline-flex min-h-[48px] items-center gap-3 rounded-xl border-2 border-azul-oscuro bg-transparent px-6 py-3 text-boton font-bold text-azul-oscuro transition-colors hover:bg-azul-oscuro/10 disabled:cursor-not-allowed disabled:opacity-40">
+                    Comprobando secuencia...
+                  </p>
+                )}
+              </div>
+              
             </div>
           )}
 
@@ -288,23 +312,7 @@ export default function InicioSesionPictogramas({
             </div>
           )}
 
-          {/* Borrar selección o aviso de comprobación */}
-          <div className="ml-[0.5vw] mt-[4.1vh] flex min-h-[4vh] items-center gap-4">
-            {seleccion.length > 0 && !verificando && (
-              <button
-                type="button"
-                onClick={borrarSeleccion}
-                className="anillo-foco text-[clamp(14px,0.95vw,18px)] text-azul-oscuro underline"
-              >
-                Borrar selección ({seleccion.length}/{MAX_PICTOGRAMAS})
-              </button>
-            )}
-            {verificando && (
-              <p role="status" className="text-[clamp(14px,0.95vw,18px)] text-black">
-                Comprobando secuencia...
-              </p>
-            )}
-          </div>
+         
         </div>
       </main>
     </div>
