@@ -3,7 +3,8 @@ import { Navigate, Route, Routes } from 'react-router';
 import type { SessionResponse } from '@agenda/shared';
 import FlujoAcceso from './FlujoAcceso';
 import RutaProtegida from '../features/auth/components/RutaProtegida';
-import { leerSesion } from '../features/auth/session';
+import RutaAgendaPropia from '../features/auth/components/RutaAgendaPropia';
+import { leerSesion, ROLES_AGENDA } from '../features/auth/session';
 import AgendaEstudiantePage from '../features/agenda/pages/AgendaEstudiantePage';
 import NuevaTareaPage from '../features/agenda/pages/NuevaTareaPage';
 import ModificarTareaPage from '../features/agenda/pages/ModificarTareaPage';
@@ -109,9 +110,16 @@ export default function AppRouter() {
           </Route>
         </Route>
 
-        <Route path="/agenda/:estudianteId/nueva" element={<NuevaTareaPage />} />
-        <Route path="/agenda/:estudianteId" element={<AgendaEstudiantePage />} />
-        <Route path="/agenda/:estudianteId/modificar-tarea" element={<ModificarTareaPage />} />
+        <Route element={<RutaProtegida roles={[...ROLES_AGENDA]} />}>
+          <Route element={<RutaAgendaPropia />}>
+            <Route path="/agenda/:estudianteId/nueva" element={<NuevaTareaPage />} />
+            <Route path="/agenda/:estudianteId" element={<AgendaEstudiantePage />} />
+            <Route
+              path="/agenda/:estudianteId/modificar-tarea"
+              element={<ModificarTareaPage />}
+            />
+          </Route>
+        </Route>
 
         <Route
           path="/"

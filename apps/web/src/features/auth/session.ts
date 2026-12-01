@@ -1,4 +1,14 @@
-import type { SessionResponse } from '@agenda/shared';
+import type { SessionResponse, UserRole } from '@agenda/shared';
+
+// Roles que la API deja leer una agenda (GET /tasks). El admin queda fuera,
+// igual que en el backend: su sitio es el panel de administración.
+export const ROLES_AGENDA: UserRole[] = [
+  'student',
+  'tutor',
+  'teacher',
+  'specialist',
+  'family',
+];
 
 // Clave bajo la que se guarda la sesión en el navegador
 const CLAVE = 'agenda.sesion';
