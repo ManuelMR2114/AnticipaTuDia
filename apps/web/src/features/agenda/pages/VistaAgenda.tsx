@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { listarPictogramas } from '../../../lib/api/pictograms';
+import { ComenzarTareaView } from './ComenzarTareaView';
 
 export type { TareaAgenda } from './estadoAgenda';
 import type { TareaAgenda } from './estadoAgenda';
@@ -196,12 +197,14 @@ export function VistaAgenda({
   const location = useLocation();
   const state = leerEstadoAgenda(location.state);
 
+  // Por defecto al entrar está en 'hoy', pero no se muestra el botón de "Hoy"
   const [periodo, setPeriodo] = useState<'hoy' | 'semana' | 'mes'>('hoy');
   const [modoSelectorDias, setModoSelectorDias] = useState<boolean>(false);
   const [diaSemanaSeleccionado, setDiaSemanaSeleccionado] = useState<string | null>(null);
   const [diaMesSeleccionado, setDiaMesSeleccionado] = useState<number | null>(null);
   const [paginaActual, setPaginaActual] = useState(0);
   const [pictogramasPorId, setPictogramasPorId] = useState<Record<string, PictogramaItem>>({});
+  const [tareaParaComenzar, setTareaParaComenzar] = useState<TareaAgenda | null>(null);
 
   useEffect(() => {
     let cancelada = false;
@@ -248,14 +251,10 @@ export function VistaAgenda({
   const tareasVisibles = tareasFiltradas.slice(inicio, inicio + TAREAS_POR_PAGINA);
   const filasFijas = Array.from({ length: TAREAS_POR_PAGINA }, (_, i) => tareasVisibles[i] ?? null);
 
-  const manejarCambioPeriodo = (nuevoPeriodo: 'hoy' | 'semana' | 'mes') => {
+  const manejarCambioPeriodo = (nuevoPeriodo: 'semana' | 'mes') => {
     setPeriodo(nuevoPeriodo);
     setPaginaActual(0);
-    if (nuevoPeriodo === 'hoy') {
-      setModoSelectorDias(false);
-      setDiaSemanaSeleccionado(null);
-      setDiaMesSeleccionado(null);
-    } else if (nuevoPeriodo === 'semana') {
+    if (nuevoPeriodo === 'semana') {
       setDiaSemanaSeleccionado(null);
       setModoSelectorDias(true);
     } else {
@@ -280,15 +279,13 @@ export function VistaAgenda({
   };
 
   const manejarVerTarea = (tarea: TareaAgenda) => {
-    if (onVerDetalleTarea) {
-      onVerDetalleTarea(tarea);
-      return;
-    }
+    onVerDetalleTarea?.(tarea);
     navigate(rutaModificarTarea(estudianteId ?? ''), {
       state: {
         nombreAlumno: nombreAlumno ?? state.nombreAlumno,
         tareaExistente: tarea,
         subtareasExistentes: tarea.subtareas ?? [],
+        soloLectura: true,
       },
     });
   };
@@ -335,6 +332,34 @@ export function VistaAgenda({
     });
   };
 
+  if (tareaParaComenzar) {
+    const picComenzar = tareaParaComenzar.pictogramaId
+      ? pictogramasPorId[tareaParaComenzar.pictogramaId]
+      : undefined;
+
+    return (
+      <ComenzarTareaView
+        tarea={tareaParaComenzar}
+        pictograma={
+          picComenzar
+            ? {
+                id: picComenzar.id,
+                name: picComenzar.name,
+                description: picComenzar.description ?? '',
+                imageUrl: picComenzar.imageUrl ?? null,
+                sortOrder: picComenzar.sortOrder ?? 0,
+              }
+            : undefined
+        }
+        onEmpezar={() => {
+          // Aquí conectaremos el siguiente paso ("Tarea en curso")
+          setTareaParaComenzar(null);
+        }}
+        onMasTarde={() => setTareaParaComenzar(null)}
+      />
+    );
+  }
+
   return (
     <div className="h-screen w-screen overflow-hidden bg-[#F7F4E9] flex flex-col justify-between p-6 select-none">
       <header className="flex items-center justify-between w-full shrink-0 h-28">
@@ -365,7 +390,7 @@ export function VistaAgenda({
           </div>
 
           <div className="flex gap-2 shrink-0">
-            {(['hoy', 'semana', 'mes'] as const).map((p) => {
+            {(['semana', 'mes'] as const).map((p) => {
               const estaActivo = periodo === p;
               return (
                 <button
@@ -378,7 +403,7 @@ export function VistaAgenda({
                       : 'bg-white text-gray-800 border-gray-400 hover:bg-gray-100'
                   }`}
                 >
-                  {p === 'hoy' ? 'Hoy' : p === 'semana' ? 'Esta semana' : 'Este mes'}
+                  {p === 'semana' ? 'Esta semana' : 'Este mes'}
                 </button>
               );
             })}
@@ -549,7 +574,10 @@ export function VistaAgenda({
 
                     <button
                       type="button"
-                      onClick={() => onIniciarTarea(tarea.id)}
+                      onClick={() => {
+                        setTareaParaComenzar(tarea);
+                        onIniciarTarea(tarea.id);
+                      }}
                       className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-gray-900 bg-white/95 hover:bg-white active:scale-[0.98] text-gray-900 font-bold text-lg shadow-xs transition cursor-pointer"
                     >
                       <span>Iniciar</span>

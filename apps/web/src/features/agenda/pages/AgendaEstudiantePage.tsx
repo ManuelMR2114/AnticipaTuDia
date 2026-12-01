@@ -5,6 +5,7 @@ import { VistaAgenda } from './VistaAgenda';
 import {
   aplicarTareaGuardada,
   leerEstadoAgenda,
+  rutaModificarTarea,
   rutaNuevaTarea,
   tareaDesdeApi,
   type TareaAgenda,
@@ -105,7 +106,14 @@ export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePagePro
         console.log('Iniciar tarea:', tareaId, 'estudiante:', estudianteId);
       }}
       onVerDetalleTarea={(tarea) => {
-        console.log('Ver detalle tarea:', tarea.id, 'estudiante:', estudianteId);
+        navigate(rutaModificarTarea(estudianteId ?? ''), {
+          state: {
+            nombreAlumno: state.nombreAlumno,
+            tareaExistente: tarea,
+            subtareasExistentes: tarea.subtareas ?? [],
+            soloLectura: true,
+          },
+        });
       }}
     />
   );

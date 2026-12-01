@@ -127,6 +127,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
   const navigate = useNavigate();
   const location = useLocation();
   const state = leerEstadoAgenda(location.state);
+  const soloLectura = Boolean(state.soloLectura);
 
   const tareaOriginal = state.tareaExistente;
   const iniciales = useMemo(
@@ -170,7 +171,6 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
   const [busquedaPictogramaTarea, setBusquedaPictogramaTarea] = useState('');
   const [desplegableTareaAbierto, setDesplegableTareaAbierto] = useState(false);
 
-  // Rellenar nombre del pictograma inicial de la tarea cuando cargue el catálogo
   useEffect(() => {
     if (pictogramaTareaId && pictogramasPorId[pictogramaTareaId] && !busquedaPictogramaTarea) {
       setBusquedaPictogramaTarea(pictogramasPorId[pictogramaTareaId].name);
@@ -217,10 +217,12 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
   }, [subtareas, paginaSegura]);
 
   const alternarRecurrencia = (tipo: Exclude<RecurrenciaTipo, 'puntual'>) => {
+    if (soloLectura) return;
     setRecurrencia((actual) => (actual === tipo ? 'puntual' : tipo));
   };
 
   const abrirPantallaCrearSubtarea = () => {
+    if (soloLectura) return;
     setSubtareaEditandoId(null);
     setTituloSubtarea('');
     setDescripcionSubtarea('');
@@ -245,6 +247,10 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
 
   const guardarSubtarea = (e: FormEvent) => {
     e.preventDefault();
+    if (soloLectura) {
+      setPantalla('tarea');
+      return;
+    }
     const limpio = tituloSubtarea.trim();
     if (!limpio) {
       setErrorForm('Escribe el nombre de la subtarea.');
@@ -286,7 +292,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
   };
 
   const borrarSubtareaActual = () => {
-    if (!subtareaEditandoId) return;
+    if (soloLectura || !subtareaEditandoId) return;
 
     setSubtareas((prev) => {
       const siguiente = prev.filter((item) => item.id !== subtareaEditandoId);
@@ -301,7 +307,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
   };
 
   const moverSubtareaArriba = (indice: number) => {
-    if (indice <= 0) return;
+    if (soloLectura || indice <= 0) return;
     setSubtareas((prev) => {
       const copia = [...prev];
       const temp = copia[indice - 1];
@@ -312,7 +318,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
   };
 
   const moverSubtareaAbajo = (indice: number) => {
-    if (indice >= subtareas.length - 1) return;
+    if (soloLectura || indice >= subtareas.length - 1) return;
     setSubtareas((prev) => {
       const copia = [...prev];
       const temp = copia[indice + 1];
@@ -326,7 +332,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
   const [borrando, setBorrando] = useState(false);
 
   const confirmarBorrarTarea = async () => {
-    if (!tareaOriginal || borrando) return;
+    if (soloLectura || !tareaOriginal || borrando) return;
     setBorrando(true);
     try {
       const response = await eliminarTarea(sesion.accessToken, tareaOriginal.id);
@@ -353,6 +359,11 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
 
   const guardarCambiosTarea = (e: FormEvent) => {
     e.preventDefault();
+    if (soloLectura) {
+      navigate(-1);
+      return;
+    }
+
     const tituloLimpio = titulo.trim();
     const errorValidacion = validarTarea(
       { titulo: tituloLimpio, fecha, horaInicio, horaFin },
@@ -412,7 +423,11 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
               className="w-20 h-20 object-contain shrink-0"
             />
             <h1 className="text-[42px] font-bold text-gray-900">
-              {esEdicionSub ? 'Detalle de subtarea' : 'Nueva subtarea'}
+              {soloLectura
+                ? 'Ver subtarea'
+                : esEdicionSub
+                  ? 'Detalle de subtarea'
+                  : 'Nueva subtarea'}
             </h1>
           </div>
         </header>
@@ -431,14 +446,16 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
             <input
               id="nombre-subtarea"
               type="text"
-              autoFocus
+              readOnly={soloLectura}
+              disabled={soloLectura}
+              autoFocus={!soloLectura}
               value={tituloSubtarea}
               onChange={(e) => {
                 setTituloSubtarea(e.target.value);
                 if (errorForm) setErrorForm(null);
               }}
               placeholder="Ej: Coger el cepillo de dientes"
-              className="w-full rounded-2xl border-2 border-gray-800 bg-white px-4 py-3 text-2xl text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+              className="w-full rounded-2xl border-2 border-gray-800 bg-white px-4 py-3 text-2xl text-gray-900 disabled:bg-gray-100 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
             />
           </div>
 
@@ -452,10 +469,12 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
             <textarea
               id="descripcion-subtarea"
               rows={2}
+              readOnly={soloLectura}
+              disabled={soloLectura}
               value={descripcionSubtarea}
               onChange={(e) => setDescripcionSubtarea(e.target.value)}
               placeholder="Pasos o ayuda visual para esta subtarea..."
-              className="w-full rounded-2xl border-2 border-gray-800 bg-white px-4 py-2.5 text-xl text-gray-900 resize-none focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+              className="w-full rounded-2xl border-2 border-gray-800 bg-white px-4 py-2.5 text-xl text-gray-900 disabled:bg-gray-100 resize-none focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
             />
           </div>
 
@@ -464,7 +483,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
               htmlFor="buscar-pictograma-subtarea"
               className="block text-2xl font-bold text-gray-900 mb-2"
             >
-              Buscar pictograma
+              Pictograma
             </label>
             <div className="flex items-center gap-3">
               <PictogramaThumb pic={pictogramaSubtareaSeleccionado} size="md" />
@@ -473,17 +492,22 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
                   id="buscar-pictograma-subtarea"
                   type="text"
                   autoComplete="off"
+                  readOnly={soloLectura}
+                  disabled={soloLectura}
                   value={busquedaPictogramaSubtarea}
-                  onFocus={() => setDesplegableSubtareaAbierto(true)}
+                  onFocus={() => {
+                    if (!soloLectura) setDesplegableSubtareaAbierto(true);
+                  }}
                   onChange={(e) => {
+                    if (soloLectura) return;
                     setBusquedaPictogramaSubtarea(e.target.value);
                     setPictogramaSubtareaId(null);
                     setDesplegableSubtareaAbierto(true);
                   }}
-                  placeholder="Escribe para buscar (ej: pan)..."
-                  className="w-full rounded-2xl border-2 border-gray-800 bg-white px-4 py-3 text-xl text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+                  placeholder={soloLectura ? 'Sin pictograma' : 'Escribe para buscar (ej: pan)...'}
+                  className="w-full rounded-2xl border-2 border-gray-800 bg-white px-4 py-3 text-xl text-gray-900 disabled:bg-gray-100 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
                 />
-                {pictogramaSubtareaId && (
+                {!soloLectura && pictogramaSubtareaId && (
                   <button
                     type="button"
                     onClick={() => {
@@ -499,7 +523,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
               </div>
             </div>
 
-            {desplegableSubtareaAbierto && (
+            {!soloLectura && desplegableSubtareaAbierto && (
               <div className="absolute z-30 mt-1.5 w-full max-h-56 overflow-y-auto rounded-2xl border-2 border-gray-900 bg-white p-2 shadow-xl flex flex-col gap-1.5">
                 {resultadosSubtarea.length === 0 ? (
                   <p className="px-3 py-2 text-lg text-gray-600">No hay pictogramas que coincidan.</p>
@@ -539,7 +563,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
 
           <div className="flex items-center justify-between gap-4 pt-2">
             <div>
-              {esEdicionSub && (
+              {!soloLectura && esEdicionSub && (
                 <button
                   type="button"
                   onClick={borrarSubtareaActual}
@@ -560,15 +584,17 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
                 }}
                 className="px-6 py-3 rounded-2xl border-2 border-[#1B365D] bg-white hover:bg-[#F7F4E9] text-[#1B365D] text-2xl font-bold transition cursor-pointer"
               >
-                Cancelar
+                {soloLectura ? 'Volver' : 'Cancelar'}
               </button>
 
-              <button
-                type="submit"
-                className="px-7 py-3 rounded-2xl border-2 border-[#1B365D] bg-[#1B365D] hover:bg-[#132744] text-white text-2xl font-bold shadow-sm transition cursor-pointer"
-              >
-                {esEdicionSub ? 'Guardar cambios' : 'Añadir subtarea'}
-              </button>
+              {!soloLectura && (
+                <button
+                  type="submit"
+                  className="px-7 py-3 rounded-2xl border-2 border-[#1B365D] bg-[#1B365D] hover:bg-[#132744] text-white text-2xl font-bold shadow-sm transition cursor-pointer"
+                >
+                  {esEdicionSub ? 'Guardar cambios' : 'Añadir subtarea'}
+                </button>
+              )}
             </div>
           </div>
         </form>
@@ -587,7 +613,9 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
             alt="AnticipaTuDía"
             className="w-16 h-16 object-contain shrink-0"
           />
-          <h1 className="text-[40px] font-bold text-gray-900">Modificar tarea</h1>
+          <h1 className="text-[40px] font-bold text-gray-900">
+            {soloLectura ? 'Ver tarea' : 'Modificar tarea'}
+          </h1>
         </div>
       </header>
 
@@ -612,13 +640,15 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
                 id="titulo-tarea"
                 type="text"
                 maxLength={120}
+                readOnly={soloLectura}
+                disabled={soloLectura}
                 value={titulo}
                 onChange={(e) => {
                   setTitulo(e.target.value);
                   if (errorForm) setErrorForm(null);
                 }}
                 placeholder="Ej: Preparar mochila"
-                className="w-full rounded-xl border-2 border-gray-800 bg-white px-3.5 py-2 text-xl text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+                className="w-full rounded-xl border-2 border-gray-800 bg-white px-3.5 py-2 text-xl text-gray-900 disabled:bg-gray-100 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
               />
             </div>
 
@@ -627,7 +657,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
                 htmlFor="buscar-pictograma-tarea"
                 className="block text-xl font-bold text-gray-900 mb-1"
               >
-                Buscar pictograma
+                Pictograma
               </label>
               <div className="flex items-center gap-2">
                 <PictogramaThumb pic={pictogramaTareaSeleccionado} size="sm" />
@@ -636,17 +666,22 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
                     id="buscar-pictograma-tarea"
                     type="text"
                     autoComplete="off"
+                    readOnly={soloLectura}
+                    disabled={soloLectura}
                     value={busquedaPictogramaTarea}
-                    onFocus={() => setDesplegableTareaAbierto(true)}
+                    onFocus={() => {
+                      if (!soloLectura) setDesplegableTareaAbierto(true);
+                    }}
                     onChange={(e) => {
+                      if (soloLectura) return;
                       setBusquedaPictogramaTarea(e.target.value);
                       setPictogramaTareaId(null);
                       setDesplegableTareaAbierto(true);
                     }}
-                    placeholder="Buscar pictograma..."
-                    className="w-full rounded-xl border-2 border-gray-800 bg-white px-3 py-2 text-lg font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+                    placeholder={soloLectura ? 'Sin pictograma' : 'Buscar pictograma...'}
+                    className="w-full rounded-xl border-2 border-gray-800 bg-white px-3 py-2 text-lg font-bold text-gray-900 disabled:bg-gray-100 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
                   />
-                  {pictogramaTareaId && (
+                  {!soloLectura && pictogramaTareaId && (
                     <button
                       type="button"
                       onClick={() => {
@@ -662,7 +697,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
                 </div>
               </div>
 
-              {desplegableTareaAbierto && (
+              {!soloLectura && desplegableTareaAbierto && (
                 <div className="absolute z-30 mt-1.5 w-full max-h-52 overflow-y-auto rounded-2xl border-2 border-gray-900 bg-white p-2 shadow-xl flex flex-col gap-1">
                   {resultadosTarea.length === 0 ? (
                     <p className="px-3 py-1.5 text-base text-gray-600">Sin coincidencias.</p>
@@ -708,12 +743,13 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
                     <button
                       key={item.id}
                       type="button"
+                      disabled={soloLectura}
                       onClick={() => alternarRecurrencia(item.id)}
-                      className={`h-12 px-2 rounded-xl border-2 font-bold text-base leading-tight flex items-center justify-center text-center transition cursor-pointer ${
+                      className={`h-12 px-2 rounded-xl border-2 font-bold text-base leading-tight flex items-center justify-center text-center transition ${
                         activa
                           ? 'bg-[#1B365D] text-white border-[#1B365D]'
                           : 'bg-white text-gray-900 border-gray-700 hover:bg-gray-100'
-                      }`}
+                      } ${soloLectura ? 'opacity-70 cursor-default' : 'cursor-pointer'}`}
                     >
                       {item.etiqueta}
                     </button>
@@ -732,9 +768,11 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
               <input
                 id="fecha-tarea"
                 type="date"
+                readOnly={soloLectura}
+                disabled={soloLectura}
                 value={fecha}
                 onChange={(e) => setFecha(e.target.value)}
-                className="w-full h-12 rounded-xl border-2 border-gray-800 bg-white px-3 text-lg font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+                className="w-full h-12 rounded-xl border-2 border-gray-800 bg-white px-3 text-lg font-bold text-gray-900 disabled:bg-gray-100 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
               />
             </div>
           </div>
@@ -750,9 +788,11 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
               <input
                 id="hora-inicio"
                 type="time"
+                readOnly={soloLectura}
+                disabled={soloLectura}
                 value={horaInicio}
                 onChange={(e) => setHoraInicio(e.target.value)}
-                className="w-full rounded-xl border-2 border-gray-800 bg-white px-3.5 py-2 text-xl font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+                className="w-full rounded-xl border-2 border-gray-800 bg-white px-3.5 py-2 text-xl font-bold text-gray-900 disabled:bg-gray-100 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
               />
             </div>
 
@@ -766,9 +806,11 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
               <input
                 id="hora-fin"
                 type="time"
+                readOnly={soloLectura}
+                disabled={soloLectura}
                 value={horaFin}
                 onChange={(e) => setHoraFin(e.target.value)}
-                className="w-full rounded-xl border-2 border-gray-800 bg-white px-3.5 py-2 text-xl font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+                className="w-full rounded-xl border-2 border-gray-800 bg-white px-3.5 py-2 text-xl font-bold text-gray-900 disabled:bg-gray-100 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
               />
             </div>
           </div>
@@ -783,10 +825,12 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
             <textarea
               id="descripcion-tarea"
               maxLength={500}
+              readOnly={soloLectura}
+              disabled={soloLectura}
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
               placeholder="Añade detalles o apoyos si hace falta..."
-              className="flex-1 min-h-[68px] w-full rounded-xl border-2 border-gray-800 bg-white px-3.5 py-2 text-lg text-gray-900 resize-none focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+              className="flex-1 min-h-[68px] w-full rounded-xl border-2 border-gray-800 bg-white px-3.5 py-2 text-lg text-gray-900 disabled:bg-gray-100 resize-none focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
             />
           </div>
 
@@ -803,21 +847,25 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
         >
           <div className="w-full flex items-center justify-between shrink-0">
             <h2 className="text-[28px] font-bold text-gray-900">Subtareas</h2>
-            <button
-              type="button"
-              onClick={abrirPantallaCrearSubtarea}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1B365D] hover:bg-[#132744] text-white font-bold text-lg shadow-sm transition cursor-pointer"
-            >
-              <span className="text-2xl leading-none font-black">+</span>
-              <span>Añadir subtarea</span>
-            </button>
+            {!soloLectura && (
+              <button
+                type="button"
+                onClick={abrirPantallaCrearSubtarea}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1B365D] hover:bg-[#132744] text-white font-bold text-lg shadow-sm transition cursor-pointer"
+              >
+                <span className="text-2xl leading-none font-black">+</span>
+                <span>Añadir subtarea</span>
+              </button>
+            )}
           </div>
 
           <div className="w-full flex-1 min-h-0 flex flex-col justify-between gap-2">
             {subtareas.length === 0 ? (
               <div className="h-full bg-white/80 border-2 border-dashed border-gray-300 rounded-2xl p-6 flex items-center justify-center text-center">
                 <p className="text-2xl font-medium text-gray-600">
-                  Aún no hay subtareas. Pulsa «+ Añadir subtarea» arriba.
+                  {soloLectura
+                    ? 'Esta tarea no tiene subtareas.'
+                    : 'Aún no hay subtareas. Pulsa «+ Añadir subtarea» arriba.'}
                 </p>
               </div>
             ) : (
@@ -834,8 +882,8 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
 
                 const { subtarea, indiceGlobal } = fila;
                 const colorClase = COLORES_SUBTAREA[indiceGlobal % COLORES_SUBTAREA.length];
-                const puedeSubir = indiceGlobal > 0;
-                const puedeBajar = indiceGlobal < subtareas.length - 1;
+                const puedeSubir = !soloLectura && indiceGlobal > 0;
+                const puedeBajar = !soloLectura && indiceGlobal < subtareas.length - 1;
                 const picSub = subtarea.pictogramaId
                   ? pictogramasPorId[subtarea.pictogramaId]
                   : undefined;
@@ -943,43 +991,44 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
 
       <footer className="flex items-center justify-between shrink-0 min-h-[68px] pt-2 pb-1 z-10">
         <div className="flex items-center gap-4 shrink-0">
-          {confirmandoBorrado ? (
-            <div
-              role="alertdialog"
-              aria-label="Confirmar borrado de la tarea"
-              className="flex items-center gap-3"
-            >
-              <span className="text-xl font-bold text-red-800">
-                ¿Borrar esta tarea? No se puede deshacer.
-              </span>
+          {!soloLectura &&
+            (confirmandoBorrado ? (
+              <div
+                role="alertdialog"
+                aria-label="Confirmar borrado de la tarea"
+                className="flex items-center gap-3"
+              >
+                <span className="text-xl font-bold text-red-800">
+                  ¿Borrar esta tarea? No se puede deshacer.
+                </span>
+                <button
+                  type="button"
+                  autoFocus
+                  disabled={borrando}
+                  onClick={confirmarBorrarTarea}
+                  className="px-5 py-3 rounded-2xl border-2 border-red-800 bg-red-600 hover:bg-red-700 text-white text-xl font-bold shadow-sm transition cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  {borrando ? 'Borrando…' : 'Confirmar borrado'}
+                </button>
+                <button
+                  type="button"
+                  disabled={borrando}
+                  onClick={() => setConfirmandoBorrado(false)}
+                  aria-label="Cancelar borrado"
+                  className="px-5 py-3 rounded-2xl border-2 border-gray-800 bg-white text-gray-900 text-xl font-bold transition cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  Cancelar
+                </button>
+              </div>
+            ) : (
               <button
                 type="button"
-                autoFocus
-                disabled={borrando}
-                onClick={confirmarBorrarTarea}
-                className="px-5 py-3 rounded-2xl border-2 border-red-800 bg-red-600 hover:bg-red-700 text-white text-xl font-bold shadow-sm transition cursor-pointer disabled:opacity-50 shrink-0"
+                onClick={() => setConfirmandoBorrado(true)}
+                className="px-6 py-3 rounded-2xl border-2 border-red-800 bg-red-600 hover:bg-red-700 text-white text-2xl font-bold shadow-sm transition cursor-pointer shrink-0"
               >
-                {borrando ? 'Borrando…' : 'Confirmar borrado'}
+                Borrar
               </button>
-              <button
-                type="button"
-                disabled={borrando}
-                onClick={() => setConfirmandoBorrado(false)}
-                aria-label="Cancelar borrado"
-                className="px-5 py-3 rounded-2xl border-2 border-gray-800 bg-white text-gray-900 text-xl font-bold transition cursor-pointer disabled:opacity-50 shrink-0"
-              >
-                Cancelar
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmandoBorrado(true)}
-              className="px-6 py-3 rounded-2xl border-2 border-red-800 bg-red-600 hover:bg-red-700 text-white text-2xl font-bold shadow-sm transition cursor-pointer shrink-0"
-            >
-              Borrar
-            </button>
-          )}
+            ))}
         </div>
 
         <div className="flex items-center gap-4 shrink-0">
@@ -988,16 +1037,18 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
             onClick={() => navigate(-1)}
             className="px-6 py-3 rounded-2xl border-2 border-[#1B365D] bg-white hover:bg-[#F7F4E9] text-[#1B365D] text-2xl font-bold transition cursor-pointer shrink-0"
           >
-            Cancelar
+            {soloLectura ? 'Volver' : 'Cancelar'}
           </button>
 
-          <button
-            type="submit"
-            form="form-modificar-tarea"
-            className="px-7 py-3 rounded-2xl border-2 border-[#1B365D] bg-[#1B365D] hover:bg-[#132744] text-white text-2xl font-bold shadow-md transition cursor-pointer shrink-0"
-          >
-            Guardar cambios
-          </button>
+          {!soloLectura && (
+            <button
+              type="submit"
+              form="form-modificar-tarea"
+              className="px-7 py-3 rounded-2xl border-2 border-[#1B365D] bg-[#1B365D] hover:bg-[#132744] text-white text-2xl font-bold shadow-md transition cursor-pointer shrink-0"
+            >
+              Guardar cambios
+            </button>
+          )}
         </div>
       </footer>
     </div>

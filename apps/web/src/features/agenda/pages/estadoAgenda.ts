@@ -80,8 +80,22 @@ export function aFechaIso(fecha: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+function coincideConDia(t: TareaAgenda, objetivoIso: string): boolean {
+  if (t.fechaIso === objetivoIso) return true;
+  if (t.recurrencia === 'diaria') return t.fechaIso <= objetivoIso;
+  if (t.recurrencia === 'semanal') {
+    const dTarea = new Date(`${t.fechaIso}T00:00:00`);
+    const dObj = new Date(`${objetivoIso}T00:00:00`);
+    return t.fechaIso <= objetivoIso && dTarea.getDay() === dObj.getDay();
+  }
+  if (t.recurrencia === 'mensual') {
+    return t.fechaIso <= objetivoIso && t.fechaIso.slice(8, 10) === objetivoIso.slice(8, 10);
+  }
+  return false;
+}
+
 /**
- * Filtra por periodo usando fechaIso, no el texto de diaTiempo.
+ * Filtra por periodo usando fechaIso (y recurrencia cuando aplica).
  * Si hay un día concreto elegido, manda ese día sobre el periodo.
  * La semana va de lunes a domingo.
  */
@@ -91,14 +105,25 @@ export function filtrarTareasPorPeriodo(
   hoy: Date,
   diaIso?: string | null,
 ): TareaAgenda[] {
-  if (diaIso) return tareas.filter((t) => t.fechaIso === diaIso);
+  if (diaIso) {
+    return tareas.filter((t) => coincideConDia(t, diaIso));
+  }
 
   const hoyIso = aFechaIso(hoy);
-  if (periodo === 'hoy') return tareas.filter((t) => t.fechaIso === hoyIso);
+  if (periodo === 'hoy') {
+    return tareas.filter((t) => coincideConDia(t, hoyIso));
+  }
 
   if (periodo === 'mes') {
     const mes = hoyIso.slice(0, 7);
-    return tareas.filter((t) => t.fechaIso.slice(0, 7) === mes);
+    const ultimoDiaMes = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate();
+    const finMesIso = `${mes}-${String(ultimoDiaMes).padStart(2, '0')}`;
+    return tareas.filter(
+      (t) =>
+        t.fechaIso.slice(0, 7) === mes ||
+        (t.recurrencia === 'diaria' && t.fechaIso <= finMesIso) ||
+        ((t.recurrencia === 'semanal' || t.recurrencia === 'mensual') && t.fechaIso <= finMesIso),
+    );
   }
 
   // Semana lunes-domingo que contiene a hoy.
@@ -109,15 +134,22 @@ export function filtrarTareasPorPeriodo(
   domingo.setDate(domingo.getDate() + 6);
   const desde = aFechaIso(lunes);
   const hasta = aFechaIso(domingo);
-  return tareas.filter((t) => t.fechaIso >= desde && t.fechaIso <= hasta);
+
+  return tareas.filter(
+    (t) =>
+      (t.fechaIso >= desde && t.fechaIso <= hasta) ||
+      (t.recurrencia === 'diaria' && t.fechaIso <= hasta) ||
+      (t.recurrencia === 'semanal' && t.fechaIso <= hasta),
+  );
 }
 
 export interface EstadoAgenda {
   nombreAlumno?: string;
-  // Entrada a los formularios: tarea a editar y sus subtareas.
+  // Entrada a los formularios: tarea a editar/ver y sus subtareas.
   fechaInicial?: string;
   tareaExistente?: TareaAgenda;
   subtareasExistentes?: SubtareaDraft[];
+  soloLectura?: boolean;
   // Salida de los formularios hacia la agenda: lo que se acaba de guardar.
   tareaGuardada?: TareaAgenda;
   subtareasGuardadas?: SubtareaDraft[];
@@ -159,6 +191,8 @@ export function leerEstadoAgenda(crudo: unknown): EstadoAgenda {
       ? datos.tareaExistente
       : undefined,
     subtareasExistentes: leerSubtareas(datos.subtareasExistentes),
+    soloLectura:
+      typeof datos.soloLectura === 'boolean' ? datos.soloLectura : undefined,
     tareaGuardada: esTareaAgenda(datos.tareaGuardada)
       ? datos.tareaGuardada
       : undefined,
