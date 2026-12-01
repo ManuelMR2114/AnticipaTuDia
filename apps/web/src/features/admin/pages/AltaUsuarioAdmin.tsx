@@ -1,6 +1,8 @@
-import { useState } from 'react';
-import type { SessionResponse, UserRole, StudentLoginMethod, CreateUserRequest, StudentAccess, UserCreated } from '@agenda/shared';
+import { useRef, useState, useEffect, useMemo} from 'react';
+import type { SessionResponse, UserRole, StudentLoginMethod, CreateUserRequest, StudentAccess, UserCreated,Pictogram } from '@agenda/shared';
 import { crearUsuario } from '../../../lib/api/users';
+import { listarPictogramas } from '../../../lib/api/pictograms';
+import { filtrarPictogramas } from '../../../lib/api/pictograms';
 
 interface AltaUsuarioProps {
   // Sesión del administrador que es el token que exige la API para crear usuarios
@@ -63,11 +65,124 @@ export default function AltaUsuario({ sesion }: AltaUsuarioProps) {
   const [passwordAlumno, setPasswordAlumno] = useState('');
   const [pictogramas, setPictogramas] = useState('');
 
+  // Catálogo completo y estado del buscador/desplegable de pictogramas
+  const [catalogoPictogramas, setCatalogoPictogramas] = useState<Pictogram[]>([]);
+  const [cargandoCatalogo, setCargandoCatalogo] = useState(false);
+  const [errorCatalogo, setErrorCatalogo] = useState('');
+  const [busquedaPictograma, setBusquedaPictograma] = useState('');
+  const [desplegablePicAbierto, setDesplegablePicAbierto] = useState(false);
+  const [seleccionPic, setSeleccionPic] = useState<Pictogram[]>([]);
+  const contenedorPicRef = useRef<HTMLDivElement>(null);
+
   // Mensajes: error o confirmación de que el usuario se ha creado
   const [error, setError] = useState('');
   const [exito, setExito] = useState('');
   // Para evitar dar de alta dos veces bloqueamos el formulario, valiendo true mientras esperamos a la API
   const [enviando, setEnviando] = useState(false);
+
+  // Cargamos el catálogo de pictogramas solo si el rol es alumno y el método de acceso es pictogramas. Solo lo hacemos una vez, no cada vez que se abre el desplegable
+  useEffect(() => {
+
+    if (rol !== 'student' || metodo !== 'pictogram' || catalogoPictogramas.length > 0) {
+
+      return;
+
+    }
+
+    const cargarCatalogo = async () => {
+
+      setErrorCatalogo('');
+      setCargandoCatalogo(true);
+
+      try {
+
+        const response = await listarPictogramas();
+
+        // Si la API responde con error, mostramos un mensaje y paramos aquí
+        if (!response.ok) {
+
+          setErrorCatalogo('No se pudieron cargar los pictogramas');
+          return;
+
+        }
+
+        const data: Pictogram[] = await response.json();
+        setCatalogoPictogramas(data);
+
+      } catch {
+
+        setErrorCatalogo('No se pudo conectar con el servidor');
+
+      } finally {
+
+        // Da igual lo que pase, desbloqueamos el estado de carga
+        setCargandoCatalogo(false);
+
+      }
+
+    };
+
+    cargarCatalogo();
+
+  }, [rol, metodo, catalogoPictogramas.length]);
+
+ // Cerramos el desplegable si se pulsa fuera del selector de pictogramas
+  useEffect(() => {
+
+    if (!desplegablePicAbierto) {
+
+      return;
+
+    }
+
+    const alPulsarFuera = (e: MouseEvent) => {
+
+      if (contenedorPicRef.current && !contenedorPicRef.current.contains(e.target as Node)) {
+
+        setDesplegablePicAbierto(false);
+
+      }
+
+    };
+
+    document.addEventListener('mousedown', alPulsarFuera);
+
+    return () => {
+
+      document.removeEventListener('mousedown', alPulsarFuera);
+
+    };
+
+  }, [desplegablePicAbierto]);
+
+  const pictogramasFiltrados = useMemo(
+    () => filtrarPictogramas(catalogoPictogramas, busquedaPictograma),
+    [catalogoPictogramas, busquedaPictograma],
+  );
+
+  const actualizarSeleccionPic = (nuevaLista: Pictogram[]) => {
+
+    setSeleccionPic(nuevaLista);
+    setPictogramas(nuevaLista.map((p) => p.id).join(','));
+
+  };
+
+  const agregarPictograma = (pic: Pictogram) => {
+
+    const siguiente = [...seleccionPic, pic];
+    actualizarSeleccionPic(siguiente);
+    setBusquedaPictograma('');
+    setDesplegablePicAbierto(false);
+    setError('');
+
+  };
+
+  const quitarPictogramaEn = (indice: number) => {
+
+    const siguiente = seleccionPic.filter((_, i) => i !== indice);
+    actualizarSeleccionPic(siguiente);
+
+  };
 
   const darDeAlta = async (e: React.FormEvent) => {
 
@@ -210,6 +325,9 @@ export default function AltaUsuario({ sesion }: AltaUsuarioProps) {
       setPatronAlumno('');
       setPasswordAlumno('');
       setPictogramas('');
+      setSeleccionPic([]);
+      setBusquedaPictograma('');
+      setDesplegablePicAbierto(false);
 
     } catch {
 
@@ -375,16 +493,91 @@ export default function AltaUsuario({ sesion }: AltaUsuarioProps) {
                 />
               )}
               {metodo === 'pictogram' && (
-                <input
-                  id="credencial"
-                  type="text"
-                  maxLength={LIMITES.pictogramas}
-                  placeholder="uuid-1, uuid-2, uuid-3"
-                  value={pictogramas}
-                  onChange={(e) => setPictogramas(e.target.value)}
-                  className={claseInput}
-                  disabled={enviando}
-                />
+                <div ref={contenedorPicRef} className="relative w-full">
+                  <input
+                    id="credencial"
+                    type="text"
+                    autoComplete="off"
+                    value={busquedaPictograma}
+                    onFocus={() => { if (busquedaPictograma.trim().length > 0) setDesplegablePicAbierto(true); }}
+                    onChange={(e) => {
+                      const valor = e.target.value;
+                      setBusquedaPictograma(valor);
+                      setDesplegablePicAbierto(valor.trim().length > 0);
+                    }}
+                    placeholder="Buscar pictograma por nombre..."
+                    className={claseInput}
+                    disabled={enviando || cargandoCatalogo}
+                  />
+
+                  {errorCatalogo && (
+                    <p role="alert" className="mt-1.5 text-sm font-semibold text-red-700">
+                      {errorCatalogo}
+                    </p>
+                  )}
+
+                  {desplegablePicAbierto && busquedaPictograma.trim().length > 0 && !cargandoCatalogo && !errorCatalogo && (
+                    <ul
+                      role="listbox"
+                      aria-label="Pictogramas disponibles"
+                      className="absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-xl border-[1.5px] border-borde bg-white shadow-lg"
+                    >
+                      {pictogramasFiltrados.length === 0 ? (
+                        <li className="px-4 py-2.5 text-[clamp(14px,0.95vw,18px)] italic text-black/70">
+                          No hay pictogramas que coincidan con &ldquo;{busquedaPictograma}&rdquo;
+                        </li>
+                      ) : (
+                        pictogramasFiltrados.map((pic) => (
+                          <li key={pic.id}>
+                            <button
+                              type="button"
+                              onClick={() => agregarPictograma(pic)}
+                              className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[clamp(15px,1vw,20px)] text-black hover:bg-black/5"
+                            >
+                              {pic.imageUrl && (
+                                <img
+                                  src={pic.imageUrl}
+                                  alt=""
+                                  className="size-9 shrink-0 object-contain"
+                                />
+                              )}
+                              <span className="font-medium">{pic.name}</span>
+                            </button>
+                          </li>
+                        ))
+                      )}
+                    </ul>
+                  )}
+
+                  {cargandoCatalogo && desplegablePicAbierto && (
+                    <div className="absolute left-0 right-0 z-30 mt-1 rounded-xl border-[1.5px] border-borde bg-white px-4 py-2.5 text-[clamp(14px,0.95vw,18px)] italic text-black/70 shadow-lg">
+                      Cargando pictogramas...
+                    </div>
+                  )}
+
+                  {seleccionPic.length > 0 && (
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      {seleccionPic.map((pic, idx) => (
+                        <span
+                          key={`${pic.id}-${idx}`}
+                          className="inline-flex items-center gap-2 rounded-lg border border-borde bg-white px-3 py-1 text-sm font-medium text-black"
+                        >
+                          <span>
+                            {idx + 1}. {pic.name}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => quitarPictogramaEn(idx)}
+                            aria-label={`Quitar ${pic.name} de la posición ${idx + 1}`}
+                            className="font-bold text-red-700 hover:text-red-900"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
             </>
           )}
