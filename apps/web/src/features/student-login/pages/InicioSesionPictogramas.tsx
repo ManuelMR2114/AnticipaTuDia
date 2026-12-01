@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import type { SessionResponse, Pictogram } from '@agenda/shared';
 import { loginAlumno } from '../../../lib/api/auth';
 import { listarPictogramasAlumno } from '../../../lib/api/pictograms';
+import { filtrarPictogramas } from '../../../lib/api/pictograms';
 
 // El maximo de pictogramas que el alumno puede tener configurados. Si tiene más, se bloquea para que no pueda poner más.
 const MAX_PICTOGRAMAS = 3;
@@ -13,15 +14,6 @@ interface InicioSesionPictogramasProps {
   estudiante: { id: string };
   onVolver: () => void;
   onLoginExitoso: (sessionData: SessionResponse) => void;
-}
-
-// Se normaliza el texto para que no haya problemas con acentos, mayúsculas o espacios en la búsqueda de pictogramas en el buscador.
-function normalizarTexto(texto: string): string {
-  return texto
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
 }
 
 export default function InicioSesionPictogramas({
@@ -87,25 +79,19 @@ export default function InicioSesionPictogramas({
     cargarPictogramas();
   }, [estudiante.id]);
 
-  const pictogramasFiltrados = useMemo(() => {
-
-    const filtro = normalizarTexto(busqueda);
-
-    if (!filtro){
-
-      return pictogramas;
-    } 
-
-    return pictogramas.filter((pic) => normalizarTexto(pic.name).includes(filtro));
-
-  }, [pictogramas, busqueda]);
+  const pictogramasFiltrados = useMemo(
+    () => filtrarPictogramas(pictogramas, busqueda),
+    [pictogramas, busqueda],
+  );
 
   const limiteAlcanzado = seleccion.length >= MAX_PICTOGRAMAS;
   
   const elegirPictograma = async (id: string) => {
     // Si ya está elegido o se está comprobando, lo ignoramos
-    if (verificando || seleccion.includes(id)){
-        return;
+    if (verificando || seleccion.includes(id) || seleccion.length >= MAX_PICTOGRAMAS) {
+
+      return;
+
     }
 
     // Quitamos el error anterior y guardamos el pictograma en el orden en que se toca
@@ -118,12 +104,14 @@ export default function InicioSesionPictogramas({
     setSeleccion(nuevaSeleccion);
 
     // Mientras falten pictogramas, solo guardamos el orden y esperamos al siguiente
-    if (nuevaSeleccion.length < pictogramas.length){
-        return;
-    } 
+    if (nuevaSeleccion.length < MAX_PICTOGRAMAS) {
+
+      return;
+
+    }
 
     // Convertimos los pictogramas tocados en contraseña. Tocar un pictograma equivale a teclear su id.
-    const password = nuevaSeleccion.join(',');
+    const password = nuevaSeleccion.join('|');
     // Una vez este la contrasena completa (no se sabe si esta bien o mal), se manda a la API para verificar.
     setVerificando(true);
     try {
@@ -239,7 +227,7 @@ export default function InicioSesionPictogramas({
                   type="text"
                   value={busqueda}
                   onChange={(e) => setBusqueda(e.target.value)}
-                  placeholder="Ej. pan..."
+                  placeholder="Ej. Pan..."
                   className="anillo-foco w-full rounded-xl border border-borde bg-white px-4 py-2.5 text-[clamp(15px,1vw,20px)] text-black"
                 />
                 {busqueda && (
