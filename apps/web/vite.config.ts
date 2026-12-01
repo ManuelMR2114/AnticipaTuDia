@@ -11,8 +11,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'Agenda Escolar',
+        name: 'AnticipaTuDía · Agenda Escolar',
         short_name: 'Agenda',
+        description: 'Agenda escolar visual para organizar el día a día del alumnado.',
+        lang: 'es',
         display: 'standalone',
         theme_color: '#ffffff',
         background_color: '#ffffff',
