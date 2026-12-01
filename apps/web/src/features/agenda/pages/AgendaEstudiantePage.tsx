@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import { VistaAgenda, type TareaAgenda } from './VistaAgenda';
-
-interface LocationState {
-  nombreAlumno?: string;
-  nuevaTarea?: TareaAgenda;
-}
+import { VistaAgenda } from './VistaAgenda';
+import {
+  aplicarTareaGuardada,
+  leerEstadoAgenda,
+  type TareaAgenda,
+} from './estadoAgenda';
 
 export default function AgendaEstudiantePage() {
   const { estudianteId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const state = location.state as LocationState | null;
+  const state = leerEstadoAgenda(location.state);
 
   const [tareas, setTareas] = useState<TareaAgenda[]>([]);
   const [periodo, setPeriodo] = useState<'hoy' | 'semana' | 'mes'>('hoy');
@@ -43,21 +43,19 @@ export default function AgendaEstudiantePage() {
       }
     ];
 
-    if (state?.nuevaTarea) {
-      setTareas([state.nuevaTarea, ...baseTareas]);
-    } else {
-      setTareas(baseTareas);
-    }
-  }, [estudianteId, periodo, diaSeleccionado, state?.nuevaTarea]);
+    setTareas(
+      aplicarTareaGuardada(baseTareas, state.tareaGuardada, state.subtareasGuardadas),
+    );
+  }, [estudianteId, periodo, diaSeleccionado, state.tareaGuardada, state.subtareasGuardadas]);
 
   return (
     <VistaAgenda
-      nombreAlumno={state?.nombreAlumno}
+      nombreAlumno={state.nombreAlumno}
       tareas={tareas}
       onVolver={() => navigate(-1)}
       onAnadirTarea={() =>
         navigate(`/agenda/${estudianteId}/nueva`, {
-          state: { nombreAlumno: state?.nombreAlumno },
+          state: { nombreAlumno: state.nombreAlumno },
         })
       }
       onCambiarPeriodo={(nuevoPeriodo) => {

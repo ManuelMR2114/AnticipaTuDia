@@ -5,20 +5,11 @@ import type { TareaAgenda } from './VistaAgenda';
 
 type RecurrenciaTipo = 'puntual' | 'diaria' | 'semanal' | 'mensual';
 
-export interface SubtareaDraft {
-  id: string;
-  titulo: string;
-  descripcion?: string;
-  pictogramaId?: string;
-}
-
-interface LocationStateModificar {
-  nombreAlumno?: string;
-  fechaInicial?: string;
-  tarea?: TareaAgenda;
-  tareaExistente?: TareaAgenda;
-  subtareasIniciales?: SubtareaDraft[];
-}
+export type { SubtareaDraft } from './estadoAgenda';
+import {
+  leerEstadoAgenda,
+  type SubtareaDraft,
+} from './estadoAgenda';
 
 const COLORES_SUBTAREA = [
   'bg-[#6D9DC5] border-[#4A779D]', // Azul
@@ -110,9 +101,9 @@ export default function ModificarTareaPage() {
   const { estudianteId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const state = location.state as LocationStateModificar | null;
+  const state = leerEstadoAgenda(location.state);
 
-  const tareaOriginal = state?.tarea ?? state?.tareaExistente;
+  const tareaOriginal = state.tareaExistente;
   const iniciales = useMemo(
     () => parsearDatosInicialesTarea(tareaOriginal, state?.fechaInicial),
     [tareaOriginal, state?.fechaInicial],
@@ -133,7 +124,7 @@ export default function ModificarTareaPage() {
   const [descripcion, setDescripcion] = useState('');
 
   // Subtareas (mitad derecha)
-  const [subtareas, setSubtareas] = useState<SubtareaDraft[]>(state?.subtareasIniciales ?? []);
+  const [subtareas, setSubtareas] = useState<SubtareaDraft[]>(state.subtareasExistentes ?? []);
   const [paginaSubtareas, setPaginaSubtareas] = useState(0);
 
   // Campos de la pantalla de crear/ver subtarea
@@ -287,9 +278,9 @@ export default function ModificarTareaPage() {
 
     navigate(`/agenda/${estudianteId ?? ''}`, {
       state: {
-        nombreAlumno: state?.nombreAlumno,
-        tareaModificada,
-        subtareasModificadas: subtareas,
+        nombreAlumno: state.nombreAlumno,
+        tareaGuardada: tareaModificada,
+        subtareasGuardadas: subtareas,
       },
     });
   };
@@ -445,7 +436,7 @@ export default function ModificarTareaPage() {
             type="button"
             onClick={() =>
               navigate(`/agenda/${estudianteId ?? ''}`, {
-                state: { nombreAlumno: state?.nombreAlumno },
+                state: { nombreAlumno: state.nombreAlumno },
               })
             }
             aria-label="Ir al inicio de la agenda"
@@ -828,7 +819,7 @@ export default function ModificarTareaPage() {
             type="button"
             onClick={() =>
               navigate(`/agenda/${estudianteId ?? ''}`, {
-                state: { nombreAlumno: state?.nombreAlumno },
+                state: { nombreAlumno: state.nombreAlumno },
               })
             }
             aria-label="Ir al inicio de la agenda"

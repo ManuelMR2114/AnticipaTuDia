@@ -2,15 +2,9 @@ import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import BotonAccesibilidad from '../../accessibility/BotonAccesibilidad';
 
-export interface TareaAgenda {
-  id: string;
-  titulo: string;
-  diaTiempo: string; // Ej: "Hoy - 10:00"
-}
-
-interface LocationStateAgenda {
-  nombreAlumno?: string;
-}
+export type { TareaAgenda } from './estadoAgenda';
+import type { TareaAgenda } from './estadoAgenda';
+import { leerEstadoAgenda } from './estadoAgenda';
 
 interface VistaAgendaProps {
   nombreAlumno?: string;
@@ -164,7 +158,7 @@ export function VistaAgenda({
   const { estudianteId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const state = location.state as LocationStateAgenda | null;
+  const state = leerEstadoAgenda(location.state);
 
   const [periodo, setPeriodo] = useState<'hoy' | 'semana' | 'mes'>('hoy');
   const [modoSelectorDias, setModoSelectorDias] = useState<boolean>(false);
@@ -220,8 +214,9 @@ export function VistaAgenda({
     onVerDetalleTarea?.(tarea);
     navigate(`/agenda/${estudianteId ?? ''}/modificar-tarea`, {
       state: {
-        nombreAlumno: nombreAlumno ?? state?.nombreAlumno,
-        tarea,
+        nombreAlumno: nombreAlumno ?? state.nombreAlumno,
+        tareaExistente: tarea,
+        subtareasExistentes: tarea.subtareas ?? [],
       },
     });
   };

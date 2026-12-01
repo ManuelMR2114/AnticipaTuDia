@@ -5,19 +5,11 @@ import type { TareaAgenda } from './VistaAgenda';
 
 type RecurrenciaTipo = 'puntual' | 'diaria' | 'semanal' | 'mensual';
 
-export interface SubtareaDraft {
-  id: string;
-  titulo: string;
-  descripcion?: string;
-  pictogramaId?: string;
-}
-
-interface LocationState {
-  nombreAlumno?: string;
-  fechaInicial?: string;
-  tareaExistente?: TareaAgenda;
-  subtareasExistentes?: SubtareaDraft[];
-}
+export type { SubtareaDraft } from './estadoAgenda';
+import {
+  leerEstadoAgenda,
+  type SubtareaDraft,
+} from './estadoAgenda';
 
 const COLORES_SUBTAREA = [
   'bg-[#6D9DC5] border-[#4A779D]', // Azul
@@ -49,7 +41,7 @@ export default function NuevaTareaPage() {
   const { estudianteId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const state = location.state as LocationState | null;
+  const state = leerEstadoAgenda(location.state);
 
   const tareaExistente = state?.tareaExistente ?? null;
   const esModificarTarea = tareaExistente !== null;
@@ -225,10 +217,9 @@ export default function NuevaTareaPage() {
 
     navigate(`/agenda/${estudianteId ?? ''}`, {
       state: {
-        nombreAlumno: state?.nombreAlumno,
-        nuevaTarea: esModificarTarea ? undefined : tareaResultante,
-        tareaActualizada: esModificarTarea ? tareaResultante : undefined,
-        subtareasCreadas: subtareas,
+        nombreAlumno: state.nombreAlumno,
+        tareaGuardada: tareaResultante,
+        subtareasGuardadas: subtareas,
       },
     });
   };
@@ -384,7 +375,7 @@ export default function NuevaTareaPage() {
             type="button"
             onClick={() =>
               navigate(`/agenda/${estudianteId ?? ''}`, {
-                state: { nombreAlumno: state?.nombreAlumno },
+                state: { nombreAlumno: state.nombreAlumno },
               })
             }
             aria-label="Ir al inicio de la agenda"
@@ -768,7 +759,7 @@ export default function NuevaTareaPage() {
           type="button"
           onClick={() =>
             navigate(`/agenda/${estudianteId ?? ''}`, {
-              state: { nombreAlumno: state?.nombreAlumno },
+              state: { nombreAlumno: state.nombreAlumno },
             })
           }
           aria-label="Ir al inicio de la agenda"
