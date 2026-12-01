@@ -214,6 +214,7 @@ export default function NuevaTareaPage() {
       id: tareaExistente?.id ?? `tarea-${Date.now()}`,
       titulo: tituloLimpio,
       diaTiempo: `${etiquetaRecurrencia} · ${horaInicio} - ${horaFin}`,
+      fechaIso: fecha,
     };
 
     navigate(rutaAgenda(estudianteId ?? ''), {

@@ -1,3 +1,5 @@
+import type { Task } from '@agenda/shared';
+
 // Contrato único de navegación de la agenda: todas las pantallas que se
 // pasan datos por location.state usan estas claves y esta lectura validada,
 // en vez de interfaces locales incompatibles con casts sin comprobar.
@@ -26,8 +28,64 @@ export interface SubtareaDraft {
 export interface TareaAgenda {
   id: string;
   titulo: string;
-  diaTiempo: string; // Ej: "Hoy - 10:00"
+  diaTiempo: string; // Ej: "Hoy - 10:00" (solo para mostrar)
+  fechaIso: string; // Fecha real (AAAA-MM-DD) con la que se filtra por periodo
   subtareas?: SubtareaDraft[];
+}
+
+export type PeriodoAgenda = 'hoy' | 'semana' | 'mes';
+
+/** Convierte una Task de la API en la tarea que pinta la agenda. */
+export function tareaDesdeApi(task: Task, hoy: Date = new Date()): TareaAgenda {
+  const fechaIso = task.dueAt ? task.dueAt.slice(0, 10) : aFechaIso(hoy);
+  const hora = task.dueAt ? task.dueAt.slice(11, 16) : '09:00';
+  return {
+    id: task.id,
+    titulo: task.title,
+    diaTiempo: `${fechaIso} - ${hora}`,
+    fechaIso,
+    subtareas: (task.subtasks ?? []).map((s) => ({ id: s.id, titulo: s.title })),
+  };
+}
+
+/** Fecha local en formato AAAA-MM-DD (sin pasar por UTC). */
+export function aFechaIso(fecha: Date): string {
+  const y = fecha.getFullYear();
+  const m = String(fecha.getMonth() + 1).padStart(2, '0');
+  const d = String(fecha.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Filtra por periodo usando fechaIso, no el texto de diaTiempo.
+ * Si hay un día concreto elegido, manda ese día sobre el periodo.
+ * La semana va de lunes a domingo.
+ */
+export function filtrarTareasPorPeriodo(
+  tareas: TareaAgenda[],
+  periodo: PeriodoAgenda,
+  hoy: Date,
+  diaIso?: string | null,
+): TareaAgenda[] {
+  if (diaIso) return tareas.filter((t) => t.fechaIso === diaIso);
+
+  const hoyIso = aFechaIso(hoy);
+  if (periodo === 'hoy') return tareas.filter((t) => t.fechaIso === hoyIso);
+
+  if (periodo === 'mes') {
+    const mes = hoyIso.slice(0, 7);
+    return tareas.filter((t) => t.fechaIso.slice(0, 7) === mes);
+  }
+
+  // Semana lunes-domingo que contiene a hoy.
+  const lunes = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  const desplazamiento = (lunes.getDay() + 6) % 7; // domingo getDay=0 -> 6
+  lunes.setDate(lunes.getDate() - desplazamiento);
+  const domingo = new Date(lunes);
+  domingo.setDate(domingo.getDate() + 6);
+  const desde = aFechaIso(lunes);
+  const hasta = aFechaIso(domingo);
+  return tareas.filter((t) => t.fechaIso >= desde && t.fechaIso <= hasta);
 }
 
 export interface EstadoAgenda {
@@ -47,7 +105,8 @@ function esTareaAgenda(valor: unknown): valor is TareaAgenda {
   return (
     typeof tarea.id === 'string' &&
     typeof tarea.titulo === 'string' &&
-    typeof tarea.diaTiempo === 'string'
+    typeof tarea.diaTiempo === 'string' &&
+    typeof tarea.fechaIso === 'string'
   );
 }
 

@@ -4,7 +4,13 @@ import BotonAccesibilidad from '../../accessibility/BotonAccesibilidad';
 
 export type { TareaAgenda } from './estadoAgenda';
 import type { TareaAgenda } from './estadoAgenda';
-import { leerEstadoAgenda, rutaModificarTarea, rutaNuevaTarea } from './estadoAgenda';
+import {
+  aFechaIso,
+  filtrarTareasPorPeriodo,
+  leerEstadoAgenda,
+  rutaModificarTarea,
+  rutaNuevaTarea,
+} from './estadoAgenda';
 
 interface VistaAgendaProps {
   nombreAlumno?: string;
@@ -173,10 +179,28 @@ export function VistaAgenda({
 
   const semanasMes = useMemo(() => obtenerSemanasCalendarioMesActual(), []);
 
-  const totalPaginas = Math.max(1, Math.ceil(tareas.length / TAREAS_POR_PAGINA));
+  // Día concreto elegido (si lo hay): manda sobre el periodo.
+  const diaIsoSeleccionado =
+    periodo === 'semana' && diaSemanaSeleccionado
+      ? aFechaIso(
+          obtenerFechaDeDiaSemanaActual(
+            DIAS_SEMANA_CONFIG.find((d) => d.label === diaSemanaSeleccionado)
+              ?.dayIndex ?? 1,
+          ),
+        )
+      : periodo === 'mes' && diaMesSeleccionado !== null
+        ? aFechaIso(obtenerFechaDeDiaMesActual(diaMesSeleccionado))
+        : null;
+  const tareasFiltradas = filtrarTareasPorPeriodo(
+    tareas,
+    periodo,
+    hoy,
+    diaIsoSeleccionado,
+  );
+  const totalPaginas = Math.max(1, Math.ceil(tareasFiltradas.length / TAREAS_POR_PAGINA));
   const paginaSegura = Math.min(paginaActual, totalPaginas - 1);
   const inicio = paginaSegura * TAREAS_POR_PAGINA;
-  const tareasVisibles = tareas.slice(inicio, inicio + TAREAS_POR_PAGINA);
+  const tareasVisibles = tareasFiltradas.slice(inicio, inicio + TAREAS_POR_PAGINA);
   const filasFijas = Array.from({ length: TAREAS_POR_PAGINA }, (_, i) => tareasVisibles[i] ?? null);
 
   const manejarCambioPeriodo = (nuevoPeriodo: 'hoy' | 'semana' | 'mes') => {
@@ -380,7 +404,7 @@ export function VistaAgenda({
                 </div>
               ))}
             </div>
-          ) : tareas.length === 0 ? (
+          ) : tareasFiltradas.length === 0 ? (
             <div className="h-full bg-white/80 border-2 border-dashed border-gray-300 rounded-2xl p-8 flex items-center justify-center text-center">
               <p className="text-2xl font-medium text-gray-600">
                 No hay tareas previstas para este intervalo.

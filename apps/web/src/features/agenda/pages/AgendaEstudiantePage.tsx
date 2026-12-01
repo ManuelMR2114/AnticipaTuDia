@@ -1,53 +1,96 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
+import type { SessionResponse, Task } from '@agenda/shared';
 import { VistaAgenda } from './VistaAgenda';
 import {
   aplicarTareaGuardada,
   leerEstadoAgenda,
-  type TareaAgenda,
   rutaNuevaTarea,
+  tareaDesdeApi,
+  type TareaAgenda,
 } from './estadoAgenda';
+import { listarAgenda } from '../../../lib/api/tasks';
 
-export default function AgendaEstudiantePage() {
+interface AgendaEstudiantePageProps {
+  sesion: SessionResponse;
+}
+
+export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePageProps) {
   const { estudianteId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const state = leerEstadoAgenda(location.state);
 
   const [tareas, setTareas] = useState<TareaAgenda[]>([]);
-  const [periodo, setPeriodo] = useState<'hoy' | 'semana' | 'mes'>('hoy');
-  const [diaSeleccionado, setDiaSeleccionado] = useState<string | number | null>(null);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (!estudianteId) return;
 
-    const baseTareas: TareaAgenda[] = [
-      {
-        id: `${estudianteId}-1`,
-        titulo: 'Preparar materiales',
-        diaTiempo: 'Hoy - 09:00',
-      },
-      {
-        id: `${estudianteId}-2`,
-        titulo: 'Desayuno saludable',
-        diaTiempo: 'Hoy - 10:30',
-      },
-      {
-        id: `${estudianteId}-3`,
-        titulo: 'Taller de autonomía',
-        diaTiempo: 'Hoy - 12:00',
-      },
-      {
-        id: `${estudianteId}-4`,
-        titulo: 'Taller de autonomía 2',
-        diaTiempo: 'Hoy - 14:00',
-      }
-    ];
+    let cancelada = false;
+    setCargando(true);
+    listarAgenda(sesion.accessToken, estudianteId)
+      .then(async (response) => {
+        if (cancelada) return;
+        if (!response.ok) {
+          setError(
+            response.status === 401 || response.status === 403
+              ? 'No tienes permiso para ver esta agenda.'
+              : 'No se pudo cargar la agenda.',
+          );
+          return;
+        }
+        const datos: unknown = await response.json();
+        if (cancelada) return;
+        if (!Array.isArray(datos)) {
+          setError('La API ha devuelto un formato inesperado.');
+          return;
+        }
+        const base = (datos as Task[]).map((t) => tareaDesdeApi(t));
+        setTareas(
+          aplicarTareaGuardada(base, state.tareaGuardada, state.subtareasGuardadas),
+        );
+        setError('');
+      })
+      .catch(() => {
+        if (!cancelada) setError('No se pudo conectar con el servidor.');
+      })
+      .finally(() => {
+        if (!cancelada) setCargando(false);
+      });
 
-    setTareas(
-      aplicarTareaGuardada(baseTareas, state.tareaGuardada, state.subtareasGuardadas),
+    return () => {
+      cancelada = true;
+    };
+    // state.tareaGuardada se aplica sobre la respuesta al llegar; no debe
+    // relanzar la petición, así que no va en las dependencias.
+  }, [estudianteId, sesion.accessToken]);
+
+  if (cargando) {
+    return (
+      <p role="status" className="p-8 text-subtitulo italic text-black">
+        Cargando agenda…
+      </p>
     );
-  }, [estudianteId, periodo, diaSeleccionado, state.tareaGuardada, state.subtareasGuardadas]);
+  }
+
+  if (error) {
+    return (
+      <div className="p-8">
+        <p role="alert" className="font-medium text-red-700">
+          {error}
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="anillo-foco mt-4 rounded-xl border-[1.5px] border-azul-oscuro px-5 py-2.5 font-semibold text-azul-oscuro"
+        >
+          Volver
+        </button>
+      </div>
+    );
+  }
 
   return (
     <VistaAgenda
@@ -59,13 +102,6 @@ export default function AgendaEstudiantePage() {
           state: { nombreAlumno: state.nombreAlumno },
         })
       }
-      onCambiarPeriodo={(nuevoPeriodo) => {
-        setPeriodo(nuevoPeriodo);
-        setDiaSeleccionado(null);
-      }}
-      onSeleccionarDia={(valorDia) => {
-        setDiaSeleccionado(valorDia);
-      }}
       onIniciarTarea={(tareaId) => {
         console.log('Iniciar tarea:', tareaId, 'estudiante:', estudianteId);
       }}
