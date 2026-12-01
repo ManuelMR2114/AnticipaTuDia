@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   aplicarTareaGuardada,
   leerEstadoAgenda,
+  rutaAgenda,
+  rutaModificarTarea,
+  rutaNuevaTarea,
   type TareaAgenda,
 } from './estadoAgenda';
 
@@ -42,6 +45,18 @@ describe('aplicarTareaGuardada', () => {
 
   it('edge: sin tarea guardada devuelve la base tal cual', () => {
     expect(aplicarTareaGuardada(base, undefined)).toEqual(base);
+  });
+});
+
+describe('rutas de la agenda', () => {
+  it('apuntan a las rutas registradas en el router', () => {
+    expect(rutaAgenda('alumno-1')).toBe('/agenda/alumno-1');
+    expect(rutaNuevaTarea('alumno-1')).toBe('/agenda/alumno-1/nueva');
+    expect(rutaModificarTarea('alumno-1')).toBe('/agenda/alumno-1/modificar-tarea');
+  });
+
+  it('edge: ninguna ruta usa la grafía fantasma nueva-tarea', () => {
+    expect(rutaNuevaTarea('alumno-1')).not.toContain('nueva-tarea');
   });
 });
 

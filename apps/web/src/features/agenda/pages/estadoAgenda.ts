@@ -2,6 +2,20 @@
 // pasan datos por location.state usan estas claves y esta lectura validada,
 // en vez de interfaces locales incompatibles con casts sin comprobar.
 
+// Rutas de la agenda, tal y como están registradas en el router.
+// (La grafía es /nueva, no /nueva-tarea: esa ruta no existe.)
+export function rutaAgenda(estudianteId: string): string {
+  return `/agenda/${estudianteId}`;
+}
+
+export function rutaNuevaTarea(estudianteId: string): string {
+  return `${rutaAgenda(estudianteId)}/nueva`;
+}
+
+export function rutaModificarTarea(estudianteId: string): string {
+  return `${rutaAgenda(estudianteId)}/modificar-tarea`;
+}
+
 export interface SubtareaDraft {
   id: string;
   titulo: string;

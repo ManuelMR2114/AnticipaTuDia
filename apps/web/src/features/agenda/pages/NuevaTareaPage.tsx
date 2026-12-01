@@ -8,6 +8,7 @@ type RecurrenciaTipo = 'puntual' | 'diaria' | 'semanal' | 'mensual';
 export type { SubtareaDraft } from './estadoAgenda';
 import {
   leerEstadoAgenda,
+  rutaAgenda,
   type SubtareaDraft,
 } from './estadoAgenda';
 
@@ -215,7 +216,7 @@ export default function NuevaTareaPage() {
       diaTiempo: `${etiquetaRecurrencia} · ${horaInicio} - ${horaFin}`,
     };
 
-    navigate(`/agenda/${estudianteId ?? ''}`, {
+    navigate(rutaAgenda(estudianteId ?? ''), {
       state: {
         nombreAlumno: state.nombreAlumno,
         tareaGuardada: tareaResultante,
@@ -374,7 +375,7 @@ export default function NuevaTareaPage() {
           <button
             type="button"
             onClick={() =>
-              navigate(`/agenda/${estudianteId ?? ''}`, {
+              navigate(rutaAgenda(estudianteId ?? ''), {
                 state: { nombreAlumno: state.nombreAlumno },
               })
             }
@@ -758,7 +759,7 @@ export default function NuevaTareaPage() {
         <button
           type="button"
           onClick={() =>
-            navigate(`/agenda/${estudianteId ?? ''}`, {
+            navigate(rutaAgenda(estudianteId ?? ''), {
               state: { nombreAlumno: state.nombreAlumno },
             })
           }

@@ -5,6 +5,7 @@ import {
   aplicarTareaGuardada,
   leerEstadoAgenda,
   type TareaAgenda,
+  rutaNuevaTarea,
 } from './estadoAgenda';
 
 export default function AgendaEstudiantePage() {
@@ -54,7 +55,7 @@ export default function AgendaEstudiantePage() {
       tareas={tareas}
       onVolver={() => navigate(-1)}
       onAnadirTarea={() =>
-        navigate(`/agenda/${estudianteId}/nueva`, {
+        navigate(rutaNuevaTarea(estudianteId ?? ''), {
           state: { nombreAlumno: state.nombreAlumno },
         })
       }

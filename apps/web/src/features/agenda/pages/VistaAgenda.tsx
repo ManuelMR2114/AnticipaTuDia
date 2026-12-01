@@ -4,7 +4,7 @@ import BotonAccesibilidad from '../../accessibility/BotonAccesibilidad';
 
 export type { TareaAgenda } from './estadoAgenda';
 import type { TareaAgenda } from './estadoAgenda';
-import { leerEstadoAgenda } from './estadoAgenda';
+import { leerEstadoAgenda, rutaModificarTarea, rutaNuevaTarea } from './estadoAgenda';
 
 interface VistaAgendaProps {
   nombreAlumno?: string;
@@ -212,7 +212,7 @@ export function VistaAgenda({
 
   const manejarVerTarea = (tarea: TareaAgenda) => {
     onVerDetalleTarea?.(tarea);
-    navigate(`/agenda/${estudianteId ?? ''}/modificar-tarea`, {
+    navigate(rutaModificarTarea(estudianteId ?? ''), {
       state: {
         nombreAlumno: nombreAlumno ?? state.nombreAlumno,
         tareaExistente: tarea,
@@ -245,7 +245,7 @@ export function VistaAgenda({
       onAnadirTarea();
       return;
     }
-    navigate(`/agenda/${estudianteId ?? ''}/nueva-tarea`, {
+    navigate(rutaNuevaTarea(estudianteId ?? ''), {
       state: {
         nombreAlumno: nombreAlumno ?? state?.nombreAlumno,
       },
