@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
+import { listarPictogramas } from '../../../lib/api/pictograms';
 
 export type { TareaAgenda } from './estadoAgenda';
 import type { TareaAgenda } from './estadoAgenda';
@@ -11,12 +12,21 @@ import {
   rutaNuevaTarea,
 } from './estadoAgenda';
 
+interface PictogramaItem {
+  id: string;
+  name: string;
+  description?: string | null;
+  imageUrl?: string | null;
+  sortOrder?: number;
+}
+
 interface VistaAgendaProps {
   nombreAlumno?: string;
   tareas: TareaAgenda[];
   onVolver: () => void;
   onIniciarTarea: (tareaId: string) => void;
   onVerDetalleTarea?: (tarea: TareaAgenda) => void;
+  onEditarTarea?: (tarea: TareaAgenda) => void;
   onAnadirTarea?: () => void;
   onCambiarPeriodo?: (periodo: 'hoy' | 'semana' | 'mes') => void;
   onSeleccionarDia?: (valor: string | number) => void;
@@ -150,11 +160,33 @@ function obtenerClaseBotonDia({
   return `${baseTamano} bg-white text-gray-900 border-2 border-gray-500 hover:bg-gray-100`;
 }
 
+function PictogramaMiniatura({ pic }: { pic?: PictogramaItem }) {
+  if (!pic) return null;
+  if (pic.imageUrl) {
+    return (
+      <img
+        src={pic.imageUrl}
+        alt={pic.name}
+        className="w-16 h-16 rounded-xl object-contain bg-white border-2 border-gray-800 p-1 shrink-0"
+      />
+    );
+  }
+  return (
+    <div
+      title={pic.name}
+      className="w-16 h-16 rounded-xl bg-white border-2 border-gray-800 flex items-center justify-center text-sm font-extrabold text-gray-900 px-1 text-center shrink-0"
+    >
+      {pic.name}
+    </div>
+  );
+}
+
 export function VistaAgenda({
   nombreAlumno,
   tareas,
   onIniciarTarea,
   onVerDetalleTarea,
+  onEditarTarea,
   onAnadirTarea,
   onCambiarPeriodo,
   onSeleccionarDia,
@@ -169,6 +201,27 @@ export function VistaAgenda({
   const [diaSemanaSeleccionado, setDiaSemanaSeleccionado] = useState<string | null>(null);
   const [diaMesSeleccionado, setDiaMesSeleccionado] = useState<number | null>(null);
   const [paginaActual, setPaginaActual] = useState(0);
+  const [pictogramasPorId, setPictogramasPorId] = useState<Record<string, PictogramaItem>>({});
+
+  useEffect(() => {
+    let cancelada = false;
+    listarPictogramas()
+      .then(async (res) => {
+        if (cancelada || !res.ok) return;
+        const data: unknown = await res.json();
+        if (!cancelada && Array.isArray(data)) {
+          const mapa: Record<string, PictogramaItem> = {};
+          for (const item of data as PictogramaItem[]) {
+            if (item?.id) mapa[item.id] = item;
+          }
+          setPictogramasPorId(mapa);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelada = true;
+    };
+  }, []);
 
   const hoy = useMemo(() => {
     const ahora = new Date();
@@ -177,13 +230,11 @@ export function VistaAgenda({
 
   const semanasMes = useMemo(() => obtenerSemanasCalendarioMesActual(), []);
 
-  // Día concreto elegido (si lo hay): manda sobre el periodo.
   const diaIsoSeleccionado =
     periodo === 'semana' && diaSemanaSeleccionado
       ? aFechaIso(
           obtenerFechaDeDiaSemanaActual(
-            DIAS_SEMANA_CONFIG.find((d) => d.label === diaSemanaSeleccionado)
-              ?.dayIndex ?? 1,
+            DIAS_SEMANA_CONFIG.find((d) => d.label === diaSemanaSeleccionado)?.dayIndex ?? 1,
           ),
         )
       : periodo === 'mes' && diaMesSeleccionado !== null
@@ -229,7 +280,21 @@ export function VistaAgenda({
   };
 
   const manejarVerTarea = (tarea: TareaAgenda) => {
-    onVerDetalleTarea?.(tarea);
+    if (onVerDetalleTarea) {
+      onVerDetalleTarea(tarea);
+      return;
+    }
+    navigate(rutaModificarTarea(estudianteId ?? ''), {
+      state: {
+        nombreAlumno: nombreAlumno ?? state.nombreAlumno,
+        tareaExistente: tarea,
+        subtareasExistentes: tarea.subtareas ?? [],
+      },
+    });
+  };
+
+  const manejarEditarTarea = (tarea: TareaAgenda) => {
+    onEditarTarea?.(tarea);
     navigate(rutaModificarTarea(estudianteId ?? ''), {
       state: {
         nombreAlumno: nombreAlumno ?? state.nombreAlumno,
@@ -412,32 +477,37 @@ export function VistaAgenda({
                   <div
                     key={`hueco-${index}`}
                     aria-hidden="true"
-                    className="flex-1 min-h-0 flex items-center gap-4 invisible pointer-events-none"
-                  >
-                    <div className="flex-1 h-full px-6 py-3 rounded-2xl border-2" />
-                    <div className="h-full px-8 py-4 rounded-2xl text-2xl font-bold">
-                      Iniciar
-                    </div>
-                  </div>
+                    className="flex-1 min-h-0 px-6 py-3 rounded-2xl border-2 invisible pointer-events-none"
+                  />
                 );
               }
 
+              const picTarea = tarea.pictogramaId
+                ? pictogramasPorId[tarea.pictogramaId]
+                : undefined;
+
               return (
-                <div key={tarea.id} className="flex-1 min-h-0 flex items-center gap-4">
-                  <button
-                    type="button"
-                    onClick={() => manejarVerTarea(tarea)}
-                    className={`flex-1 h-full flex items-center justify-between px-6 py-3 rounded-2xl border-2 text-left shadow-sm hover:brightness-95 active:scale-[0.99] transition cursor-pointer ${colorClase}`}
-                  >
-                    <div className="min-w-0 pr-4">
+                <div
+                  key={tarea.id}
+                  className={`flex-1 min-h-0 flex items-center justify-between gap-3 px-6 py-3 rounded-2xl border-2 text-left shadow-sm transition ${colorClase}`}
+                >
+                  <div className="min-w-0 flex items-center gap-4 pr-2">
+                    <PictogramaMiniatura pic={picTarea} />
+                    <div className="min-w-0">
                       <p className="text-2xl font-bold text-gray-900 truncate">{tarea.titulo}</p>
                       <p className="text-lg font-medium text-gray-800 truncate">{tarea.diaTiempo}</p>
                       {tarea.descripcion && (
                         <p className="text-base text-gray-700 truncate">{tarea.descripcion}</p>
                       )}
                     </div>
+                  </div>
 
-                    <span className="shrink-0 inline-flex items-center gap-2.5 px-5 py-3 rounded-2xl border-2 border-gray-900 bg-white/90 text-gray-900 font-bold text-xl shadow-xs">
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => manejarVerTarea(tarea)}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-gray-900 bg-white/95 hover:bg-white active:scale-[0.98] text-gray-900 font-bold text-lg shadow-xs transition cursor-pointer"
+                    >
                       <span>Ver</span>
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
@@ -447,22 +517,53 @@ export function VistaAgenda({
                         strokeWidth="2.4"
                         strokeLinecap="round"
                         strokeLinejoin="round"
-                        className="w-7 h-7"
+                        className="w-5 h-5"
                         aria-hidden="true"
                       >
                         <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
                         <circle cx="12" cy="12" r="3" />
                       </svg>
-                    </span>
-                  </button>
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => onIniciarTarea(tarea.id)}
-                    className="h-full px-8 py-4 bg-[#1B365D] hover:bg-[#132744] active:scale-95 text-white text-2xl font-bold rounded-2xl shadow-md transition cursor-pointer shrink-0 flex items-center justify-center"
-                  >
-                    Iniciar
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => manejarEditarTarea(tarea)}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-gray-900 bg-white/95 hover:bg-white active:scale-[0.98] text-gray-900 font-bold text-lg shadow-xs transition cursor-pointer"
+                    >
+                      <span>Editar</span>
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="w-5 h-5"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+                      </svg>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onIniciarTarea(tarea.id)}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-gray-900 bg-white/95 hover:bg-white active:scale-[0.98] text-gray-900 font-bold text-lg shadow-xs transition cursor-pointer"
+                    >
+                      <span>Iniciar</span>
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        className="w-5 h-5"
+                        aria-hidden="true"
+                      >
+                        <path d="M7 5.5v13l11-6.5-11-6.5Z" />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
               );
             })

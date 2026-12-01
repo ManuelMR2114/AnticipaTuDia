@@ -29,7 +29,8 @@ export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePagePro
     if (!estudianteId) return;
 
     let cancelada = false;
-    setCargando(true);
+    setCargando((prevCargando) => (tareas.length === 0 ? true : prevCargando));
+
     listarAgenda(sesion.accessToken, estudianteId)
       .then(async (response) => {
         if (cancelada) return;
@@ -63,9 +64,9 @@ export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePagePro
     return () => {
       cancelada = true;
     };
-  }, [estudianteId, sesion.accessToken, state.tareaGuardada, state.subtareasGuardadas]);
+  }, [estudianteId, sesion.accessToken, state.tareaGuardada, state.subtareasGuardadas, tareas.length]);
 
-  if (cargando) {
+  if (cargando && tareas.length === 0) {
     return (
       <p role="status" className="p-8 text-subtitulo italic text-black">
         Cargando agenda…
@@ -73,7 +74,7 @@ export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePagePro
     );
   }
 
-  if (error) {
+  if (error && tareas.length === 0) {
     return (
       <div className="p-8">
         <p role="alert" className="font-medium text-red-700">
@@ -103,8 +104,8 @@ export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePagePro
       onIniciarTarea={(tareaId) => {
         console.log('Iniciar tarea:', tareaId, 'estudiante:', estudianteId);
       }}
-      onVerDetalleTarea={(tareaId) => {
-        console.log('Ver detalle tarea:', tareaId, 'estudiante:', estudianteId);
+      onVerDetalleTarea={(tarea) => {
+        console.log('Ver detalle tarea:', tarea.id, 'estudiante:', estudianteId);
       }}
     />
   );

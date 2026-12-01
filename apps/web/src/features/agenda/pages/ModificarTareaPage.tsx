@@ -1,6 +1,8 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import type { SessionResponse } from '@agenda/shared';
+import type { Pictogram } from '../../../../../../packages/shared/dist/pictograms';
+import { filtrarPictogramas, listarPictogramas } from '../../../lib/api/pictograms';
 import type { TareaAgenda } from './VistaAgenda';
 import { eliminarTarea } from '../../../lib/api/tasks';
 import {
@@ -21,16 +23,6 @@ const COLORES_SUBTAREA = [
   'bg-[#95C2B2] border-[#6A9988]', // Verde agua
   'bg-[#F2B08A] border-[#C9855E]', // Salmón
 ];
-
-// Pictogramas temporales hasta conectar con la BD
-const PICTOGRAMAS_DISPONIBLES = [
-  { id: 'mochila', nombre: 'Mochila', emoji: '🎒' },
-  { id: 'desayuno', nombre: 'Desayuno', emoji: '🥣' },
-  { id: 'dientes', nombre: 'Higiene', emoji: '🪥' },
-  { id: 'estudio', nombre: 'Estudiar', emoji: '📚' },
-  { id: 'paseo', nombre: 'Paseo', emoji: '🚶' },
-  { id: 'descanso', nombre: 'Descanso', emoji: '⭐' },
-] as const;
 
 const SUBTAREAS_POR_PAGINA = 5;
 
@@ -90,7 +82,6 @@ function parsearDatosInicialesTarea(
     const horaSimpleMatch = parteHoras.match(/(\d{1,2}:\d{2})/);
     if (horaSimpleMatch) {
       horaInicio = horaSimpleMatch[1].padStart(5, '0');
-      // Sin segunda hora en el texto: fin una hora después, nunca antes.
       const [h, m] = horaInicio.split(':').map(Number);
       horaFin = `${String((h + 1) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     }
@@ -103,6 +94,28 @@ function parsearDatosInicialesTarea(
     horaInicio,
     horaFin,
   };
+}
+
+function PictogramaThumb({ pic, size = 'sm' }: { pic?: Pictogram; size?: 'sm' | 'md' }) {
+  if (!pic) return null;
+  const dims = size === 'md' ? 'w-12 h-12' : 'w-10 h-10';
+  if (pic.imageUrl) {
+    return (
+      <img
+        src={pic.imageUrl}
+        alt={pic.name}
+        className={`${dims} rounded-xl object-contain bg-white border-2 border-gray-800 p-0.5 shrink-0`}
+      />
+    );
+  }
+  return (
+    <span
+      title={pic.name}
+      className={`${dims} rounded-xl bg-white border-2 border-gray-800 flex items-center justify-center text-xs font-extrabold text-gray-900 px-1 truncate shrink-0`}
+    >
+      {pic.name}
+    </span>
+  );
 }
 
 interface ModificarTareaPageProps {
@@ -121,32 +134,75 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
     [tareaOriginal, state?.fechaInicial],
   );
 
-  // Pantalla principal ('tarea') o pantalla dedicada a crear/ver subtarea ('subtarea')
   const [pantalla, setPantalla] = useState<'tarea' | 'subtarea'>('tarea');
   const [subtareaEditandoId, setSubtareaEditandoId] = useState<string | null>(null);
 
-  // Campos de la tarea (mitad izquierda)
+  const [catalogoPictogramas, setCatalogoPictogramas] = useState<Pictogram[]>([]);
+
+  useEffect(() => {
+    let cancelada = false;
+    listarPictogramas()
+      .then(async (res) => {
+        if (cancelada || !res.ok) return;
+        const data: unknown = await res.json();
+        if (!cancelada && Array.isArray(data)) {
+          setCatalogoPictogramas(data as Pictogram[]);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelada = true;
+    };
+  }, []);
+
+  const pictogramasPorId = useMemo(() => {
+    const mapa: Record<string, Pictogram> = {};
+    for (const p of catalogoPictogramas) {
+      mapa[p.id] = p;
+    }
+    return mapa;
+  }, [catalogoPictogramas]);
+
   const [titulo, setTitulo] = useState(iniciales.titulo);
   const [pictogramaTareaId, setPictogramaTareaId] = useState<string | null>(
     tareaOriginal?.pictogramaId ?? null,
   );
-  const [mostrarSelectorPictogramaTarea, setMostrarSelectorPictogramaTarea] = useState(false);
+  const [busquedaPictogramaTarea, setBusquedaPictogramaTarea] = useState('');
+  const [desplegableTareaAbierto, setDesplegableTareaAbierto] = useState(false);
+
+  // Rellenar nombre del pictograma inicial de la tarea cuando cargue el catálogo
+  useEffect(() => {
+    if (pictogramaTareaId && pictogramasPorId[pictogramaTareaId] && !busquedaPictogramaTarea) {
+      setBusquedaPictogramaTarea(pictogramasPorId[pictogramaTareaId].name);
+    }
+  }, [pictogramaTareaId, pictogramasPorId, busquedaPictogramaTarea]);
+
   const [recurrencia, setRecurrencia] = useState<RecurrenciaTipo>(iniciales.recurrencia);
   const [fecha, setFecha] = useState<string>(iniciales.fecha);
   const [horaInicio, setHoraInicio] = useState(iniciales.horaInicio);
   const [horaFin, setHoraFin] = useState(iniciales.horaFin);
   const [descripcion, setDescripcion] = useState(tareaOriginal?.descripcion ?? '');
 
-  // Subtareas (mitad derecha)
   const [subtareas, setSubtareas] = useState<SubtareaDraft[]>(state.subtareasExistentes ?? []);
   const [paginaSubtareas, setPaginaSubtareas] = useState(0);
 
-  // Campos de la pantalla de crear/ver subtarea
   const [tituloSubtarea, setTituloSubtarea] = useState('');
   const [descripcionSubtarea, setDescripcionSubtarea] = useState('');
   const [pictogramaSubtareaId, setPictogramaSubtareaId] = useState<string | null>(null);
+  const [busquedaPictogramaSubtarea, setBusquedaPictogramaSubtarea] = useState('');
+  const [desplegableSubtareaAbierto, setDesplegableSubtareaAbierto] = useState(false);
 
   const [errorForm, setErrorForm] = useState<string | null>(null);
+
+  const resultadosTarea = useMemo(
+    () => filtrarPictogramas(catalogoPictogramas, busquedaPictogramaTarea),
+    [catalogoPictogramas, busquedaPictogramaTarea],
+  );
+
+  const resultadosSubtarea = useMemo(
+    () => filtrarPictogramas(catalogoPictogramas, busquedaPictogramaSubtarea),
+    [catalogoPictogramas, busquedaPictogramaSubtarea],
+  );
 
   const totalPaginasSubtareas = Math.max(1, Math.ceil(subtareas.length / SUBTAREAS_POR_PAGINA));
   const paginaSegura = Math.min(paginaSubtareas, totalPaginasSubtareas - 1);
@@ -169,15 +225,20 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
     setTituloSubtarea('');
     setDescripcionSubtarea('');
     setPictogramaSubtareaId(null);
+    setBusquedaPictogramaSubtarea('');
+    setDesplegableSubtareaAbierto(false);
     setErrorForm(null);
     setPantalla('subtarea');
   };
 
   const abrirPantallaVerSubtarea = (subtarea: SubtareaDraft) => {
+    const picActual = subtarea.pictogramaId ? pictogramasPorId[subtarea.pictogramaId] : undefined;
     setSubtareaEditandoId(subtarea.id);
     setTituloSubtarea(subtarea.titulo);
     setDescripcionSubtarea(subtarea.descripcion ?? '');
     setPictogramaSubtareaId(subtarea.pictogramaId ?? null);
+    setBusquedaPictogramaSubtarea(picActual?.name ?? '');
+    setDesplegableSubtareaAbierto(false);
     setErrorForm(null);
     setPantalla('subtarea');
   };
@@ -239,7 +300,6 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
     setPantalla('tarea');
   };
 
-  // Flechas en orden accesible: primero subir (↑), después bajar (↓)
   const moverSubtareaArriba = (indice: number) => {
     if (indice <= 0) return;
     setSubtareas((prev) => {
@@ -331,11 +391,14 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
     });
   };
 
-  const pictogramaTareaSeleccionado = PICTOGRAMAS_DISPONIBLES.find(
-    (p) => p.id === pictogramaTareaId,
-  );
+  const pictogramaTareaSeleccionado = pictogramaTareaId
+    ? pictogramasPorId[pictogramaTareaId]
+    : undefined;
 
-  // PANTALLA DEDICADA PARA CREAR O VER/MODIFICAR SUBTAREA
+  const pictogramaSubtareaSeleccionado = pictogramaSubtareaId
+    ? pictogramasPorId[pictogramaSubtareaId]
+    : undefined;
+
   if (pantalla === 'subtarea') {
     const esEdicionSub = subtareaEditandoId !== null;
 
@@ -396,34 +459,76 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
             />
           </div>
 
-          <div>
-            <p className="block text-2xl font-bold text-gray-900 mb-2">
-              Elegir pictograma
-            </p>
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
-              {PICTOGRAMAS_DISPONIBLES.map((pic) => {
-                const seleccionada = pictogramaSubtareaId === pic.id;
-                return (
+          <div className="relative">
+            <label
+              htmlFor="buscar-pictograma-subtarea"
+              className="block text-2xl font-bold text-gray-900 mb-2"
+            >
+              Buscar pictograma
+            </label>
+            <div className="flex items-center gap-3">
+              <PictogramaThumb pic={pictogramaSubtareaSeleccionado} size="md" />
+              <div className="relative flex-1">
+                <input
+                  id="buscar-pictograma-subtarea"
+                  type="text"
+                  autoComplete="off"
+                  value={busquedaPictogramaSubtarea}
+                  onFocus={() => setDesplegableSubtareaAbierto(true)}
+                  onChange={(e) => {
+                    setBusquedaPictogramaSubtarea(e.target.value);
+                    setPictogramaSubtareaId(null);
+                    setDesplegableSubtareaAbierto(true);
+                  }}
+                  placeholder="Escribe para buscar (ej: pan)..."
+                  className="w-full rounded-2xl border-2 border-gray-800 bg-white px-4 py-3 text-xl text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+                />
+                {pictogramaSubtareaId && (
                   <button
-                    key={pic.id}
                     type="button"
-                    onClick={() =>
-                      setPictogramaSubtareaId((actual) => (actual === pic.id ? null : pic.id))
-                    }
-                    className={`flex flex-col items-center justify-center py-2.5 px-2 rounded-2xl border-2 transition cursor-pointer ${
-                      seleccionada
-                        ? 'bg-[#1B365D] text-white border-[#1B365D]'
-                        : 'bg-white text-gray-900 border-gray-700 hover:bg-gray-100'
-                    }`}
+                    onClick={() => {
+                      setPictogramaSubtareaId(null);
+                      setBusquedaPictogramaSubtarea('');
+                      setDesplegableSubtareaAbierto(true);
+                    }}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-gray-200 hover:bg-gray-300 text-sm font-bold text-gray-800 cursor-pointer"
                   >
-                    <span className="text-3xl leading-none mb-1" aria-hidden="true">
-                      {pic.emoji}
-                    </span>
-                    <span className="text-base font-bold truncate max-w-full">{pic.nombre}</span>
+                    Quitar
                   </button>
-                );
-              })}
+                )}
+              </div>
             </div>
+
+            {desplegableSubtareaAbierto && (
+              <div className="absolute z-30 mt-1.5 w-full max-h-56 overflow-y-auto rounded-2xl border-2 border-gray-900 bg-white p-2 shadow-xl flex flex-col gap-1.5">
+                {resultadosSubtarea.length === 0 ? (
+                  <p className="px-3 py-2 text-lg text-gray-600">No hay pictogramas que coincidan.</p>
+                ) : (
+                  resultadosSubtarea.map((pic) => {
+                    const seleccionada = pictogramaSubtareaId === pic.id;
+                    return (
+                      <button
+                        key={pic.id}
+                        type="button"
+                        onClick={() => {
+                          setPictogramaSubtareaId(pic.id);
+                          setBusquedaPictogramaSubtarea(pic.name);
+                          setDesplegableSubtareaAbierto(false);
+                        }}
+                        className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left font-bold text-lg transition cursor-pointer ${
+                          seleccionada
+                            ? 'bg-[#1B365D] text-white'
+                            : 'hover:bg-[#F7F4E9] text-gray-900'
+                        }`}
+                      >
+                        <PictogramaThumb pic={pic} size="sm" />
+                        <span className="truncate">{pic.name}</span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
           </div>
 
           {errorForm && (
@@ -473,10 +578,8 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
     );
   }
 
-  // PANTALLA PRINCIPAL DE MODIFICAR TAREA (DIVIDIDA EN DOS MITADES)
   return (
     <div className="min-h-screen h-screen w-screen overflow-hidden bg-[#F7F4E9] flex flex-col justify-between px-6 py-3 select-none">
-      {/* CABECERA */}
       <header className="flex items-center justify-between w-full shrink-0 h-20">
         <div className="flex items-center gap-5">
           <img
@@ -488,18 +591,15 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
         </div>
       </header>
 
-      {/* CUERPO DIVIDIDO EN DOS MITADES */}
       <form
         id="form-modificar-tarea"
         onSubmit={guardarCambiosTarea}
         className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-6xl w-full mx-auto py-1"
       >
-        {/* MITAD IZQUIERDA: DATOS DE LA TAREA */}
         <section
           aria-label="Datos de la tarea"
           className="min-h-0 flex flex-col justify-between gap-2.5 pr-1"
         >
-          {/* Título + Elegir pictograma */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label
@@ -523,55 +623,78 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
             </div>
 
             <div className="relative">
-              <span className="block text-xl font-bold text-gray-900 mb-1">
-                Elegir pictograma
-              </span>
-              <button
-                type="button"
-                onClick={() => setMostrarSelectorPictogramaTarea((v) => !v)}
-                className="w-full rounded-xl border-2 border-gray-800 bg-white hover:bg-gray-100 px-3.5 py-2 text-xl font-bold text-gray-900 flex items-center justify-between cursor-pointer"
+              <label
+                htmlFor="buscar-pictograma-tarea"
+                className="block text-xl font-bold text-gray-900 mb-1"
               >
-                <span className="truncate">
-                  {pictogramaTareaSeleccionado
-                    ? `${pictogramaTareaSeleccionado.emoji} ${pictogramaTareaSeleccionado.nombre}`
-                    : 'Seleccionar pictograma'}
-                </span>
-                <span aria-hidden="true">▾</span>
-              </button>
-
-              {mostrarSelectorPictogramaTarea && (
-                <div className="absolute z-20 mt-1.5 w-full rounded-2xl border-2 border-gray-900 bg-white p-2.5 shadow-xl grid grid-cols-3 gap-2">
-                  {PICTOGRAMAS_DISPONIBLES.map((pic) => (
+                Buscar pictograma
+              </label>
+              <div className="flex items-center gap-2">
+                <PictogramaThumb pic={pictogramaTareaSeleccionado} size="sm" />
+                <div className="relative flex-1">
+                  <input
+                    id="buscar-pictograma-tarea"
+                    type="text"
+                    autoComplete="off"
+                    value={busquedaPictogramaTarea}
+                    onFocus={() => setDesplegableTareaAbierto(true)}
+                    onChange={(e) => {
+                      setBusquedaPictogramaTarea(e.target.value);
+                      setPictogramaTareaId(null);
+                      setDesplegableTareaAbierto(true);
+                    }}
+                    placeholder="Buscar pictograma..."
+                    className="w-full rounded-xl border-2 border-gray-800 bg-white px-3 py-2 text-lg font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+                  />
+                  {pictogramaTareaId && (
                     <button
-                      key={pic.id}
                       type="button"
                       onClick={() => {
-                        setPictogramaTareaId((actual) => (actual === pic.id ? null : pic.id));
-                        setMostrarSelectorPictogramaTarea(false);
+                        setPictogramaTareaId(null);
+                        setBusquedaPictogramaTarea('');
+                        setDesplegableTareaAbierto(true);
                       }}
-                      className={`flex flex-col items-center py-1.5 px-1 rounded-xl border text-sm font-bold cursor-pointer ${
-                        pictogramaTareaId === pic.id
-                          ? 'bg-[#1B365D] text-white border-[#1B365D]'
-                          : 'bg-[#F7F4E9] text-gray-900 border-gray-400 hover:bg-gray-100'
-                      }`}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded bg-gray-200 hover:bg-gray-300 text-xs font-bold text-gray-800 cursor-pointer"
                     >
-                      <span className="text-2xl" aria-hidden="true">
-                        {pic.emoji}
-                      </span>
-                      <span className="truncate max-w-full">{pic.nombre}</span>
+                      ×
                     </button>
-                  ))}
+                  )}
+                </div>
+              </div>
+
+              {desplegableTareaAbierto && (
+                <div className="absolute z-30 mt-1.5 w-full max-h-52 overflow-y-auto rounded-2xl border-2 border-gray-900 bg-white p-2 shadow-xl flex flex-col gap-1">
+                  {resultadosTarea.length === 0 ? (
+                    <p className="px-3 py-1.5 text-base text-gray-600">Sin coincidencias.</p>
+                  ) : (
+                    resultadosTarea.map((pic) => (
+                      <button
+                        key={pic.id}
+                        type="button"
+                        onClick={() => {
+                          setPictogramaTareaId(pic.id);
+                          setBusquedaPictogramaTarea(pic.name);
+                          setDesplegableTareaAbierto(false);
+                        }}
+                        className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-left font-bold text-base transition cursor-pointer ${
+                          pictogramaTareaId === pic.id
+                            ? 'bg-[#1B365D] text-white'
+                            : 'hover:bg-[#F7F4E9] text-gray-900'
+                        }`}
+                      >
+                        <PictogramaThumb pic={pic} size="sm" />
+                        <span className="truncate">{pic.name}</span>
+                      </button>
+                    ))
+                  )}
                 </div>
               )}
             </div>
           </div>
 
-          {/* Recurrencia (cuadrados a la izquierda) + Fecha (a la derecha) */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
             <div className="sm:col-span-7">
-              <span className="block text-xl font-bold text-gray-900 mb-1">
-                Recurrencia
-              </span>
+              <span className="block text-xl font-bold text-gray-900 mb-1">Recurrencia</span>
               <div className="grid grid-cols-3 gap-2">
                 {(
                   [
@@ -616,7 +739,6 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
             </div>
           </div>
 
-          {/* Hora inicio y Hora fin */}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label
@@ -651,7 +773,6 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
             </div>
           </div>
 
-          {/* Descripción (opcional) */}
           <div className="flex-1 min-h-0 flex flex-col">
             <label
               htmlFor="descripcion-tarea"
@@ -676,7 +797,6 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
           )}
         </section>
 
-        {/* MITAD DERECHA: SUBTAREAS */}
         <section
           aria-label="Subtareas"
           className="min-h-0 flex flex-col justify-between gap-2.5 pl-1"
@@ -716,15 +836,21 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
                 const colorClase = COLORES_SUBTAREA[indiceGlobal % COLORES_SUBTAREA.length];
                 const puedeSubir = indiceGlobal > 0;
                 const puedeBajar = indiceGlobal < subtareas.length - 1;
+                const picSub = subtarea.pictogramaId
+                  ? pictogramasPorId[subtarea.pictogramaId]
+                  : undefined;
 
                 return (
                   <div
                     key={subtarea.id}
                     className={`flex-1 min-h-0 flex items-center justify-between gap-3 px-5 py-2 rounded-2xl border-2 shadow-xs ${colorClase}`}
                   >
-                    <p className="min-w-0 flex-1 text-2xl font-bold text-gray-900 truncate">
-                      {indiceGlobal + 1} {subtarea.titulo}
-                    </p>
+                    <div className="min-w-0 flex-1 flex items-center gap-3">
+                      <PictogramaThumb pic={picSub} size="sm" />
+                      <p className="min-w-0 flex-1 text-2xl font-bold text-gray-900 truncate">
+                        {indiceGlobal + 1} {subtarea.titulo}
+                      </p>
+                    </div>
 
                     <div className="flex items-center gap-2 shrink-0">
                       {puedeSubir && (
@@ -815,7 +941,6 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
         </section>
       </form>
 
-      {/* PIE: Borrar rojo abajo a la izquierda + Cancelar y Guardar cambios a la derecha */}
       <footer className="flex items-center justify-between shrink-0 min-h-[68px] pt-2 pb-1 z-10">
         <div className="flex items-center gap-4 shrink-0">
           {confirmandoBorrado ? (
