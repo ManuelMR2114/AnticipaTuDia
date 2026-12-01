@@ -1,8 +1,11 @@
 import type { Pictogram } from '../../../../../packages/shared/dist/pictograms';
 import { apiFetch } from './client';
 
+// Pre-login: el backend mezcla los pictogramas del alumno (su contraseña)
+// con señuelos hasta 9 en orden aleatorio y limita la ruta a 60/min, para
+// que conocer el id no revele el conjunto. Usar la respuesta tal cual.
 export function listarPictogramasAlumno(studentId: string): Promise<Response> {
-  return apiFetch(`/pictograms/student/${studentId}`);
+  return apiFetch(`/pictograms/student/${encodeURIComponent(studentId)}`);
 }
 
 export function listarPictogramas():Promise<Response> {
