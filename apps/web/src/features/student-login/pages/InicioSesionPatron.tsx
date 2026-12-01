@@ -3,6 +3,7 @@ import PanelLateral from '../../../components/layout/PanelLateral';
 import BotonAccesibilidad from '../../accessibility/BotonAccesibilidad';
 import type { SessionResponse } from '@agenda/shared';
 import { loginAlumno } from '../../../lib/api/auth';
+import { useEsperaIntentos } from '../intentos';
 
 
 
@@ -44,6 +45,7 @@ export default function InicioSesionPatron({
   const [puntero, setPuntero] = useState<{ x: number; y: number } | null>(null);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
+  const espera = useEsperaIntentos();
   const dibujando = useRef(false);
   const lienzo = useRef<HTMLDivElement>(null);
 
@@ -88,6 +90,12 @@ export default function InicioSesionPatron({
 
   const enviar = async (secuencia: number[]) => {
 
+    if (espera.bloqueado) {
+      setError(`Espera ${espera.segundosRestantes} segundos antes de intentarlo otra vez.`);
+      setPatron([]);
+      return;
+    }
+
     if (secuencia.length < MIN_PUNTOS) {
 
       setError(`Une al menos ${MIN_PUNTOS} puntos.`);
@@ -103,8 +111,13 @@ export default function InicioSesionPatron({
       const respuesta = await loginAlumno(estudiante.id, secuencia.join(','));
 
       if (!respuesta.ok) {
-        if (respuesta.status === 401) setError('Patrón incorrecto. Inténtalo de nuevo.');
-        else if (respuesta.status === 429) setError('Demasiados intentos. Espera un momento.');
+        if (respuesta.status === 401) {
+          espera.registrarFallo();
+          setError('Patrón incorrecto. Inténtalo de nuevo.');
+        } else if (respuesta.status === 429) {
+          espera.registrarBloqueoServidor();
+          setError('Demasiados intentos. Espera un momento.');
+        }
         else if (respuesta.status === 503) setError('Servicio no disponible');
         else setError('Error al iniciar sesión');
         setPatron([]);

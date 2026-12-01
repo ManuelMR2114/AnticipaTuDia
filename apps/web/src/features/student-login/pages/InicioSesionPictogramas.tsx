@@ -5,6 +5,7 @@ import type { SessionResponse, Pictogram } from '@agenda/shared';
 import { loginAlumno } from '../../../lib/api/auth';
 import { listarPictogramasAlumno } from '../../../lib/api/pictograms';
 import { filtrarPictogramas } from '../../../lib/api/pictograms';
+import { useEsperaIntentos } from '../intentos';
 
 // El maximo de pictogramas que el alumno puede tener configurados. Si tiene más, se bloquea para que no pueda poner más.
 const MAX_PICTOGRAMAS = 3;
@@ -34,6 +35,7 @@ export default function InicioSesionPictogramas({
   const [cargando_pictogramas, setCargando_pictogramas] = useState(true);
   // Bloquea los botones para evitar envíos dobles, toma el valor true mientras la API comprueba la contraseña metida de pictogramas.
   const [verificando, setVerificando] = useState(false);
+  const espera = useEsperaIntentos();
   
  // Usamos useEffect para que la primera vez que se carga la pantalla, se cargen los pictogramas.
 
@@ -88,7 +90,7 @@ export default function InicioSesionPictogramas({
   
   const elegirPictograma = async (id: string) => {
     // Si ya está elegido o se está comprobando, lo ignoramos
-    if (verificando || seleccion.includes(id) || limiteAlcanzado ) {
+    if (verificando || espera.bloqueado || seleccion.includes(id) || limiteAlcanzado ) {
 
       return;
 
@@ -120,8 +122,12 @@ export default function InicioSesionPictogramas({
 
       if (!response.ok) {
         if (response.status === 401) {
-            
+            espera.registrarFallo();
             setError('Secuencia incorrecta');
+
+        } else if (response.status === 429) {
+            espera.registrarBloqueoServidor();
+            setError('Demasiados intentos. Espera un momento.');
 
         } else if (response.status === 503){ 
             
@@ -293,7 +299,7 @@ export default function InicioSesionPictogramas({
                       <button
                         type="button"
                         onClick={() => elegirPictograma(pic.id)}
-                        disabled={verificando || bloqueadoPorLimite}
+                        disabled={verificando || espera.bloqueado || bloqueadoPorLimite}
                         aria-pressed={indice !== -1}
                         aria-label={orden ? `${pic.name}, elegido en posición ${orden}` : pic.name}
                         className="anillo-foco flex aspect-square h-[88%] max-h-full max-w-full items-center justify-center rounded-xl border border-borde bg-white/60 p-[4%] disabled:cursor-not-allowed disabled:opacity-40"

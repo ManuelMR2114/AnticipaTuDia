@@ -3,6 +3,7 @@ import PanelLateral from '../../../components/layout/PanelLateral';
 import BotonAccesibilidad from '../../accessibility/BotonAccesibilidad';
 import type { SessionResponse } from '@agenda/shared';
 import { loginAlumno } from '../../../lib/api/auth';
+import { useEsperaIntentos } from '../intentos';
 
 
 
@@ -30,6 +31,7 @@ export default function InicioSesionCodigo({
   const [error, setError] = useState('');
 
   const [cargando, setCargando] = useState(false);
+  const espera = useEsperaIntentos();
 
   const procesarLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,6 +39,11 @@ export default function InicioSesionCodigo({
     const codigoLimpio = codigo.trim();
     if (!codigoLimpio) {
       setError('Por favor, escribe tu código.');
+      return;
+    }
+
+    if (espera.bloqueado) {
+      setError(`Espera ${espera.segundosRestantes} segundos antes de intentarlo otra vez.`);
       return;
     }
 
@@ -49,8 +56,13 @@ export default function InicioSesionCodigo({
 
       if (!respuesta.ok) {
 
-        if (respuesta.status === 401) setError('Código incorrecto. Inténtalo de nuevo.');
-        else if (respuesta.status === 503) setError('Servicio no disponible');
+        if (respuesta.status === 401) {
+          espera.registrarFallo();
+          setError('Código incorrecto. Inténtalo de nuevo.');
+        } else if (respuesta.status === 429) {
+          espera.registrarBloqueoServidor();
+          setError('Demasiados intentos. Espera un momento.');
+        } else if (respuesta.status === 503) setError('Servicio no disponible');
         else setError('Error al iniciar sesión');
         return;
 
@@ -148,9 +160,9 @@ export default function InicioSesionCodigo({
             <button
               type="submit"
               className="anillo-foco h-[clamp(44px,4.6vh,60px)] w-full rounded-xl border-[1.5px] border-azul-oscuro bg-azul-oscuro text-[clamp(16px,1.05vw,22px)] font-semibold text-white transition-transform hover:-translate-y-0.5"
-              disabled={cargando}
+              disabled={cargando || espera.bloqueado}
             >
-              {cargando ? 'Comprobando...' : 'Entrar'}
+              {cargando ? 'Comprobando...' : espera.bloqueado ? `Espera ${espera.segundosRestantes}s` : 'Entrar'}
             </button>
           </form>
         </div>
