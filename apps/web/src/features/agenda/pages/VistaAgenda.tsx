@@ -439,6 +439,9 @@ export function VistaAgenda({
                     <div className="min-w-0 pr-4">
                       <p className="text-2xl font-bold text-gray-900 truncate">{tarea.titulo}</p>
                       <p className="text-lg font-medium text-gray-800 truncate">{tarea.diaTiempo}</p>
+                      {tarea.descripcion && (
+                        <p className="text-base text-gray-700 truncate">{tarea.descripcion}</p>
+                      )}
                     </div>
 
                     <span className="shrink-0 inline-flex items-center gap-2.5 px-5 py-3 rounded-2xl border-2 border-gray-900 bg-white/90 text-gray-900 font-bold text-xl shadow-xs">

@@ -25,12 +25,35 @@ export interface SubtareaDraft {
   pictogramaId?: string;
 }
 
+export type RecurrenciaTarea = 'puntual' | 'diaria' | 'semanal' | 'mensual';
+
 export interface TareaAgenda {
   id: string;
   titulo: string;
   diaTiempo: string; // Ej: "Hoy - 10:00" (solo para mostrar)
   fechaIso: string; // Fecha real (AAAA-MM-DD) con la que se filtra por periodo
+  descripcion?: string;
+  pictogramaId?: string;
+  recurrencia?: RecurrenciaTarea;
   subtareas?: SubtareaDraft[];
+}
+
+export interface DatosTareaFormulario {
+  titulo: string;
+  fecha: string;
+  horaInicio: string;
+  horaFin: string;
+}
+
+/** Validación del formulario de tarea. Devuelve el mensaje o null si vale. */
+export function validarTarea(datos: DatosTareaFormulario, hoyIso: string): string | null {
+  if (!datos.titulo.trim()) return 'Escribe un nombre para la tarea.';
+  if (!datos.fecha) return 'Elige una fecha para la tarea.';
+  if (datos.fecha < hoyIso) return 'La fecha no puede ser anterior a hoy.';
+  if (!datos.horaInicio || !datos.horaFin || datos.horaInicio >= datos.horaFin) {
+    return 'La hora de fin debe ser posterior a la de inicio.';
+  }
+  return null;
 }
 
 export type PeriodoAgenda = 'hoy' | 'semana' | 'mes';
@@ -44,6 +67,7 @@ export function tareaDesdeApi(task: Task, hoy: Date = new Date()): TareaAgenda {
     titulo: task.title,
     diaTiempo: `${fechaIso} - ${hora}`,
     fechaIso,
+    descripcion: task.description ?? undefined,
     subtareas: (task.subtasks ?? []).map((s) => ({ id: s.id, titulo: s.title })),
   };
 }

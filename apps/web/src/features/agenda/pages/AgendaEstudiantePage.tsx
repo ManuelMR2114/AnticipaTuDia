@@ -63,9 +63,7 @@ export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePagePro
     return () => {
       cancelada = true;
     };
-    // state.tareaGuardada se aplica sobre la respuesta al llegar; no debe
-    // relanzar la petición, así que no va en las dependencias.
-  }, [estudianteId, sesion.accessToken]);
+  }, [estudianteId, sesion.accessToken, state.tareaGuardada, state.subtareasGuardadas]);
 
   if (cargando) {
     return (

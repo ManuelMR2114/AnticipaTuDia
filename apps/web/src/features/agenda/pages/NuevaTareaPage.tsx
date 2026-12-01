@@ -3,12 +3,15 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import BotonAccesibilidad from '../../accessibility/BotonAccesibilidad';
 import type { TareaAgenda } from './VistaAgenda';
 
-type RecurrenciaTipo = 'puntual' | 'diaria' | 'semanal' | 'mensual';
+type RecurrenciaTipo = RecurrenciaTarea;
 
 export type { SubtareaDraft } from './estadoAgenda';
 import {
+  aFechaIso,
   leerEstadoAgenda,
   rutaAgenda,
+  validarTarea,
+  type RecurrenciaTarea,
   type SubtareaDraft,
 } from './estadoAgenda';
 
@@ -196,8 +199,12 @@ export default function NuevaTareaPage() {
   const guardarTareaCompleta = (e: FormEvent) => {
     e.preventDefault();
     const tituloLimpio = titulo.trim();
-    if (!tituloLimpio) {
-      setErrorForm('Escribe un nombre para la tarea.');
+    const errorValidacion = validarTarea(
+      { titulo: tituloLimpio, fecha, horaInicio, horaFin },
+      aFechaIso(new Date()),
+    );
+    if (errorValidacion) {
+      setErrorForm(errorValidacion);
       return;
     }
 
@@ -215,6 +222,9 @@ export default function NuevaTareaPage() {
       titulo: tituloLimpio,
       diaTiempo: `${etiquetaRecurrencia} · ${horaInicio} - ${horaFin}`,
       fechaIso: fecha,
+      descripcion: descripcion.trim() || undefined,
+      pictogramaId: pictogramaTareaId ?? undefined,
+      recurrencia,
     };
 
     navigate(rutaAgenda(estudianteId ?? ''), {
@@ -453,6 +463,7 @@ export default function NuevaTareaPage() {
               <input
                 id="titulo-tarea"
                 type="text"
+                maxLength={120}
                 value={titulo}
                 onChange={(e) => {
                   setTitulo(e.target.value);
@@ -602,6 +613,7 @@ export default function NuevaTareaPage() {
             </label>
             <textarea
               id="descripcion-tarea"
+              maxLength={500}
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
               placeholder="Añade detalles o apoyos si hace falta..."

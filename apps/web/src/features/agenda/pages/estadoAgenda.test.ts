@@ -4,6 +4,7 @@ import {
   filtrarTareasPorPeriodo,
   leerEstadoAgenda,
   tareaDesdeApi,
+  validarTarea,
   rutaAgenda,
   rutaModificarTarea,
   rutaNuevaTarea,
@@ -99,6 +100,34 @@ describe('filtrarTareasPorPeriodo', () => {
 
   it('edge: sin tareas devuelve una lista vacía', () => {
     expect(filtrarTareasPorPeriodo([], 'hoy', hoy)).toEqual([]);
+  });
+});
+
+describe('validarTarea', () => {
+  const hoyIso = '2026-12-01';
+  const valida = { titulo: 'Paseo', fecha: '2026-12-01', horaInicio: '09:00', horaFin: '10:00' };
+
+  it('acepta una tarea bien formada', () => {
+    expect(validarTarea(valida, hoyIso)).toBeNull();
+  });
+
+  it('rechaza título vacío, fecha vacía y fecha en pasado', () => {
+    expect(validarTarea({ ...valida, titulo: '  ' }, hoyIso)).toMatch(/nombre/);
+    expect(validarTarea({ ...valida, fecha: '' }, hoyIso)).toMatch(/fecha/);
+    expect(validarTarea({ ...valida, fecha: '2026-11-30' }, hoyIso)).toMatch(/anterior/);
+  });
+
+  it('edge: rechaza hora de inicio igual o posterior a la de fin', () => {
+    expect(validarTarea({ ...valida, horaInicio: '10:00', horaFin: '10:00' }, hoyIso)).toMatch(
+      /posterior/,
+    );
+    expect(validarTarea({ ...valida, horaInicio: '11:00', horaFin: '10:00' }, hoyIso)).toMatch(
+      /posterior/,
+    );
+  });
+
+  it('edge: hoy con horas válidas no se considera pasado', () => {
+    expect(validarTarea({ ...valida, fecha: hoyIso, horaInicio: '23:00', horaFin: '23:30' }, hoyIso)).toBeNull();
   });
 });
 

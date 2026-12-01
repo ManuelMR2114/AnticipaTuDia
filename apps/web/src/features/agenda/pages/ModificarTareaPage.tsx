@@ -3,12 +3,15 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import BotonAccesibilidad from '../../accessibility/BotonAccesibilidad';
 import type { TareaAgenda } from './VistaAgenda';
 
-type RecurrenciaTipo = 'puntual' | 'diaria' | 'semanal' | 'mensual';
+type RecurrenciaTipo = RecurrenciaTarea;
 
 export type { SubtareaDraft } from './estadoAgenda';
 import {
+  aFechaIso,
   leerEstadoAgenda,
   rutaAgenda,
+  validarTarea,
+  type RecurrenciaTarea,
   type SubtareaDraft,
 } from './estadoAgenda';
 
@@ -59,8 +62,8 @@ function parsearDatosInicialesTarea(
     };
   }
 
-  let recurrencia: RecurrenciaTipo = 'puntual';
-  let fecha = fechaPorDefecto;
+  let recurrencia: RecurrenciaTipo = tarea?.recurrencia ?? 'puntual';
+  let fecha = tarea?.fechaIso || fechaPorDefecto;
   let horaInicio = '09:00';
   let horaFin = '10:00';
 
@@ -86,6 +89,9 @@ function parsearDatosInicialesTarea(
     const horaSimpleMatch = parteHoras.match(/(\d{1,2}:\d{2})/);
     if (horaSimpleMatch) {
       horaInicio = horaSimpleMatch[1].padStart(5, '0');
+      // Sin segunda hora en el texto: fin una hora después, nunca antes.
+      const [h, m] = horaInicio.split(':').map(Number);
+      horaFin = `${String((h + 1) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     }
   }
 
@@ -116,13 +122,13 @@ export default function ModificarTareaPage() {
 
   // Campos de la tarea (mitad izquierda)
   const [titulo, setTitulo] = useState(iniciales.titulo);
-  const [pictogramaTareaId, setPictogramaTareaId] = useState<string | null>(null);
+  const [pictogramaTareaId, setPictogramaTareaId] = useState<string | null>(tareaOriginal?.pictogramaId ?? null);
   const [mostrarSelectorPictogramaTarea, setMostrarSelectorPictogramaTarea] = useState(false);
   const [recurrencia, setRecurrencia] = useState<RecurrenciaTipo>(iniciales.recurrencia);
   const [fecha, setFecha] = useState<string>(iniciales.fecha);
   const [horaInicio, setHoraInicio] = useState(iniciales.horaInicio);
   const [horaFin, setHoraFin] = useState(iniciales.horaFin);
-  const [descripcion, setDescripcion] = useState('');
+  const [descripcion, setDescripcion] = useState(tareaOriginal?.descripcion ?? '');
 
   // Subtareas (mitad derecha)
   const [subtareas, setSubtareas] = useState<SubtareaDraft[]>(state.subtareasExistentes ?? []);
@@ -257,8 +263,12 @@ export default function ModificarTareaPage() {
   const guardarCambiosTarea = (e: FormEvent) => {
     e.preventDefault();
     const tituloLimpio = titulo.trim();
-    if (!tituloLimpio) {
-      setErrorForm('Escribe un nombre para la tarea.');
+    const errorValidacion = validarTarea(
+      { titulo: tituloLimpio, fecha, horaInicio, horaFin },
+      aFechaIso(new Date()),
+    );
+    if (errorValidacion) {
+      setErrorForm(errorValidacion);
       return;
     }
 
@@ -276,6 +286,9 @@ export default function ModificarTareaPage() {
       titulo: tituloLimpio,
       diaTiempo: `${etiquetaRecurrencia} · ${horaInicio} - ${horaFin}`,
       fechaIso: fecha,
+      descripcion: descripcion.trim() || undefined,
+      pictogramaId: pictogramaTareaId ?? undefined,
+      recurrencia,
     };
 
     navigate(rutaAgenda(estudianteId ?? ''), {
@@ -512,6 +525,7 @@ export default function ModificarTareaPage() {
               <input
                 id="titulo-tarea"
                 type="text"
+                maxLength={120}
                 value={titulo}
                 onChange={(e) => {
                   setTitulo(e.target.value);
@@ -661,6 +675,7 @@ export default function ModificarTareaPage() {
             </label>
             <textarea
               id="descripcion-tarea"
+              maxLength={500}
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
               placeholder="Añade detalles o apoyos si hace falta..."
