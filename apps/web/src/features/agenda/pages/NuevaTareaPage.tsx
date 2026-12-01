@@ -191,11 +191,6 @@ export default function NuevaTareaPage() {
     });
   };
 
-  // Espacio reservado para la funcionalidad de borrar tarea hecha por tu compañero
-  const manejarBorrarTarea = () => {
-    // Funcionalidad de tu compañero (pendiente de conectar)
-  };
-
   const guardarTareaCompleta = (e: FormEvent) => {
     e.preventDefault();
     const tituloLimpio = titulo.trim();
@@ -767,7 +762,7 @@ export default function NuevaTareaPage() {
         </section>
       </form>
 
-      {/* PIE: Casa a la izquierda + Borrar (si es modificar), Cancelar y Guardar cambios / Guardar tarea a la derecha */}
+      {/* PIE: Casa a la izquierda, Cancelar y Guardar tarea a la derecha (borrar vive en Modificar) */}
       <footer className="flex items-center justify-between shrink-0 h-16">
         <button
           type="button"
@@ -797,16 +792,6 @@ export default function NuevaTareaPage() {
         </button>
 
         <div className="flex items-center gap-4">
-          {esModificarTarea && (
-            <button
-              type="button"
-              onClick={manejarBorrarTarea}
-              className="px-6 py-3 rounded-2xl border-2 border-red-700 bg-red-600 hover:bg-red-700 text-white text-2xl font-bold shadow-sm transition cursor-pointer"
-            >
-              Borrar
-            </button>
-          )}
-
           <button
             type="button"
             onClick={() => navigate(-1)}

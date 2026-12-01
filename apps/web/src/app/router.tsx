@@ -134,7 +134,11 @@ export default function AppRouter() {
             />
             <Route
               path="/agenda/:estudianteId/modificar-tarea"
-              element={<ModificarTareaPage />}
+              element={
+                <ConSesion>
+                  {(sesion) => <ModificarTareaPage sesion={sesion} />}
+                </ConSesion>
+              }
             />
           </Route>
         </Route>
