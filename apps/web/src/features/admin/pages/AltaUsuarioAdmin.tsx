@@ -40,7 +40,7 @@ const LIMITES = {
   password: 72,     
   pin: 4,
   patron: 30,       // "0,1,2,3,4,5,6,7,8" son 17
-  pictogramas: 150, 
+  pictogramas: 30, 
 } as const;
 
 
@@ -499,6 +499,7 @@ export default function AltaUsuario({ sesion }: AltaUsuarioProps) {
                     id="credencial"
                     type="text"
                     autoComplete="off"
+                    maxLength={LIMITES.pictogramas}
                     value={busquedaPictograma}
                     onFocus={() => { if (busquedaPictograma.trim().length > 0) setDesplegablePicAbierto(true); }}
                     onChange={(e) => {
@@ -525,7 +526,6 @@ export default function AltaUsuario({ sesion }: AltaUsuarioProps) {
                     >
                       {pictogramasFiltrados.length === 0 ? (
                         <li className="px-4 py-2.5 text-[clamp(14px,0.95vw,18px)] italic text-black/70">
-                          // Se usa &ldquo y &rdquo para evitar conflictos con las comillas de los atributos HTML/JSX
                           No hay pictogramas que coincidan con &ldquo;{busquedaPictograma}&rdquo;
                         </li>
                       ) : (
