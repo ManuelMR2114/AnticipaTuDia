@@ -1,11 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import BotonAccesibilidad from '../../accessibility/BotonAccesibilidad';
 import type { TareaAgenda } from './VistaAgenda';
-
-type RecurrenciaTipo = RecurrenciaTarea;
-
-export type { SubtareaDraft } from './estadoAgenda';
 import {
   aFechaIso,
   leerEstadoAgenda,
@@ -14,6 +9,10 @@ import {
   type RecurrenciaTarea,
   type SubtareaDraft,
 } from './estadoAgenda';
+
+type RecurrenciaTipo = RecurrenciaTarea;
+
+export type { SubtareaDraft } from './estadoAgenda';
 
 const COLORES_SUBTAREA = [
   'bg-[#6D9DC5] border-[#4A779D]', // Azul
@@ -252,15 +251,6 @@ export default function NuevaTareaPage() {
               {esEdicionSub ? 'Detalle de subtarea' : 'Nueva subtarea'}
             </h1>
           </div>
-
-          <div className="flex items-center gap-4 shrink-0">
-            <img
-              src="/girl.png"
-              alt="Avatar"
-              className="w-16 h-16 rounded-2xl object-cover border-2 border-gray-800 bg-white shrink-0"
-            />
-            <BotonAccesibilidad />
-          </div>
         </header>
 
         <form
@@ -377,34 +367,7 @@ export default function NuevaTareaPage() {
           </div>
         </form>
 
-        <footer className="flex items-center shrink-0 h-14">
-          <button
-            type="button"
-            onClick={() =>
-              navigate(rutaAgenda(estudianteId ?? ''), {
-                state: { nombreAlumno: state.nombreAlumno },
-              })
-            }
-            aria-label="Ir al inicio de la agenda"
-            className="w-14 h-14 rounded-full border-2 border-gray-900 bg-white hover:bg-gray-100 flex items-center justify-center text-gray-900 shadow-sm transition cursor-pointer"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="w-7 h-7"
-              aria-hidden="true"
-            >
-              <path d="M3 10.5 12 3l9 7.5" />
-              <path d="M5 9.5V20h14V9.5" />
-              <path d="M10 20v-6h4v6" />
-            </svg>
-          </button>
-        </footer>
+        <div className="h-6 shrink-0" aria-hidden="true" />
       </div>
     );
   }
@@ -423,15 +386,6 @@ export default function NuevaTareaPage() {
           <h1 className="text-[42px] font-bold text-gray-900">
             {esModificarTarea ? 'Modificar tarea' : 'Nueva tarea'}
           </h1>
-        </div>
-
-        <div className="flex items-center gap-4 shrink-0">
-          <img
-            src="/girl.png"
-            alt="Avatar"
-            className="w-16 h-16 rounded-2xl object-cover border-2 border-gray-800 bg-white shrink-0"
-          />
-          <BotonAccesibilidad />
         </div>
       </header>
 
@@ -762,35 +716,8 @@ export default function NuevaTareaPage() {
         </section>
       </form>
 
-      {/* PIE: Casa a la izquierda, Cancelar y Guardar tarea a la derecha (borrar vive en Modificar) */}
-      <footer className="flex items-center justify-between shrink-0 h-16">
-        <button
-          type="button"
-          onClick={() =>
-            navigate(rutaAgenda(estudianteId ?? ''), {
-              state: { nombreAlumno: state.nombreAlumno },
-            })
-          }
-          aria-label="Ir al inicio de la agenda"
-          className="w-14 h-14 rounded-full border-2 border-gray-900 bg-white hover:bg-gray-100 flex items-center justify-center text-gray-900 shadow-sm transition cursor-pointer"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="w-7 h-7"
-            aria-hidden="true"
-          >
-            <path d="M3 10.5 12 3l9 7.5" />
-            <path d="M5 9.5V20h14V9.5" />
-            <path d="M10 20v-6h4v6" />
-          </svg>
-        </button>
-
+      {/* PIE: Cancelar y Guardar tarea a la derecha */}
+      <footer className="flex items-center justify-end shrink-0 h-16">
         <div className="flex items-center gap-4">
           <button
             type="button"

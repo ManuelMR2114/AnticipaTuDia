@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import BotonAccesibilidad from '../../accessibility/BotonAccesibilidad';
 
 export type { TareaAgenda } from './estadoAgenda';
 import type { TareaAgenda } from './estadoAgenda';
@@ -136,8 +135,8 @@ function obtenerClaseBotonDia({
 }): string {
   const baseTamano =
     tamano === 'semana'
-      ? 'px-6 py-4 rounded-2xl font-bold text-2xl'
-      : 'w-16 h-11 rounded-xl font-bold text-2xl';
+      ? 'px-6 py-4 rounded-2xl font-bold text-2xl whitespace-nowrap inline-flex items-center justify-center'
+      : 'w-16 h-11 rounded-xl font-bold text-2xl flex items-center justify-center';
 
   if (estaSeleccionado && esHoy) {
     return `${baseTamano} bg-[#1B365D] text-white border-4 border-[#C69738] ring-2 ring-[#FBE7B4]`;
@@ -146,7 +145,7 @@ function obtenerClaseBotonDia({
     return `${baseTamano} bg-[#1B365D] text-white border-2 border-[#1B365D]`;
   }
   if (esHoy) {
-    return `${baseTamano} bg-[#FBE7B4] text-gray-950 border-2 border-[#C69738] hover:bg-[#F5DC9B]`;
+    return `${baseTamano} bg-[#FBE7B4] text-gray-950 border-4 border-[#C69738] hover:bg-[#F5DC9B]`;
   }
   return `${baseTamano} bg-white text-gray-900 border-2 border-gray-500 hover:bg-gray-100`;
 }
@@ -154,7 +153,6 @@ function obtenerClaseBotonDia({
 export function VistaAgenda({
   nombreAlumno,
   tareas,
-  onVolver,
   onIniciarTarea,
   onVerDetalleTarea,
   onAnadirTarea,
@@ -191,12 +189,8 @@ export function VistaAgenda({
       : periodo === 'mes' && diaMesSeleccionado !== null
         ? aFechaIso(obtenerFechaDeDiaMesActual(diaMesSeleccionado))
         : null;
-  const tareasFiltradas = filtrarTareasPorPeriodo(
-    tareas,
-    periodo,
-    hoy,
-    diaIsoSeleccionado,
-  );
+
+  const tareasFiltradas = filtrarTareasPorPeriodo(tareas, periodo, hoy, diaIsoSeleccionado);
   const totalPaginas = Math.max(1, Math.ceil(tareasFiltradas.length / TAREAS_POR_PAGINA));
   const paginaSegura = Math.min(paginaActual, totalPaginas - 1);
   const inicio = paginaSegura * TAREAS_POR_PAGINA;
@@ -294,7 +288,6 @@ export function VistaAgenda({
             alt="Avatar"
             className="w-20 h-20 rounded-2xl object-cover border-2 border-gray-800 bg-white shrink-0 shadow-xs"
           />
-          <BotonAccesibilidad />
         </div>
       </header>
 
@@ -330,7 +323,7 @@ export function VistaAgenda({
         <div className="w-full flex-1 min-h-0 flex flex-col justify-between gap-4 my-1">
           {modoSelectorDias && periodo === 'semana' ? (
             <div className="h-full flex flex-col items-center justify-center gap-4 px-2">
-              <div className="flex flex-wrap items-center justify-center gap-3.5 max-w-3xl">
+              <div className="flex flex-wrap items-center justify-center gap-3.5 max-w-4xl">
                 {DIAS_SEMANA_CONFIG.map((dia) => {
                   const fechaDia = obtenerFechaDeDiaSemanaActual(dia.dayIndex);
                   const esHoy = esMismaFechaCalendario(fechaDia, hoy);
@@ -346,7 +339,7 @@ export function VistaAgenda({
                         tamano: 'semana',
                       })}`}
                     >
-                      {dia.label}
+                      {`${dia.label} ${fechaDia.getDate()}`}
                     </button>
                   );
                 })}
@@ -511,51 +504,17 @@ export function VistaAgenda({
         </div>
       </main>
 
-      <footer className="relative flex items-center justify-between shrink-0 h-16">
+      <footer className="relative flex items-center justify-center shrink-0 h-16">
         <button
           type="button"
-          onClick={() => {
-            if (modoSelectorDias) {
-              setModoSelectorDias(false);
-              setPeriodo('hoy');
-            } else {
-              onVolver();
-            }
-          }}
-          aria-label="Ir al inicio"
-          className="w-14 h-14 rounded-full border-2 border-gray-900 bg-white hover:bg-gray-100 flex items-center justify-center text-gray-900 shadow-sm transition cursor-pointer"
+          onClick={manejarAnadirTarea}
+          className="inline-flex items-center gap-3 px-8 py-3 rounded-2xl bg-[#1B365D] hover:bg-[#132744] active:scale-[0.98] text-white text-2xl font-extrabold border-2 border-[#C69738] ring-4 ring-[#FBE7B4] shadow-lg transition cursor-pointer"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="w-7 h-7"
-            aria-hidden="true"
-          >
-            <path d="M3 10.5 12 3l9 7.5" />
-            <path d="M5 9.5V20h14V9.5" />
-            <path d="M10 20v-6h4v6" />
-          </svg>
+          <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#FBE7B4] text-[#1B365D] text-3xl font-black leading-none">
+            +
+          </span>
+          <span>Añadir tarea</span>
         </button>
-
-        <div className="absolute left-1/2 -translate-x-1/2">
-          <button
-            type="button"
-            onClick={manejarAnadirTarea}
-            className="inline-flex items-center gap-3 px-8 py-3 rounded-2xl bg-[#1B365D] hover:bg-[#132744] active:scale-[0.98] text-white text-2xl font-extrabold border-2 border-[#C69738] ring-4 ring-[#FBE7B4] shadow-lg transition cursor-pointer"
-          >
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#FBE7B4] text-[#1B365D] text-3xl font-black leading-none">
-              +
-            </span>
-            <span>Añadir tarea</span>
-          </button>
-        </div>
-
-        <div className="w-14 shrink-0" aria-hidden="true" />
       </footer>
     </div>
   );
