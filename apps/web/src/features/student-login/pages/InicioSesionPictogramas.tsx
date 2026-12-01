@@ -165,7 +165,7 @@ export default function InicioSesionPictogramas({
       <PanelLateral />
 
       {/* Zona derecha */}
-      <main className="relative flex w-[62%] flex-col justify-center bg-crema">
+      <main className="relative flex h-dvh w-[62%] flex-col overflow-hidden bg-crema">
         {/* Botón Volver */}
         <button
           className="anillo-foco absolute top-[6.3vh] left-[4vw] flex size-[clamp(56px,4.5vw,90px)] items-center justify-center rounded-full border-2 border-borde bg-transparent text-borde transition-[transform,background-color] duration-200 ease-[ease] hover:-translate-x-[3px] hover:bg-black/5"
@@ -189,7 +189,7 @@ export default function InicioSesionPictogramas({
         <BotonAccesibilidad />
 
         {/* Bloque central: pl alinea con el HIFI y pt lo baja un poco respecto al centro, como en el HIFI */}
-        <div className="relative pl-[9.2vw] pt-[8.9vh]">
+        <div className="flex h-full min-h-0 flex-col pl-[9.2vw] pt-[8.9vh] pb-[2vh]">
           {/* Cabecera: text-titulo y text-subtitulo escalan con el botón de accesibilidad */}
           <div className="mb-[4.9vh] text-left">
             <h2 className="mb-[1.1vh] text-titulo font-bold leading-tight text-black">
@@ -214,7 +214,7 @@ export default function InicioSesionPictogramas({
 
           {/* Filtro por nombre de pictograma */}
           {!cargando_pictogramas && pictogramas.length > 0 && (
-            <div className="flex w-full max-w-[300px] flex-col gap-2">
+            <div className="flex w-full max-w-[600px] flex-col gap-2">
               <label
                 htmlFor="buscar-pictograma"
                 className=" block text-[clamp(15px,1vw,20px)] font-semibold text-black"
@@ -240,10 +240,7 @@ export default function InicioSesionPictogramas({
                     Limpiar
                   </button>
                 )}
-              </div>
 
-               {/* Borrar selección o aviso de comprobación */}
-              <div className="flex min-h-[48px] items-center">
                 {seleccion.length > 0 && !verificando && (
                   <button
                     type="button"
@@ -262,6 +259,8 @@ export default function InicioSesionPictogramas({
                     Comprobando secuencia...
                   </p>
                 )}
+
+                
               </div>
               
             </div>
@@ -275,44 +274,42 @@ export default function InicioSesionPictogramas({
               No hay pictogramas que coincidan con &ldquo;{busqueda}&rdquo;.
             </p>
           ) : (
-            <div className="ml-[1.2vw] flex flex-wrap gap-[3vw]">
-              {pictogramasFiltrados.map((pic) => {
-                // Posición en la que el alumno lo ha tocado y se pone -1 si todavía no lo ha tocado
-                const indice = seleccion.indexOf(pic.id);
-                const orden = indice !== -1 ? indice + 1 : null;
-                const bloqueadoPorLimite = limiteAlcanzado && indice === -1;
 
-                return (
-                  <div key={pic.id} className="flex flex-col items-center">
-                    {/* Número de orden encima del pictograma */}
-                    <div
-                      className="mb-[0.5vh] flex h-[3.4vh] items-end text-subtitulo font-normal leading-none text-black"
-                      aria-hidden="true"
-                    >
-                      {orden}
+            <div className="mt-[2vh] grid min-h-0 w-full max-w-full flex-1 grid-cols-3 auto-rows-fr gap-x-[2.5vw] gap-y-[1.4vh]">
+                {pictogramasFiltrados.map((pic) => {
+                  const indice = seleccion.indexOf(pic.id);
+                  const orden = indice !== -1 ? indice + 1 : null;
+                  const bloqueadoPorLimite = limiteAlcanzado && indice === -1;
+
+                  return (
+                    <div key={pic.id} className="flex min-h-0 flex-col items-center justify-end">
+                      <div
+                        className="mb-[0.4vh] flex h-[3.2vh] items-end text-subtitulo font-normal leading-none text-black"
+                        aria-hidden="true"
+                      >
+                        {orden}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => elegirPictograma(pic.id)}
+                        disabled={verificando || bloqueadoPorLimite}
+                        aria-pressed={indice !== -1}
+                        aria-label={orden ? `${pic.name}, elegido en posición ${orden}` : pic.name}
+                        className="anillo-foco flex aspect-square h-[88%] max-h-full max-w-full items-center justify-center rounded-xl border border-borde bg-white/60 p-[4%] disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {pic.imageUrl ? (
+                          <img src={pic.imageUrl} alt="" className="size-full object-contain" />
+                        ) : (
+                          <span className="text-subtitulo font-bold text-black">{pic.name}</span>
+                        )}
+                      </button>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => elegirPictograma(pic.id)}
-                      disabled={verificando || bloqueadoPorLimite}
-                      aria-pressed={indice !== -1}
-                      aria-label={orden ? `${pic.name}, elegido en posición ${orden}` : pic.name}
-                      className="anillo-foco flex size-[clamp(140px,11.3vw,230px)] items-center justify-center border border-borde bg-transparent p-[4%] disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      {pic.imageUrl ? (
-                        <img src={pic.imageUrl} alt="" className="size-full object-contain" />
-                      ) : (
-                        <span className="text-subtitulo font-bold text-black">{pic.name}</span>
-                      )}
-                    </button>
-                  </div>
-                );
-              })}
+                  );
+                })}
             </div>
           )}
 
-         
         </div>
       </main>
     </div>
