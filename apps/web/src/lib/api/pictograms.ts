@@ -25,6 +25,6 @@ export function filtrarPictogramas(pictogramas: Pictogram[], consulta: string): 
   if (!texto){
     return pictogramas;
   } 
-  return pictogramas.filter((pic) => normalizarTexto(pic.name).includes(texto));
+  return pictogramas.filter((pic) => normalizarTexto(pic.name).startsWith(texto));
 
 }

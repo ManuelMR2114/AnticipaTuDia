@@ -72,6 +72,7 @@ export default function AltaUsuario({ sesion }: AltaUsuarioProps) {
   const [busquedaPictograma, setBusquedaPictograma] = useState('');
   const [desplegablePicAbierto, setDesplegablePicAbierto] = useState(false);
   const [seleccionPic, setSeleccionPic] = useState<Pictogram[]>([]);
+  // Se usa para referenciar el contenedor del desplegable de pictogramas
   const contenedorPicRef = useRef<HTMLDivElement>(null);
 
   // Mensajes: error o confirmación de que el usuario se ha creado
@@ -176,7 +177,7 @@ export default function AltaUsuario({ sesion }: AltaUsuarioProps) {
     setError('');
 
   };
-
+  // Esta funcion permite quitar un pictograma de la lista de selección
   const quitarPictogramaEn = (indice: number) => {
 
     const siguiente = seleccionPic.filter((_, i) => i !== indice);
@@ -524,6 +525,7 @@ export default function AltaUsuario({ sesion }: AltaUsuarioProps) {
                     >
                       {pictogramasFiltrados.length === 0 ? (
                         <li className="px-4 py-2.5 text-[clamp(14px,0.95vw,18px)] italic text-black/70">
+                          // Se usa &ldquo y &rdquo para evitar conflictos con las comillas de los atributos HTML/JSX
                           No hay pictogramas que coincidan con &ldquo;{busquedaPictograma}&rdquo;
                         </li>
                       ) : (

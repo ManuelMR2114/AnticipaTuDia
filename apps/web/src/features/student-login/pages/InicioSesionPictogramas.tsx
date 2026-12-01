@@ -88,7 +88,7 @@ export default function InicioSesionPictogramas({
   
   const elegirPictograma = async (id: string) => {
     // Si ya está elegido o se está comprobando, lo ignoramos
-    if (verificando || seleccion.includes(id) || seleccion.length >= MAX_PICTOGRAMAS) {
+    if (verificando || seleccion.includes(id) || limiteAlcanzado ) {
 
       return;
 
