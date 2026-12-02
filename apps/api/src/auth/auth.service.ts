@@ -143,6 +143,56 @@ export class AuthService {
         };
     }
 
+
+    /** Renueva una sesión usando el refresh token de Supabase. */
+    async refreshSession(refreshToken: string): Promise<SessionResponse> {
+        const { data, error } = await this.supabase
+            .createAnonClient()
+            .auth.refreshSession({ refresh_token: refreshToken });
+
+        if (error || !data.session || !data.user) {
+            // Refresh token inválido/expirado (4xx) -> 401.
+            // Fallo del servicio de Auth -> 503.
+            if (error?.status !== undefined && error.status < 500) {
+                throw new UnauthorizedException('Sesión no válida');
+            }
+            throw serviceFailure(
+                error ?? new Error('Sin sesión renovada'),
+                this.logger,
+                'auth/refresh-session',
+            );
+        }
+
+        const { session, user } = data;
+
+        const { data: profile, error: profileError } = await this.supabase.admin
+            .from('profiles')
+            .select('id, full_name, role, deactivated_at')
+            .eq('id', user.id)
+            .maybeSingle<ProfileRow>();
+
+        if (profileError) {
+            await this.revocarSesion(session.access_token);
+            throw dbFailure(profileError, this.logger, 'profiles/select');
+        }
+
+        if (!profile || profile.deactivated_at !== null) {
+            await this.revocarSesion(session.access_token);
+            throw new UnauthorizedException('Sesión no válida');
+        }
+
+        return {
+            accessToken: session.access_token,
+            refreshToken: session.refresh_token,
+            user: {
+                id: profile.id,
+                fullName: profile.full_name,
+                role: profile.role,
+            },
+        };
+    }
+
+
     /** La contraseña era correcta pero no se debe dar sesión: se revoca. */
     private async revocarSesion(accessToken: string): Promise<void> {
         try {

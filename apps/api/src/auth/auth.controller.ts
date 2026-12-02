@@ -15,6 +15,7 @@ import { AuthService } from './auth.service.js';
 import { LoginDto } from './login.dto.js';
 import { SupabaseAuthGuard } from './guards/supabase-auth.guard.js';
 import { StudentLoginDto } from './students-login.dto.js';
+import { RefreshTokenDto } from './refresh-token.dto.js';
 
 import type { SessionResponse } from '@agenda/shared';
 
@@ -46,6 +47,16 @@ export class AuthController {
     @HttpCode(200)
     loginStudent(@Body() dto: StudentLoginDto): Promise<SessionResponse> {
         return this.auth.loginStudent(dto.studentId, dto.password);
+    }
+
+    // Renovación de sesión usando el refresh token de Supabase.
+    @Throttle({ default: { limit: 30, ttl: 60_000 } })
+    @Post('refresh')
+    @HttpCode(HttpStatus.OK)
+    refresh(
+        @Body() dto: RefreshTokenDto,
+    ): Promise<SessionResponse> {
+        return this.auth.refreshSession(dto.refreshToken);
     }
 
     // Cierre de sesión.
