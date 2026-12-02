@@ -4,8 +4,7 @@ import type { Pictogram } from '../../../../../../packages/shared/dist/pictogram
 import { listarPictogramas } from '../../../lib/api/pictograms';
 import { ComenzarTareaView } from './ComenzarTareaView';
 import { ConfirmarCancelarTareaView } from './ConfirmarCancelarTareaView';
-import { PausarContinuarView } from './PausarContinuarView';
-import { TareaEnCursoView } from './TareaEnCursoView';
+import { TareaEnCursoView, type EstadoEjecucionTarea } from './TareaEnCursoView';
 
 export type { TareaAgenda } from './estadoAgenda';
 import type { TareaAgenda } from './estadoAgenda';
@@ -23,14 +22,6 @@ interface PictogramaItem {
   description?: string | null;
   imageUrl?: string | null;
   sortOrder?: number;
-}
-
-interface DatosPausa {
-  tarea: TareaAgenda;
-  tituloPaso: string;
-  pictogramaId?: string;
-  tiempoFormateado: string;
-  segundosAcumulados: number;
 }
 
 interface VistaAgendaProps {
@@ -220,9 +211,10 @@ export function VistaAgenda({
   // Estados del flujo de ejecución
   const [tareaParaComenzar, setTareaParaComenzar] = useState<TareaAgenda | null>(null);
   const [tareaEnCurso, setTareaEnCurso] = useState<TareaAgenda | null>(null);
-  const [datosPausa, setDatosPausa] = useState<DatosPausa | null>(null);
+  const [estadoEjecucion, setEstadoEjecucion] = useState<EstadoEjecucionTarea | undefined>(
+    undefined,
+  );
   const [tareaACancelar, setTareaACancelar] = useState<TareaAgenda | null>(null);
-  const [segundosGuardados, setSegundosGuardados] = useState<number>(0);
 
   useEffect(() => {
     let cancelada = false;
@@ -353,9 +345,8 @@ export function VistaAgenda({
   const limpiarFlujoEjecucion = () => {
     setTareaParaComenzar(null);
     setTareaEnCurso(null);
-    setDatosPausa(null);
+    setEstadoEjecucion(undefined);
     setTareaACancelar(null);
-    setSegundosGuardados(0);
   };
 
   if (tareaACancelar) {
@@ -371,31 +362,8 @@ export function VistaAgenda({
         onVolver={() => {
           const volverATarea = tareaACancelar;
           setTareaACancelar(null);
-          if (!datosPausa) {
-            setTareaEnCurso(volverATarea);
-          }
+          setTareaEnCurso(volverATarea);
         }}
-      />
-    );
-  }
-
-  if (datosPausa) {
-    const picPausa = datosPausa.pictogramaId
-      ? pictogramasPorId[datosPausa.pictogramaId]
-      : undefined;
-
-    return (
-      <PausarContinuarView
-        tarea={datosPausa.tarea}
-        tituloPaso={datosPausa.tituloPaso}
-        pictograma={picPausa as Pictogram | undefined}
-        tiempoFormateado={datosPausa.tiempoFormateado}
-        onContinuar={() => {
-          const reanudarTarea = datosPausa.tarea;
-          setDatosPausa(null);
-          setTareaEnCurso(reanudarTarea);
-        }}
-        onCancelar={() => setTareaACancelar(datosPausa.tarea)}
       />
     );
   }
@@ -405,21 +373,14 @@ export function VistaAgenda({
       <TareaEnCursoView
         tarea={tareaEnCurso}
         pictogramasPorId={pictogramasPorId as Record<string, Pictogram>}
-        segundosIniciales={segundosGuardados}
-        onPausarTarea={(info) => {
-          setSegundosGuardados(info.segundosAcumulados);
-          setTareaEnCurso(null);
-          setDatosPausa({
-            tarea: tareaEnCurso,
-            ...info,
-          });
-        }}
+        estadoInicial={estadoEjecucion}
         onFinalizarTarea={() => {
-          setSegundosGuardados(0);
+          setEstadoEjecucion(undefined);
           setTareaEnCurso(null);
         }}
-        onCancelar={() => {
+        onCancelar={(estadoActual) => {
           const aCancelar = tareaEnCurso;
+          setEstadoEjecucion(estadoActual);
           setTareaEnCurso(null);
           setTareaACancelar(aCancelar);
         }}
@@ -448,7 +409,7 @@ export function VistaAgenda({
         }
         onEmpezar={() => {
           const actual = tareaParaComenzar;
-          setSegundosGuardados(0);
+          setEstadoEjecucion({ indiceSubtarea: 0, segundos: 0, pausada: false });
           setTareaParaComenzar(null);
           setTareaEnCurso(actual);
         }}

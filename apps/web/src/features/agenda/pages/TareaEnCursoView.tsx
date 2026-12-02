@@ -2,18 +2,18 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Pictogram } from '../../../../../../packages/shared/dist/pictograms';
 import type { SubtareaDraft, TareaAgenda } from './estadoAgenda';
 
+export interface EstadoEjecucionTarea {
+  indiceSubtarea: number;
+  segundos: number;
+  pausada: boolean;
+}
+
 interface TareaEnCursoViewProps {
   tarea: TareaAgenda;
   pictogramasPorId?: Record<string, Pictogram>;
-  segundosIniciales?: number;
-  onPausarTarea?: (info: {
-    tituloPaso: string;
-    pictogramaId?: string;
-    tiempoFormateado: string;
-    segundosAcumulados: number;
-  }) => void;
+  estadoInicial?: EstadoEjecucionTarea;
   onFinalizarTarea: () => void;
-  onCancelar: () => void;
+  onCancelar: (estadoActual: EstadoEjecucionTarea) => void;
 }
 
 function formatearCronometro(segundosTotales: number): string {
@@ -26,23 +26,22 @@ function formatearCronometro(segundosTotales: number): string {
 export function TareaEnCursoView({
   tarea,
   pictogramasPorId = {},
-  segundosIniciales = 0,
-  onPausarTarea,
+  estadoInicial,
   onFinalizarTarea,
   onCancelar,
 }: TareaEnCursoViewProps) {
   const subtareas: SubtareaDraft[] = tarea.subtareas ?? [];
   const tieneSubtareas = subtareas.length > 0;
 
-  const [indiceSubtarea, setIndiceSubtarea] = useState(0);
-  const [pausada, setPausada] = useState(false);
-  const [segundos, setSegundos] = useState(segundosIniciales);
+  const [indiceSubtarea, setIndiceSubtarea] = useState(estadoInicial?.indiceSubtarea ?? 0);
+  const [pausada, setPausada] = useState(estadoInicial?.pausada ?? false);
+  const [segundos, setSegundos] = useState(estadoInicial?.segundos ?? 0);
 
   useEffect(() => {
-    setIndiceSubtarea(0);
-    setPausada(false);
-    setSegundos(segundosIniciales);
-  }, [tarea.id, segundosIniciales]);
+    setIndiceSubtarea(estadoInicial?.indiceSubtarea ?? 0);
+    setPausada(estadoInicial?.pausada ?? false);
+    setSegundos(estadoInicial?.segundos ?? 0);
+  }, [tarea.id, estadoInicial]);
 
   useEffect(() => {
     if (pausada) return;
@@ -161,23 +160,11 @@ export function TareaEnCursoView({
             </button>
           </div>
 
-          {/* Fila 2: Pausar/Continuar y Cancelar más notorios y de igual ancho */}
+          {/* Fila 2: Pausar/Continuar en la misma vista y Cancelar */}
           <div className="flex items-center justify-center gap-4">
             <button
               type="button"
-              onClick={() => {
-                if (onPausarTarea) {
-                  setPausada(true);
-                  onPausarTarea({
-                    tituloPaso: tituloMostrado,
-                    pictogramaId: pictogramaIdMostrado,
-                    tiempoFormateado: formatearCronometro(segundos),
-                    segundosAcumulados: segundos,
-                  });
-                  return;
-                }
-                setPausada((prev) => !prev);
-              }}
+              onClick={() => setPausada((prev) => !prev)}
               className="w-44 py-3 px-4 rounded-xl bg-[#FBE7B4] hover:bg-[#F5DC9B] active:scale-[0.98] text-gray-950 border-2 border-[#C69738] text-xl font-extrabold transition cursor-pointer"
             >
               {pausada ? 'Continuar' : 'Pausar'}
@@ -185,14 +172,20 @@ export function TareaEnCursoView({
 
             <button
               type="button"
-              onClick={onCancelar}
+              onClick={() =>
+                onCancelar({
+                  indiceSubtarea,
+                  segundos,
+                  pausada,
+                })
+              }
               className="w-44 py-3 px-4 rounded-xl bg-[#F2B08A] hover:bg-[#E79E74] active:scale-[0.98] text-gray-950 border-2 border-[#C9855E] text-xl font-extrabold transition cursor-pointer"
             >
               Cancelar
             </button>
           </div>
 
-          {/* Fila 3: Finalizar en hueco estático (letra más grande y en negrita) */}
+          {/* Fila 3: Finalizar en hueco estático */}
           <div className="flex items-center justify-center pt-0.5">
             <button
               type="button"
