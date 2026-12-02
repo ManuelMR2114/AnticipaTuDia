@@ -32,8 +32,17 @@ export interface SessionUser {
   role: UserRole;
 }
 
+
+//Esto es para que el frontend pueda recordar que perfil era y no navegar de nuevo
+export interface StudentProfile {
+  id: string;
+  fullName: string;
+  loginMethod: StudentLoginMethod;
+}
+
 export interface SessionResponse {
   accessToken: string;
   refreshToken: string;
   user: SessionUser;
+  studentProfile?: StudentProfile;
 }

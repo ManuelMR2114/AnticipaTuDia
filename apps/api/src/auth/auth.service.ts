@@ -140,7 +140,12 @@ export class AuthService {
             accessToken: session.access_token,
             refreshToken: session.refresh_token,
             user: { id: profile.id, fullName: profile.full_name, role: profile.role },
-        };
+            studentProfile: {
+                id: profile.id,
+                fullName: profile.full_name,
+                loginMethod: metodo,
+            },
+};
     }
 
 
