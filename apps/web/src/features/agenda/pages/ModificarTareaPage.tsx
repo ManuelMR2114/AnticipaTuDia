@@ -122,7 +122,7 @@ interface ModificarTareaPageProps {
   sesion: SessionResponse;
 }
 
-export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) {
+export default function ModificarTareaPage(_props: ModificarTareaPageProps) {
   const { estudianteId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
