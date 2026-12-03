@@ -18,6 +18,12 @@ export function rutaModificarTarea(estudianteId: string): string {
   return `${rutaAgenda(estudianteId)}/modificar-tarea`;
 }
 
+export function rutaBorrarTarea(estudianteId: string): string {
+  return `${rutaAgenda(estudianteId)}/borrar-tarea`;
+}
+
+
+
 export interface SubtareaDraft {
   id: string;
   titulo: string;

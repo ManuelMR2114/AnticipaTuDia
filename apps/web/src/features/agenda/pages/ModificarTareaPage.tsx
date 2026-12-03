@@ -4,11 +4,11 @@ import type { SessionResponse } from '@agenda/shared';
 import type { Pictogram } from '../../../../../../packages/shared/dist/pictograms';
 import { filtrarPictogramas, listarPictogramas } from '../../../lib/api/pictograms';
 import type { TareaAgenda } from './VistaAgenda';
-import { eliminarTarea } from '../../../lib/api/tasks';
 import {
   aFechaIso,
   leerEstadoAgenda,
   rutaAgenda,
+  rutaBorrarTarea,
   validarTarea,
   type RecurrenciaTarea,
   type SubtareaDraft,
@@ -328,33 +328,16 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
     });
   };
 
-  const [confirmandoBorrado, setConfirmandoBorrado] = useState(false);
-  const [borrando, setBorrando] = useState(false);
-
-  const confirmarBorrarTarea = async () => {
-    if (soloLectura || !tareaOriginal || borrando) return;
-    setBorrando(true);
-    try {
-      const response = await eliminarTarea(sesion.accessToken, tareaOriginal.id);
-      if (!response.ok) {
-        setErrorForm(
-          response.status === 401 || response.status === 403
-            ? 'No tienes permiso para borrar esta tarea.'
-            : response.status === 503
-              ? 'Servicio no disponible. Inténtalo de nuevo.'
-              : 'No se pudo borrar la tarea.',
-        );
-        return;
-      }
-      navigate(rutaAgenda(estudianteId ?? ''), {
-        replace: true,
-        state: { nombreAlumno: state.nombreAlumno },
-      });
-    } catch {
-      setErrorForm('No se pudo conectar con el servidor.');
-    } finally {
-      setBorrando(false);
-    }
+  const irAConfirmarBorrado = () => {
+    if (soloLectura || !tareaOriginal) return;
+    navigate(rutaBorrarTarea(estudianteId ?? ''), {
+      replace: true,
+      state: {
+        nombreAlumno: state.nombreAlumno,
+        tareaExistente: tareaOriginal,
+        subtareasExistentes: state.subtareasExistentes,
+      },
+    });
   };
 
   const guardarCambiosTarea = (e: FormEvent) => {
@@ -991,44 +974,15 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
 
       <footer className="flex items-center justify-between shrink-0 min-h-[68px] pt-2 pb-1 z-10">
         <div className="flex items-center gap-4 shrink-0">
-          {!soloLectura &&
-            (confirmandoBorrado ? (
-              <div
-                role="alertdialog"
-                aria-label="Confirmar borrado de la tarea"
-                className="flex items-center gap-3"
-              >
-                <span className="text-xl font-bold text-red-800">
-                  ¿Borrar esta tarea? No se puede deshacer.
-                </span>
-                <button
-                  type="button"
-                  autoFocus
-                  disabled={borrando}
-                  onClick={confirmarBorrarTarea}
-                  className="px-5 py-3 rounded-2xl border-2 border-red-800 bg-red-600 hover:bg-red-700 text-white text-xl font-bold shadow-sm transition cursor-pointer disabled:opacity-50 shrink-0"
-                >
-                  {borrando ? 'Borrando…' : 'Confirmar borrado'}
-                </button>
-                <button
-                  type="button"
-                  disabled={borrando}
-                  onClick={() => setConfirmandoBorrado(false)}
-                  aria-label="Cancelar borrado"
-                  className="px-5 py-3 rounded-2xl border-2 border-gray-800 bg-white text-gray-900 text-xl font-bold transition cursor-pointer disabled:opacity-50 shrink-0"
-                >
-                  Cancelar
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmandoBorrado(true)}
-                className="px-6 py-3 rounded-2xl border-2 border-red-800 bg-red-600 hover:bg-red-700 text-white text-2xl font-bold shadow-sm transition cursor-pointer shrink-0"
-              >
-                Borrar
-              </button>
-            ))}
+          {!soloLectura && tareaOriginal && (
+            <button
+              type="button"
+              onClick={irAConfirmarBorrado}
+              className="px-6 py-3 rounded-2xl border-2 border-red-800 bg-red-600 hover:bg-red-700 text-white text-2xl font-bold shadow-sm transition cursor-pointer shrink-0"
+            >
+              Borrar
+            </button>
+          )}
         </div>
 
         <div className="flex items-center gap-4 shrink-0">

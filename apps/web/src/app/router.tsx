@@ -10,6 +10,7 @@ import MisAlumnosPage from '../features/mis-alumnos/pages/MisAlumnosPage';
 import AgendaEstudiantePage from '../features/agenda/pages/AgendaEstudiantePage';
 import NuevaTareaPage from '../features/agenda/pages/NuevaTareaPage';
 import ModificarTareaPage from '../features/agenda/pages/ModificarTareaPage';
+import BorrarTareaPage from '../features/agenda/pages/BorrarTareaPage';
 
 // El panel de administración se carga solo cuando un admin entra en /admin.
 const PanelAdmin = lazy(() => import('../features/admin/pages/PanelAdmin'));
@@ -137,6 +138,14 @@ export default function AppRouter() {
               element={
                 <ConSesion>
                   {(sesion) => <ModificarTareaPage sesion={sesion} />}
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/agenda/:estudianteId/borrar-tarea"
+              element={
+                <ConSesion>
+                  {(sesion) => <BorrarTareaPage sesion={sesion} />}
                 </ConSesion>
               }
             />
