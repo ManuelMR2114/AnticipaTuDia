@@ -5,6 +5,8 @@ import { listarPictogramas } from '../../../lib/api/pictograms';
 import { ComenzarTareaView } from './ComenzarTareaView';
 import { ConfirmarCancelarTareaView } from './ConfirmarCancelarTareaView';
 import { TareaEnCursoView, type EstadoEjecucionTarea } from './TareaEnCursoView';
+import BotonCerrarSesion from '../../auth/components/BotonCerrarSesion';
+import { leerSesion } from '../../auth/session';
 
 export type { TareaAgenda } from './estadoAgenda';
 import type { TareaAgenda } from './estadoAgenda';
@@ -431,6 +433,7 @@ export function VistaAgenda({
         </div>
 
         <div className="flex items-center gap-4 shrink-0">
+          {leerSesion()?.user.role === 'student' && <BotonCerrarSesion />}
           <img
             src="/girl.png"
             alt="Avatar"
