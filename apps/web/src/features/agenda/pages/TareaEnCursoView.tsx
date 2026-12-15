@@ -99,14 +99,14 @@ export function TareaEnCursoView({
           <img
             src={pictogramaMostrado.imageUrl}
             alt={pictogramaMostrado.name}
-            className="w-24 h-24 rounded-2xl object-contain bg-white border-2 border-gray-800 p-1.5 shadow-xs shrink-0"
+            className="size-pic-principal rounded-2xl object-contain bg-white border-2 border-gray-800 p-3 shadow-xs shrink-0"
           />
         ) : pictogramaMostrado?.name ? (
-          <div className="w-24 h-24 rounded-2xl bg-white border-2 border-gray-800 flex items-center justify-center text-base font-extrabold text-gray-900 px-2 shrink-0">
+          <div className="size-pic-principal rounded-2xl bg-white border-2 border-gray-800 flex items-center justify-center text-xl font-extrabold text-gray-900 px-2 shrink-0">
             {pictogramaMostrado.name}
           </div>
         ) : (
-          <div className="w-24 h-24 shrink-0" aria-hidden="true" />
+          <div className="size-pic-principal shrink-0" aria-hidden="true" />
         )}
 
         {/* Título y descripción del paso */}

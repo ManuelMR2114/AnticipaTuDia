@@ -32,10 +32,10 @@ export function ComenzarTareaView({
           <img
             src={pictograma.imageUrl}
             alt={pictograma.name}
-            className="w-28 h-28 rounded-2xl object-contain bg-white border-2 border-gray-800 p-2 shadow-xs shrink-0"
+            className="size-pic-principal rounded-2xl object-contain bg-white border-2 border-gray-800 p-3 shadow-xs shrink-0"
           />
         ) : pictograma?.name ? (
-          <div className="w-28 h-28 rounded-2xl bg-white border-2 border-gray-800 flex items-center justify-center text-lg font-extrabold text-gray-900 px-2 shrink-0">
+          <div className="size-pic-principal rounded-2xl bg-white border-2 border-gray-800 flex items-center justify-center text-xl font-extrabold text-gray-900 px-2 shrink-0">
             {pictograma.name}
           </div>
         ) : null}

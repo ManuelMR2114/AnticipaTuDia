@@ -30,6 +30,15 @@
   --text-tarjeta-detalle: calc(clamp(0.75rem, 0.9vw, 1.05rem) * var(--escala-texto));
   --text-nav: calc(clamp(1rem, 1.1vw, 1.3rem) * var(--escala-texto));
   --text-avatar: calc(clamp(1.4rem, 1.9vw, 2.2rem) * var(--escala-texto));
+
+  /* Tamaños de pictogramas (HU-68). Fluidos: crecen con la pantalla y con la
+     altura disponible, para que los pictogramas grandes quepan también en móvil/tablet.
+     Se usan con las clases size-pic-*, w-pic-*, h-pic-*... */
+  --spacing-pic-icono: clamp(1.75rem, 2.2vw, 2.5rem); /* icono dentro de un botón */
+  --spacing-pic-miniatura: clamp(3.5rem, 11vh, 6.5rem); /* pictograma de cada fila de la agenda */
+  --spacing-pic-lista: clamp(3rem, 6vh, 4rem); /* miniatura en desplegables y listas */
+  --spacing-pic-lista-lg: clamp(3.5rem, 7vh, 4.5rem);
+  --spacing-pic-principal: clamp(7rem, 24vh, 15rem); /* pictograma protagonista de la vista */
 }
 
 @layer base {

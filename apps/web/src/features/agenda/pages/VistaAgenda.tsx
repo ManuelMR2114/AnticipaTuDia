@@ -173,14 +173,14 @@ function PictogramaMiniatura({ pic }: { pic?: PictogramaItem }) {
       <img
         src={pic.imageUrl}
         alt={pic.name}
-        className="w-16 h-16 rounded-xl object-contain bg-white border-2 border-gray-800 p-1 shrink-0"
+        className="size-pic-miniatura rounded-xl object-contain bg-white border-2 border-gray-800 p-1.5 shrink-0"
       />
     );
   }
   return (
     <div
       title={pic.name}
-      className="w-16 h-16 rounded-xl bg-white border-2 border-gray-800 flex items-center justify-center text-sm font-extrabold text-gray-900 px-1 text-center shrink-0"
+      className="size-pic-miniatura rounded-xl bg-white border-2 border-gray-800 flex items-center justify-center text-base font-extrabold text-gray-900 px-1 text-center shrink-0"
     >
       {pic.name}
     </div>
@@ -592,8 +592,7 @@ export function VistaAgenda({
                     <button
                       type="button"
                       onClick={() => manejarVerTarea(tarea)}
-                      aria-label={`Ver tarea ${tarea.titulo}`}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-gray-900 bg-white/95 hover:bg-white active:scale-[0.98] text-gray-900 font-bold text-lg shadow-xs transition cursor-pointer focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
+                      className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border-2 border-gray-900 bg-white/95 hover:bg-white active:scale-[0.98] text-gray-900 font-bold text-lg shadow-xs transition cursor-pointer"
                     >
                       <span>Ver</span>
                       <svg
@@ -604,7 +603,7 @@ export function VistaAgenda({
                         strokeWidth="2.4"
                         strokeLinecap="round"
                         strokeLinejoin="round"
-                        className="w-5 h-5"
+                        className="size-pic-icono shrink-0"
                         aria-hidden="true"
                       >
                         <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
@@ -615,8 +614,7 @@ export function VistaAgenda({
                     <button
                       type="button"
                       onClick={() => manejarEditarTarea(tarea)}
-                      aria-label={`Editar tarea ${tarea.titulo}`}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-gray-900 bg-white/95 hover:bg-white active:scale-[0.98] text-gray-900 font-bold text-lg shadow-xs transition cursor-pointer focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
+                      className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border-2 border-gray-900 bg-white/95 hover:bg-white active:scale-[0.98] text-gray-900 font-bold text-lg shadow-xs transition cursor-pointer"
                     >
                       <span>Editar</span>
                       <svg
@@ -627,7 +625,7 @@ export function VistaAgenda({
                         strokeWidth="2.4"
                         strokeLinecap="round"
                         strokeLinejoin="round"
-                        className="w-5 h-5"
+                        className="size-pic-icono shrink-0"
                         aria-hidden="true"
                       >
                         <path d="M12 20h9" />
@@ -637,23 +635,22 @@ export function VistaAgenda({
 
                     <button
                       type="button"
-                      aria-label={`Iniciar tarea ${tarea.titulo}`}
                       onClick={() => {
                         setTareaParaComenzar(tarea);
                         onIniciarTarea(tarea.id);
                       }}
-                      className="w-28 py-2.5 px-3 rounded-2xl border-4 border-[#C69738] bg-[#FBE7B4] hover:bg-[#F5DC9B] active:scale-[0.98] text-gray-950 text-xl shadow-sm transition cursor-pointer flex flex-col items-center justify-center gap-1 shrink-0 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
+                      className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border-2 border-gray-900 bg-white/95 hover:bg-white active:scale-[0.98] text-gray-900 font-bold text-lg shadow-xs transition cursor-pointer"
                     >
+                      <span>Iniciar</span>
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
                         viewBox="0 0 24 24"
                         fill="currentColor"
-                        className="w-8 h-8 shrink-0"
+                        className="size-pic-icono shrink-0"
                         aria-hidden="true"
                       >
                         <path d="M7 5.5v13l11-6.5-11-6.5Z" />
                       </svg>
-                      <span className="font-black leading-tight tracking-wide">Iniciar</span>
                     </button>
                   </div>
                 </div>
@@ -703,7 +700,7 @@ export function VistaAgenda({
           onClick={manejarAnadirTarea}
           className="inline-flex items-center gap-3 px-8 py-3 rounded-2xl bg-[#1B365D] hover:bg-[#132744] active:scale-[0.98] text-white text-2xl font-extrabold border-2 border-[#C69738] ring-4 ring-[#FBE7B4] shadow-lg transition cursor-pointer"
         >
-          <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#FBE7B4] text-[#1B365D] text-3xl font-black leading-none">
+          <span className="inline-flex items-center justify-center size-pic-icono rounded-full bg-[#FBE7B4] text-[#1B365D] text-4xl font-black leading-none">
             +
           </span>
           <span>Añadir tarea</span>

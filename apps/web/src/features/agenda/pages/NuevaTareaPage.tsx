@@ -34,20 +34,20 @@ function obtenerFechaHoyIso(): string {
 
 function PictogramaThumb({ pic, size = 'sm' }: { pic?: Pictogram; size?: 'sm' | 'md' }) {
   if (!pic) return null;
-  const dims = size === 'md' ? 'w-12 h-12' : 'w-10 h-10';
+  const dims = size === 'md' ? 'size-pic-lista-lg' : 'size-pic-lista';
   if (pic.imageUrl) {
     return (
       <img
         src={pic.imageUrl}
         alt={pic.name}
-        className={`${dims} rounded-xl object-contain bg-white border-2 border-gray-800 p-0.5 shrink-0`}
+        className={`${dims} rounded-xl object-contain bg-white border-2 border-gray-800 p-1 shrink-0`}
       />
     );
   }
   return (
     <span
       title={pic.name}
-      className={`${dims} rounded-xl bg-white border-2 border-gray-800 flex items-center justify-center text-xs font-extrabold text-gray-900 px-1 truncate shrink-0`}
+      className={`${dims} rounded-xl bg-white border-2 border-gray-800 flex items-center justify-center text-sm font-extrabold text-gray-900 px-1 truncate shrink-0`}
     >
       {pic.name}
     </span>
@@ -779,7 +779,7 @@ export default function NuevaTareaPage() {
                         type="button"
                         onClick={() => abrirPantallaVerSubtarea(subtarea)}
                         aria-label={`Ver ${indiceGlobal + 1} ${subtarea.titulo}`}
-                        className="h-10 px-3.5 rounded-xl border-2 border-gray-900 bg-white/95 hover:bg-white flex items-center gap-1.5 font-bold text-lg text-gray-900 shadow-2xs transition cursor-pointer"
+                        className="min-h-12 px-3.5 rounded-xl border-2 border-gray-900 bg-white/95 hover:bg-white flex items-center gap-1.5 font-bold text-lg text-gray-900 shadow-2xs transition cursor-pointer"
                       >
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
@@ -789,7 +789,7 @@ export default function NuevaTareaPage() {
                           strokeWidth="2.2"
                           strokeLinecap="round"
                           strokeLinejoin="round"
-                          className="w-5 h-5 shrink-0"
+                          className="size-pic-icono shrink-0"
                           aria-hidden="true"
                         >
                           <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
