@@ -6,6 +6,7 @@ import { ComenzarTareaView } from './ComenzarTareaView';
 import { ConfirmarCancelarTareaView } from './ConfirmarCancelarTareaView';
 import { TareaEnCursoView, type EstadoEjecucionTarea } from './TareaEnCursoView';
 import BotonCerrarSesion from '../../auth/components/BotonCerrarSesion';
+import { leerSesion } from '../../auth/session';
 
 export type { TareaAgenda } from './estadoAgenda';
 import type { TareaAgenda } from './estadoAgenda';
@@ -200,6 +201,8 @@ export function VistaAgenda({
   const navigate = useNavigate();
   const location = useLocation();
   const state = leerEstadoAgenda(location.state);
+  const rolSesion = leerSesion()?.user.role;
+  const rutaSalir = rolSesion === 'tutor' ? '/tutor/alumnos' : '/mis-alumnos';
 
   // Por defecto al entrar está en 'hoy', pero no se muestra el botón de "Hoy"
   const [periodo, setPeriodo] = useState<'hoy' | 'semana' | 'mes'>('hoy');
@@ -432,7 +435,30 @@ export function VistaAgenda({
         </div>
 
         <div className="flex items-center gap-4 shrink-0">
-          <BotonCerrarSesion />          <img
+          {rolSesion === 'student' ? (
+            <BotonCerrarSesion />
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate(rutaSalir)}
+              className="anillo-foco inline-flex items-center gap-3 rounded-xl border-[1.5px] border-azul-oscuro bg-transparent px-5 py-2.5 text-[clamp(14px,1vw,18px)] font-semibold text-azul-oscuro transition-colors hover:bg-azul-oscuro hover:text-white"
+            >
+              <svg
+                className="size-[1.2em]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M15 18l-6-6 6-6" />
+              </svg>
+              Salir
+            </button>
+          )}          
+          <img
             src="/girl.png"
             alt="Avatar"
             className="w-20 h-20 rounded-2xl object-cover border-2 border-gray-800 bg-white shrink-0 shadow-xs"
