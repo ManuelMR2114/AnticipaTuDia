@@ -591,8 +591,9 @@ export function VistaAgenda({
                   <div className="flex items-center gap-2.5 shrink-0">
                     <button
                       type="button"
+                      aria-label={`Ver tarea ${tarea.titulo}`}
                       onClick={() => manejarVerTarea(tarea)}
-                      className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border-2 border-gray-900 bg-white/95 hover:bg-white active:scale-[0.98] text-gray-900 font-bold text-lg shadow-xs transition cursor-pointer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-gray-900 bg-white/95 hover:bg-white active:scale-[0.98] text-gray-900 font-bold text-lg shadow-xs transition cursor-pointer focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                     >
                       <span>Ver</span>
                       <svg
@@ -613,8 +614,9 @@ export function VistaAgenda({
 
                     <button
                       type="button"
+                      aria-label={`Editar tarea ${tarea.titulo}`}
                       onClick={() => manejarEditarTarea(tarea)}
-                      className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border-2 border-gray-900 bg-white/95 hover:bg-white active:scale-[0.98] text-gray-900 font-bold text-lg shadow-xs transition cursor-pointer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-gray-900 bg-white/95 hover:bg-white active:scale-[0.98] text-gray-900 font-bold text-lg shadow-xs transition cursor-pointer focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                     >
                       <span>Editar</span>
                       <svg
@@ -635,22 +637,23 @@ export function VistaAgenda({
 
                     <button
                       type="button"
+                      aria-label={`Iniciar tarea ${tarea.titulo}`}
                       onClick={() => {
                         setTareaParaComenzar(tarea);
                         onIniciarTarea(tarea.id);
                       }}
-                      className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border-2 border-gray-900 bg-white/95 hover:bg-white active:scale-[0.98] text-gray-900 font-bold text-lg shadow-xs transition cursor-pointer"
+                      className="w-28 py-2.5 px-3 rounded-2xl border-4 border-[#C69738] bg-[#FBE7B4] hover:bg-[#F5DC9B] active:scale-[0.98] text-gray-950 text-xl shadow-sm transition cursor-pointer flex flex-col items-center justify-center gap-1 shrink-0 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                     >
-                      <span>Iniciar</span>
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
                         viewBox="0 0 24 24"
                         fill="currentColor"
-                        className="size-pic-icono shrink-0"
+                        className="w-8 h-8 shrink-0"
                         aria-hidden="true"
                       >
                         <path d="M7 5.5v13l11-6.5-11-6.5Z" />
                       </svg>
+                      <span className="font-black leading-tight tracking-wide">Iniciar</span>
                     </button>
                   </div>
                 </div>
