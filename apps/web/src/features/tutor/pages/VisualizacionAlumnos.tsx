@@ -15,6 +15,9 @@ export default function VisualizacionAlumnos({ sesion }: VisualizacionAlumnosPro
   // Alumnos del tutor
   const { alumnos, cargando, error } = useMisAlumnos(sesion);
 
+  // Solo el tutor gestiona el perfil del alumno (HU-60); familia y profesorado reutilizan esta lista sin él
+  const esTutor = sesion.user.role === 'tutor';
+
   // Ordenamos alfabéticamente por nombre porque la API no lo da ordenado. 
   // Para ello, copiamos los alumnos obtenido en nuevo array alumnos_ordenados y lo ordenamos comparando por parejas los nombres completos (fullName) usando las reglas del español ('es')
   const alumnos_ordenados = [...alumnos].sort((a, b) => a.fullName.localeCompare(b.fullName, 'es'));
@@ -24,7 +27,9 @@ export default function VisualizacionAlumnos({ sesion }: VisualizacionAlumnosPro
       {/* Cabecera */}
       <div className="mb-[4vh] text-left">
         <h2 className="mb-[1.1vh] text-titulo font-bold leading-tight text-black">Mis alumnos</h2>
-        <p className="text-subtitulo font-normal italic text-black">Elige un alumno para ver su agenda</p>
+        <p className="text-subtitulo font-normal italic text-black">
+          {esTutor ? 'Elige un alumno para ver su agenda o su perfil' : 'Elige un alumno para ver su agenda'}
+        </p>
       </div>
 
       {/* Se define los estados que puede tener la pantalla: cargando los alumnos, si hay un error, si no hay alumnos o la lista de alumnos asociados al tutor */}
@@ -49,24 +54,34 @@ export default function VisualizacionAlumnos({ sesion }: VisualizacionAlumnosPro
           {alumnos_ordenados.map((alumno) => (
             <li
               key={alumno.studentId}
-              className="flex items-center justify-between gap-4 rounded-xl border-[1.5px] border-borde px-5 py-4"
+              className="flex flex-wrap items-center justify-between gap-4 rounded-xl border-[1.5px] border-borde px-5 py-4"
             >
               {/* Nombre del alumno */}
               <div className="min-w-0">
                 <p className="truncate text-[clamp(16px,1.2vw,24px)] font-semibold text-black">{alumno.fullName}</p>
               </div>
 
-              {/* Acceso a su agenda a través de un enlace */}
-                <Link
-                
-                    to={`/agenda/${alumno.studentId}`}
-                    state={{ nombreAlumno: alumno.fullName }}
+              <div className="flex flex-wrap gap-3">
+                {esTutor && (
+                  <Link
+                    to={`/tutor/alumnos/${alumno.studentId}/perfil`}
                     className={claseBoton}
-                    aria-label={`Ver la agenda de ${alumno.fullName}`}
-                >
-                    Ver agenda
+                    aria-label={`Ver el perfil de ${alumno.fullName}`}
+                  >
+                    Ver perfil
+                  </Link>
+                )}
 
+                {/* Acceso a su agenda a través de un enlace */}
+                <Link
+                  to={`/agenda/${alumno.studentId}`}
+                  state={{ nombreAlumno: alumno.fullName }}
+                  className={claseBoton}
+                  aria-label={`Ver la agenda de ${alumno.fullName}`}
+                >
+                  Ver agenda
                 </Link>
+              </div>
             </li>
           ))}
         </ul>

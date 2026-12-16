@@ -26,6 +26,7 @@ const PanelTutor = lazy(() => import('../features/tutor/pages/PanelTutor'));
 const AsignarTareasTutor = lazy(() => import('../features/tutor/pages/AsignarTareasTutor'));
 const EliminarTareasTutor = lazy(() => import('../features/tutor/pages/EliminarTareasTutor'));
 const VisualizaAlumnosTutor = lazy(() => import('../features/tutor/pages/VisualizacionAlumnos'));
+const PerfilAlumnoTutor = lazy(() => import('../features/tutor/pages/PerfilAlumno'));
 
 
 function ConSesion({ children }: { children: (sesion: SessionResponse) => ReactNode }) {
@@ -102,6 +103,12 @@ export default function AppRouter() {
               path="alumnos"
               element={
                 <ConSesion>{(sesion) => <VisualizaAlumnosTutor sesion={sesion} />}</ConSesion>
+              }
+            />
+            <Route
+              path="alumnos/:estudianteId/perfil"
+              element={
+                <ConSesion>{(sesion) => <PerfilAlumnoTutor sesion={sesion} />}</ConSesion>
               }
             />
 

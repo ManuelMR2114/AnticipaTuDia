@@ -1,5 +1,5 @@
-/* Tipografía: Sansation (pesos 300, 400 y 700, con cursivas) */
-@import url('https://fonts.googleapis.com/css2?family=Sansation:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&display=swap');
+/* Tipografía: Sansation (pesos 300, 400 y 700, con cursivas) y Noto Sans (400 y 700) */
+@import url('https://fonts.googleapis.com/css2?family=Sansation:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Noto+Sans:wght@400;700&display=swap');
 @import "tailwindcss";
 
 /* Paleta, tipografía y tamaños fluidos del proyecto.

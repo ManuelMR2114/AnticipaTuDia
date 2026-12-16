@@ -1,0 +1,191 @@
+import type { ReactNode } from 'react';
+import { Link, useParams } from 'react-router';
+import type { Font, Palette, SessionResponse, TextSize } from '@agenda/shared';
+import { useMisAlumnos } from '../hooks/useMisAlumnos';
+import { usePreferenciasAlumno } from '../hooks/usePreferenciasAlumno';
+
+interface PerfilAlumnoProps {
+  // Sesión del tutor
+  sesion: SessionResponse;
+}
+
+interface Opcion<T extends string> {
+  valor: T;
+  etiqueta: string;
+  muestra: ReactNode;
+}
+
+const TAMANOS: Opcion<TextSize>[] = [
+  { valor: 'normal', etiqueta: 'Normal', muestra: <span className="text-[1.4rem] font-bold">aA</span> },
+  { valor: 'grande', etiqueta: 'Grande', muestra: <span className="text-[1.8rem] font-bold">aA</span> },
+  { valor: 'muy-grande', etiqueta: 'Muy grande', muestra: <span className="text-[2.2rem] font-bold">aA</span> },
+];
+
+const FUENTES: Opcion<Font>[] = [
+  {
+    valor: 'sansation',
+    etiqueta: 'Sansation',
+    muestra: <span className="font-[Sansation,sans-serif] text-[1.8rem] font-bold">aA</span>,
+  },
+  {
+    valor: 'noto-sans-negrita',
+    etiqueta: 'Noto Sans negrita',
+    muestra: <span className="font-[Noto_Sans,sans-serif] text-[1.8rem] font-bold">aA</span>,
+  },
+  {
+    valor: 'noto-sans',
+    etiqueta: 'Noto Sans',
+    muestra: <span className="font-[Noto_Sans,sans-serif] text-[1.8rem] font-normal">aA</span>,
+  },
+];
+
+// Colores fijos (no variables del tema): cada muestra debe enseñar su paleta
+// aunque el tutor tenga activado el alto contraste.
+const muestraPaleta = (colores: string[], borde: string) => (
+  <span className="flex gap-2">
+    {colores.map((color) => (
+      <span key={color} className={`size-9 rounded-[10px] ${borde}`} style={{ backgroundColor: color }} />
+    ))}
+  </span>
+);
+
+const PALETAS: Opcion<Palette>[] = [
+  {
+    valor: 'suave',
+    etiqueta: 'Colores suaves',
+    muestra: muestraPaleta(['#9bbad8', '#95c4b4', '#f3b18f'], 'border-[1.5px] border-[#1a1a1a]'),
+  },
+  {
+    valor: 'intensa',
+    etiqueta: 'Colores intensos',
+    muestra: muestraPaleta(['#7fb0e0', '#6fd0b0', '#ff9d6e'], ''),
+  },
+];
+
+interface GrupoOpcionesProps<T extends string> {
+  titulo: string;
+  nombre: string;
+  opciones: Opcion<T>[];
+  valor: T;
+  onCambiar: (valor: T) => void;
+  claseTarjeta: string;
+}
+
+function GrupoOpciones<T extends string>({
+  titulo,
+  nombre,
+  opciones,
+  valor,
+  onCambiar,
+  claseTarjeta,
+}: GrupoOpcionesProps<T>) {
+  return (
+    <fieldset>
+      <legend className="mb-3 text-tarjeta font-bold text-black">{titulo}</legend>
+      <div className="flex flex-wrap gap-x-10 gap-y-4">
+        {opciones.map((opcion) => (
+          <label
+            key={opcion.valor}
+            title={opcion.etiqueta}
+            className={`group relative flex cursor-pointer items-center justify-center rounded-2xl border border-borde text-black has-[:checked]:border-azul-oscuro has-[:checked]:ring-3 has-[:checked]:ring-azul-oscuro has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-6 has-[:focus-visible]:outline-azul-oscuro ${claseTarjeta}`}
+          >
+            <input
+              type="radio"
+              name={nombre}
+              value={opcion.valor}
+              checked={opcion.valor === valor}
+              onChange={() => onCambiar(opcion.valor)}
+              aria-label={opcion.etiqueta}
+              className="sr-only"
+            />
+            <span aria-hidden="true">{opcion.muestra}</span>
+            {/* Marca de selección: que no dependa solo del color del borde */}
+            <span
+              aria-hidden="true"
+              className="absolute -top-3 -right-3 hidden size-7 items-center justify-center rounded-full bg-azul-oscuro text-white group-has-[:checked]:flex"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="size-4">
+                <path d="M5 13l4 4L19 7" />
+              </svg>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+const claseError = 'rounded-xl border border-red-400 bg-red-100 p-3 font-medium text-red-700';
+
+function Preferencias({ token, estudianteId }: { token: string; estudianteId: string }) {
+  const { preferencias, errorCarga, errorGuardado, estado, cambiar } = usePreferenciasAlumno(
+    token,
+    estudianteId,
+  );
+
+  if (errorCarga) return <p role="alert" className={claseError}>{errorCarga}</p>;
+  if (!preferencias) {
+    return <p role="status" className="text-subtitulo italic text-black">Cargando preferencias...</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-8">
+      <GrupoOpciones
+        titulo="Tamaño de la letra"
+        nombre="tamano-letra"
+        opciones={TAMANOS}
+        valor={preferencias.textSize}
+        onCambiar={(valor) => cambiar('textSize', valor)}
+        claseTarjeta="size-20 bg-white"
+      />
+      <GrupoOpciones
+        titulo="Tipo de letra"
+        nombre="tipo-letra"
+        opciones={FUENTES}
+        valor={preferencias.font}
+        onCambiar={(valor) => cambiar('font', valor)}
+        claseTarjeta="size-20 bg-white"
+      />
+      <GrupoOpciones
+        titulo="Colores"
+        nombre="colores"
+        opciones={PALETAS}
+        valor={preferencias.palette}
+        onCambiar={(valor) => cambiar('palette', valor)}
+        claseTarjeta="h-20 px-4"
+      />
+
+      {errorGuardado && <p role="alert" className={claseError}>{errorGuardado}</p>}
+      {/* Siempre montado para que los lectores de pantalla anuncien el cambio */}
+      <p role="status" className="min-h-[1.5em] text-nav font-semibold text-azul-oscuro">
+        {!errorGuardado && estado === 'guardando' && 'Guardando...'}
+        {!errorGuardado && estado === 'guardado' && 'Cambios guardados'}
+      </p>
+    </div>
+  );
+}
+
+/** HU-60: perfil de un alumno visto por su tutor, con sus preferencias de accesibilidad. */
+export default function PerfilAlumno({ sesion }: PerfilAlumnoProps) {
+  const { estudianteId = '' } = useParams();
+  // El nombre sale de la lista del tutor, así también está al recargar la página
+  const { alumnos } = useMisAlumnos(sesion);
+  const nombre = alumnos.find((a) => a.studentId === estudianteId)?.fullName;
+
+  return (
+    <div>
+      <Link
+        to="/tutor/alumnos"
+        className="anillo-foco mb-4 inline-block rounded text-nav font-semibold text-azul-oscuro underline"
+      >
+        Volver a mis alumnos
+      </Link>
+      <h2 className="text-titulo leading-tight font-bold break-words text-black">
+        {nombre ? `Perfil de ${nombre}` : 'Perfil del alumno'}
+      </h2>
+      <h3 className="mb-[4vh] text-subtitulo italic text-black">Preferencias de accesibilidad</h3>
+
+      <Preferencias key={estudianteId} token={sesion.accessToken} estudianteId={estudianteId} />
+    </div>
+  );
+}
