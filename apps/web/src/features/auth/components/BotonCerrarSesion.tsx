@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router';
 import { borrarSesion } from '../session';
-
+import { olvidarAlumnoRecordado } from '../alumnoRecordado';
 
 //boton de cerrar sesion, se borra el token y se vuelve a la pantalla de inicio 
 
@@ -22,6 +22,7 @@ export default function BotonCerrarSesion({ className = '', variante = 'claro' }
   // La API no tiene endpoint de logout; el token expira solo.
   const cerrarSesion = () => {
     borrarSesion();
+    olvidarAlumnoRecordado();
     navigate('/', { replace: true });
   };
 
