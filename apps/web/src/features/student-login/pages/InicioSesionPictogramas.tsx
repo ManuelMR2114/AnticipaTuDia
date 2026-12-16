@@ -6,6 +6,8 @@ import { loginAlumno } from '../../../lib/api/auth';
 import { listarPictogramasAlumno } from '../../../lib/api/pictograms';
 import { filtrarPictogramas } from '../../../lib/api/pictograms';
 import { useEsperaIntentos } from '../intentos';
+import { MensajeRefuerzo } from '../../../components/ui/MensajeRefuerzo';
+import { obtenerMensajeAyudaLogin, type AyudaLoginEstudiante, } from '../mensajesAyudaLogin';
 
 // El maximo de pictogramas que el alumno puede tener configurados. Si tiene más, se bloquea para que no pueda poner más.
 const MAX_PICTOGRAMAS = 3;
@@ -36,6 +38,9 @@ export default function InicioSesionPictogramas({
   // Bloquea los botones para evitar envíos dobles, toma el valor true mientras la API comprueba la contraseña metida de pictogramas.
   const [verificando, setVerificando] = useState(false);
   const espera = useEsperaIntentos();
+
+  const [ayudaLogin, setAyudaLogin] = useState<AyudaLoginEstudiante | null>(null);
+  const [fallosSecuencia, setFallosSecuencia] = useState(0);
   
  // Usamos useEffect para que la primera vez que se carga la pantalla, se cargen los pictogramas.
 
@@ -122,8 +127,12 @@ export default function InicioSesionPictogramas({
 
       if (!response.ok) {
         if (response.status === 401) {
+            const siguienteFallo = fallosSecuencia + 1;
+            setFallosSecuencia(siguienteFallo);
             espera.registrarFallo();
             setError('Secuencia incorrecta');
+            const ayuda = await obtenerMensajeAyudaLogin('pictogramas', siguienteFallo);
+            setAyudaLogin(ayuda);
 
         } else if (response.status === 429) {
             espera.registrarBloqueoServidor();
@@ -206,17 +215,38 @@ export default function InicioSesionPictogramas({
             </p>
           </div>
 
-           {/* Error  */}
-          <div className="mb-[2vh] flex w-full max-w-[520px] min-h-[clamp(56px,7vh,84px)] items-center">
-              {error && (
-              <div
-                role="alert"
-                className="w-full rounded-xl border border-red-400 bg-red-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-red-700"
-              >
-                {error}
-              </div>
-            )}
-          </div>
+           {/* Error y aviso de espera */}
+            <div className="mb-[2vh] flex w-full max-w-[560px] shrink-0 items-center">
+              {ayudaLogin ? (
+                <MensajeRefuerzo
+                  variante="ayuda"
+                  titulo={ayudaLogin.titulo}
+                  descripcion={ayudaLogin.descripcion}
+                  pictogramaSrc={ayudaLogin.pictogramaSrc}
+                  pictogramaAlt={ayudaLogin.pictogramaAlt}
+                  textoBoton={ayudaLogin.textoBoton}
+                  onAccion={() => {
+                    setAyudaLogin(null);
+                    setError('');
+                    setSeleccion([]);
+                  }}
+                />
+              ) : espera.bloqueado ? (
+                <div
+                  role="status"
+                  className="w-full rounded-xl border border-amber-500 bg-amber-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-amber-900"
+                >
+                  Espera unos segundos antes de volver a intentarlo.
+                </div>
+              ) : error ? (
+                <div
+                  role="alert"
+                  className="w-full rounded-xl border border-red-400 bg-red-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-red-700"
+                >
+                  {error}
+                </div>
+              ) : null}
+            </div>
 
           {/* Filtro por nombre de pictograma */}
           {!cargando_pictogramas && pictogramas.length > 0 && (
