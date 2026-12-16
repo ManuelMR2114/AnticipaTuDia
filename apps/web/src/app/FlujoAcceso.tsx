@@ -8,6 +8,7 @@ import InicioSesionTutorFamilia, {
 import { guardarSesion } from '../features/auth/session';
 import { destinoTrasLogin } from '../features/auth/destino';
 import {
+  esMetodoConPantalla,
   guardarAlumnoRecordado,
   leerAlumnoRecordado,
   olvidarAlumnoRecordado,
@@ -73,13 +74,16 @@ export default function FlujoAcceso() {
     if (sessionData.user.role === 'student') {
       const loginMethod =
         sessionData.studentProfile?.loginMethod ?? estudianteSeleccionado?.loginMethod;
-      if (loginMethod) {
-        guardarAlumnoRecordado({
-          id: sessionData.user.id,
-          fullName: sessionData.user.fullName,
-          loginMethod,
-        });
-      }
+        if (esMetodoConPantalla(loginMethod)) {
+          guardarAlumnoRecordado({
+            id: sessionData.user.id,
+            fullName: sessionData.user.fullName,
+            loginMethod,
+          });
+        } else {
+          // Método sin pantalla propia: no hay nada que recordar.
+          olvidarAlumnoRecordado();
+        }
     } else {
       olvidarAlumnoRecordado();
     }

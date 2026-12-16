@@ -5,16 +5,23 @@ import type { StudentLoginMethod } from '@agenda/shared';
  * lleva directamente a su pantalla de contraseña (PIN, patron o pictogramas),
  * Solo se guarda quien es y como entra. Nunca tokens ni contraseñas
  */
+// Métodos que tienen pantalla de login propia en FlujoAcceso ('password' aún no).
+export type MetodoConPantalla = Extract<StudentLoginMethod, 'pin' | 'pictogram' | 'pattern'>;
+
 export interface AlumnoRecordado {
   id: string;
   fullName: string;
-  loginMethod: StudentLoginMethod;
+  loginMethod: MetodoConPantalla;
 }
-
 const CLAVE = 'agenda.alumnoRecordado';
 
 // Métodos que tienen pantalla de login propia en FlujoAcceso.
-const METODOS_CON_PANTALLA: StudentLoginMethod[] = ['pin', 'pictogram', 'pattern'];
+const METODOS_CON_PANTALLA: readonly MetodoConPantalla[] = ['pin', 'pictogram', 'pattern'];
+
+/** Comprueba (y estrecha el tipo) que un método de acceso tiene pantalla de login. */
+export function esMetodoConPantalla(metodo: unknown): metodo is MetodoConPantalla {
+  return METODOS_CON_PANTALLA.some((m) => m === metodo);
+}
 
 function almacen(): Storage | null {
   try {
@@ -52,8 +59,7 @@ export function leerAlumnoRecordado(): AlumnoRecordado | null {
       typeof dato?.id !== 'string' ||
       dato.id === '' ||
       typeof dato.fullName !== 'string' ||
-      !dato.loginMethod ||
-      !METODOS_CON_PANTALLA.includes(dato.loginMethod)
+      !esMetodoConPantalla(dato.loginMethod)
     ) {
       olvidarAlumnoRecordado();
       return null;
