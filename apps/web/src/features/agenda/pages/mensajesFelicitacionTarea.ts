@@ -1,7 +1,7 @@
 import type { Pictogram } from '@agenda/shared';
 import { filtrarPictogramas, listarPictogramas } from '../../../lib/api/pictograms';
 
-export type TipoLogroAgenda = 'tarea_completada' | 'paso_completado';
+export type TipoLogroAgenda = 'tarea_completada';
 
 export interface FelicitacionAgenda {
   titulo: string;
@@ -54,9 +54,9 @@ export async function obtenerMensajeFelicitacionAgenda(
 
   }
 
-  if (tipo === 'paso_completado') {
+  if (tipo === 'tarea_completada') {
 
-    let detalle = 'Has completado este paso con calma.';
+    let detalle = 'Has completado esta tarea con calma.';
 
     if (actividadLimpia) {
 
@@ -70,7 +70,7 @@ export async function obtenerMensajeFelicitacionAgenda(
       descripcion: `${detalle} Vas por buen camino.`,
       pictogramaSrc: src,
       pictogramaAlt: alt,
-      textoBoton: 'Siguiente paso',
+      textoBoton: 'Siguiente tarea',
 
     };
   }

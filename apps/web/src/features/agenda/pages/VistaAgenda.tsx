@@ -7,6 +7,8 @@ import { ConfirmarCancelarTareaView } from './ConfirmarCancelarTareaView';
 import { TareaEnCursoView, type EstadoEjecucionTarea } from './TareaEnCursoView';
 import BotonCerrarSesion from '../../auth/components/BotonCerrarSesion';
 import { leerSesion } from '../../auth/session';
+import { MensajeRefuerzo } from '../../../components/ui/MensajeRefuerzo';
+import { obtenerMensajeFelicitacionAgenda, type FelicitacionAgenda, type TipoLogroAgenda} from './mensajesFelicitacionTarea';
 
 export type { TareaAgenda } from './estadoAgenda';
 import type { TareaAgenda } from './estadoAgenda';
@@ -219,6 +221,7 @@ export function VistaAgenda({
     undefined,
   );
   const [tareaACancelar, setTareaACancelar] = useState<TareaAgenda | null>(null);
+  const [felicitacion, setFelicitacion] = useState<FelicitacionAgenda | null>(null);
 
   useEffect(() => {
     let cancelada = false;
@@ -378,9 +381,16 @@ export function VistaAgenda({
         tarea={tareaEnCurso}
         pictogramasPorId={pictogramasPorId as Record<string, Pictogram>}
         estadoInicial={estadoEjecucion}
-        onFinalizarTarea={() => {
+        onFinalizarTarea={async () => {
+          const tareaCompletada = tareaEnCurso;
           setEstadoEjecucion(undefined);
           setTareaEnCurso(null);
+
+          const msg = await obtenerMensajeFelicitacionAgenda(
+            'tarea_completada',
+            tareaCompletada?.titulo,
+          );
+          setFelicitacion(msg);
         }}
         onCancelar={(estadoActual) => {
           const aCancelar = tareaEnCurso;
@@ -467,6 +477,19 @@ export function VistaAgenda({
       </header>
 
       <main className="flex-1 min-h-0 flex flex-col justify-between max-w-4xl w-full mx-auto py-2">
+        {felicitacion && (
+          <div className="mb-3 w-full shrink-0 px-2">
+            <MensajeRefuerzo
+              variante="felicitacion"
+              titulo={felicitacion.titulo}
+              descripcion={felicitacion.descripcion}
+              pictogramaSrc={felicitacion.pictogramaSrc}
+              pictogramaAlt={felicitacion.pictogramaAlt}
+              textoBoton={felicitacion.textoBoton}
+              onAccion={() => setFelicitacion(null)}
+            />
+          </div>
+        )}
         <div className="w-full flex items-center justify-between gap-4 shrink-0 min-h-[60px] px-2 mb-2">
           <div className="min-w-0">
             {!modoSelectorDias && (
