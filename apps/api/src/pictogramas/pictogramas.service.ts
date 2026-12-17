@@ -1,7 +1,9 @@
+import { createHmac } from 'node:crypto';
 import {
     Injectable,
     Logger,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 import type { Pictogram } from '@agenda/shared';
 import { dbFailure } from '../common/rpc-error.js';
@@ -56,6 +58,7 @@ export class PictogramsService {
 
     constructor(
         private readonly supabaseService: SupabaseService,
+        private readonly config: ConfigService,
     ) { }
 
     async findAll(): Promise<Pictogram[]> {
@@ -100,6 +103,8 @@ export class PictogramsService {
         // Los pictogramas del alumno SON su contraseña: devolver solo esos
         // revelaría el conjunto a cualquiera con su id. Se mezclan con
         // señuelos activos hasta TOTAL_EN_LOGIN y en orden aleatorio.
+        // Los señuelos son SIEMPRE los mismos para cada alumno: si cambiaran
+        // en cada petición, bastaría repetirla y quedarse con lo que se repite.
         const faltan = TOTAL_EN_LOGIN - reales.length;
         if (faltan <= 0) return mezclar(reales);
 
@@ -114,10 +119,24 @@ export class PictogramsService {
             throw dbFailure(errorSenuelos, this.logger, 'pictograms/decoys');
         }
 
-        const senuelos = mezclar((candidatos ?? []) as PictogramRow[])
+        const senuelos = this.ordenFijo(id_student, (candidatos ?? []) as PictogramRow[])
             .slice(0, faltan)
             .map(aPictogram);
 
         return mezclar([...reales, ...senuelos]);
+    }
+
+    /**
+     * Orden pseudoaleatorio pero estable por alumno: HMAC con el pepper, para
+     * que nadie pueda calcular de antemano qué pictogramas son los señuelos.
+     */
+    private ordenFijo(idAlumno: string, filas: PictogramRow[]): PictogramRow[] {
+        const pepper = this.config.getOrThrow<string>('PASSWORD_PEPPER');
+        const clave = (fila: PictogramRow) =>
+            createHmac('sha256', pepper).update(`senuelo:${idAlumno}:${fila.id}`).digest('hex');
+        return filas
+            .map((fila) => ({ fila, orden: clave(fila) }))
+            .sort((a, b) => a.orden.localeCompare(b.orden))
+            .map(({ fila }) => fila);
     }
 }

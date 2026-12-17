@@ -14,6 +14,7 @@ import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service.js';
 import { LoginDto } from './login.dto.js';
 import { SupabaseAuthGuard } from './guards/supabase-auth.guard.js';
+import { extraerBearer } from './guards/bearer-token.js';
 import { StudentLoginDto } from './students-login.dto.js';
 import { RefreshTokenDto } from './refresh-token.dto.js';
 
@@ -67,8 +68,7 @@ export class AuthController {
         @Headers('authorization') authorization?: string,
     ): Promise<void> {
 
-        const token = /^Bearer\s+(.+)$/i
-            .exec(authorization ?? '')?.[1];
+        const token = extraerBearer(authorization);
 
         if (!token) {
             throw new UnauthorizedException(
