@@ -4,6 +4,8 @@ import BotonAccesibilidad from '../../accessibility/BotonAccesibilidad';
 import type { SessionResponse } from '@agenda/shared';
 import { loginAlumno } from '../../../lib/api/auth';
 import { useEsperaIntentos } from '../intentos';
+import { MensajeRefuerzo } from '../../../components/ui/MensajeRefuerzo';
+import { obtenerMensajeAyudaLogin, type AyudaLoginEstudiante, } from '../mensajesAyudaLogin';
 
 
 
@@ -33,6 +35,10 @@ export default function InicioSesionCodigo({
   const [cargando, setCargando] = useState(false);
   const espera = useEsperaIntentos();
 
+  const [ayudaLogin, setAyudaLogin] = useState<AyudaLoginEstudiante | null>(null);
+  const [fallosCodigo, setFallosCodigo] = useState(0);
+
+
   const procesarLogin = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -57,8 +63,14 @@ export default function InicioSesionCodigo({
       if (!respuesta.ok) {
 
         if (respuesta.status === 401) {
+      
+          const siguienteFallo = fallosCodigo + 1;
+          setFallosCodigo(siguienteFallo);
           espera.registrarFallo();
           setError('Código incorrecto. Inténtalo de nuevo.');
+          const ayuda = await obtenerMensajeAyudaLogin('codigo', siguienteFallo);
+          setAyudaLogin(ayuda);
+
         } else if (respuesta.status === 429) {
           espera.registrarBloqueoServidor();
           setError('Demasiados intentos. Espera un momento.');
@@ -121,16 +133,32 @@ export default function InicioSesionCodigo({
             </p>
           </div>
 
-          {/* Error  */}
-          <div className="mb-[2vh] flex w-full max-w-[520px] min-h-[clamp(56px,7vh,84px)] items-center">
-              {error && (
+         {/* Error y aviso de espera */}
+          <div className="mb-[2vh] flex w-full max-w-[520px] shrink-0 items-center">
+            {ayudaLogin ? (
+              <MensajeRefuerzo
+                variante="ayuda"
+                titulo={ayudaLogin.titulo}
+                descripcion={ayudaLogin.descripcion}
+                pictogramaSrc={ayudaLogin.pictogramaSrc}
+                pictogramaAlt={ayudaLogin.pictogramaAlt}
+                textoBoton={ayudaLogin.textoBoton}
+                onAccion={() => {
+                  setAyudaLogin(null);
+                  setError('');
+                  setCodigo('');
+                }}
+              />
+            ) : espera.bloqueado ? (
               <div
-                role="alert"
-                className="w-full rounded-xl border border-red-400 bg-red-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-red-700"
+                role="status"
+                className="w-full rounded-xl border border-amber-500 bg-amber-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-amber-900"
               >
-                {error}
+                {espera.segundosRestantes
+                  ? `Espera ${espera.segundosRestantes} segundos antes de intentarlo otra vez.`
+                  : 'Espera unos segundos antes de intentarlo otra vez.'}
               </div>
-            )}
+            ) : null}
           </div>
 
           <form

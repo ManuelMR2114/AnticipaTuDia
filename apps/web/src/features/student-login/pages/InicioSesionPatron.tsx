@@ -4,6 +4,9 @@ import BotonAccesibilidad from '../../accessibility/BotonAccesibilidad';
 import type { SessionResponse } from '@agenda/shared';
 import { loginAlumno } from '../../../lib/api/auth';
 import { useEsperaIntentos } from '../intentos';
+import { MensajeRefuerzo } from '../../../components/ui/MensajeRefuerzo';
+import { obtenerMensajeAyudaLogin, type AyudaLoginEstudiante, } from '../mensajesAyudaLogin';
+
 
 
 
@@ -48,6 +51,8 @@ export default function InicioSesionPatron({
   const espera = useEsperaIntentos();
   const dibujando = useRef(false);
   const lienzo = useRef<HTMLDivElement>(null);
+  const [ayudaLogin, setAyudaLogin] = useState<AyudaLoginEstudiante | null>(null);
+  const [fallosPatron, setFallosPatron] = useState(0);
 
   //se añade el punto, si el trazo pasa por encima de un punto sin marca, pasa a estar marcado
   const anadirPunto = (actual: number[], indice: number): number[] => {
@@ -112,8 +117,14 @@ export default function InicioSesionPatron({
 
       if (!respuesta.ok) {
         if (respuesta.status === 401) {
+          
+          const siguienteFallo = fallosPatron + 1;
+          setFallosPatron(siguienteFallo);
           espera.registrarFallo();
           setError('Patrón incorrecto. Inténtalo de nuevo.');
+          const ayuda = await obtenerMensajeAyudaLogin('patron', siguienteFallo);
+          setAyudaLogin(ayuda);
+
         } else if (respuesta.status === 429) {
           espera.registrarBloqueoServidor();
           setError('Demasiados intentos. Espera un momento.');
@@ -213,20 +224,37 @@ export default function InicioSesionPatron({
           </div>
 
           <div className="mb-[2vh] min-h-[48px] w-[32vw] min-w-[300px]">
-            {/* Error  */}
-            {error && (
+            {ayudaLogin ? (
+              <MensajeRefuerzo
+                variante="ayuda"
+                titulo={ayudaLogin.titulo}
+                descripcion={ayudaLogin.descripcion}
+                pictogramaSrc={ayudaLogin.pictogramaSrc}
+                pictogramaAlt={ayudaLogin.pictogramaAlt}
+                textoBoton={ayudaLogin.textoBoton}
+                onAccion={() => {
+                  setAyudaLogin(null);
+                  setError('');
+                  setPatron([]);
+                }}
+              />
+            ) : espera.bloqueado ? (
               <div
-                role="alert"
-                className=" text-center w-full rounded-xl border border-red-400 bg-red-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-red-700"
+                role="status"
+                className="w-full rounded-xl border border-amber-500 bg-amber-100 px-4 py-3 text-center text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-amber-900"
               >
-                {error}
+                {espera.segundosRestantes
+                  ? `Espera ${espera.segundosRestantes} segundos antes de intentarlo otra vez.`
+                  : 'Espera unos segundos antes de intentarlo otra vez.'}
               </div>
-            )}
+            ) : null}
+
             {cargando && (
-              <p role="status" className="text-center text-subtitulo text-black">
+              <p role="status" className="mt-2 text-center text-subtitulo text-black">
                 Comprobando...
               </p>
             )}
+
           </div>
 
           <div className="flex w-[32vw] min-w-[300px] justify-center">
