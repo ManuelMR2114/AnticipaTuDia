@@ -1,0 +1,317 @@
+diff --git a/apps/api/src/preferencias/preferencias.controller.ts b/apps/api/src/preferencias/preferencias.controller.ts
+index e8dc2c2..be333a0 100644
+--- a/apps/api/src/preferencias/preferencias.controller.ts
++++ b/apps/api/src/preferencias/preferencias.controller.ts
+@@ -1,6 +1,6 @@
+-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, UseGuards } from '@nestjs/common';
++import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Req, UseGuards } from '@nestjs/common';
+ import type { AccessibilityPreferences } from '@agenda/shared';
+-import { AccessToken } from '../auth/guards/access-token.decorator.js';
++import type { AuthedRequest } from '../auth/guards/authed-request.js';
+ import { Roles } from '../auth/guards/roles.decorator.js';
+ import { RolesGuard } from '../auth/guards/roles.guard.js';
+ import { SupabaseAuthGuard } from '../auth/guards/supabase-auth.guard.js';
+@@ -16,20 +16,20 @@ export class PreferencesController {
+     @Get(':studentId')
+     @Roles('tutor', 'student')
+     findOne(
+-        @AccessToken() token: string,
++        @Req() request: AuthedRequest,
+         @Param('studentId', ParseUUIDPipe) studentId: string,
+     ): Promise<AccessibilityPreferences> {
+-        return this.preferences.find(token, studentId);
++        return this.preferences.find(request.user.sub, studentId);
+     }
+ 
+     /** HU-60: solo el tutor del alumno las modifica. */
+     @Patch(':studentId')
+     @Roles('tutor')
+     update(
+-        @AccessToken() token: string,
++        @Req() request: AuthedRequest,
+         @Param('studentId', ParseUUIDPipe) studentId: string,
+         @Body() dto: UpdatePreferencesDto,
+     ): Promise<AccessibilityPreferences> {
+-        return this.preferences.update(token, studentId, dto);
++        return this.preferences.update(request.user.sub, studentId, dto);
+     }
+ }
+diff --git a/apps/api/src/preferencias/preferencias.service.spec.ts b/apps/api/src/preferencias/preferencias.service.spec.ts
+index 93b8d80..0bd4eeb 100644
+--- a/apps/api/src/preferencias/preferencias.service.spec.ts
++++ b/apps/api/src/preferencias/preferencias.service.spec.ts
+@@ -1,48 +1,107 @@
+-import { ForbiddenException, ValidationPipe } from '@nestjs/common';
++import { ForbiddenException, ServiceUnavailableException, ValidationPipe } from '@nestjs/common';
+ import { describe, expect, it, vi } from 'vitest';
+ import type { SupabaseService } from '../supabase/supabase.service.js';
+ import { PreferencesService } from './preferencias.service.js';
+ import { UpdatePreferencesDto } from './update-preferences.dto.js';
+ 
+-const FILA = { student_id: 'alumno-1', text_size: 'grande', font: 'noto-sans', palette: 'suave' };
+-
+-function preparar(respuesta: { data?: unknown; error?: unknown }) {
+-    const rpc = vi.fn().mockResolvedValue({ data: null, error: null, ...respuesta });
+-    const createUserClient = vi.fn().mockReturnValue({ rpc });
+-    const supabase = { createUserClient } as unknown as SupabaseService;
+-    return { service: new PreferencesService(supabase), rpc, createUserClient };
++/** Cliente admin simulado: apunta los filtros y lo que se escribe en profiles. */
++function preparar(opciones: { vinculos?: unknown[]; perfil?: unknown; errorUpdate?: unknown } = {}) {
++    const { vinculos = [{ id: 'link-1' }], perfil = { accessibility_prefs: {} }, errorUpdate = null } = opciones;
++    const filtros: unknown[][] = [];
++    const update = vi.fn();
++    const from = vi.fn((tabla: string) => {
++        const query = {
++            select: () => query,
++            eq: (columna: string, valor: unknown) => {
++                filtros.push([tabla, columna, valor]);
++                return query;
++            },
++            limit: () => Promise.resolve({ data: vinculos, error: null }),
++            maybeSingle: () => Promise.resolve({ data: perfil, error: null }),
++            update: (fila: unknown) => {
++                update(fila);
++                return {
++                    eq: (columna: string, valor: unknown) => {
++                        filtros.push([`${tabla}/update`, columna, valor]);
++                        return Promise.resolve({ error: errorUpdate });
++                    },
++                };
++            },
++        };
++        return query;
++    });
++    const supabase = { admin: { from } } as unknown as SupabaseService;
++    return { service: new PreferencesService(supabase), from, update, filtros };
+ }
+ 
+ describe('PreferencesService', () => {
+-    it('find lee en nombre del usuario y mapea la fila', async () => {
+-        const { service, rpc, createUserClient } = preparar({ data: FILA });
+-
+-        await expect(service.find('tok', 'alumno-1')).resolves.toEqual({
++    it('find lee profiles.accessibility_prefs y comprueba que es su tutor', async () => {
++        const { service, filtros } = preparar({
++            perfil: { accessibility_prefs: { text_size: 'grande', font: 'noto-sans', palette: 'intensa' } },
++        });
++        await expect(service.find('tutor-1', 'alumno-1')).resolves.toEqual({
+             studentId: 'alumno-1',
+             textSize: 'grande',
+             font: 'noto-sans',
+-            palette: 'suave',
++            palette: 'intensa',
+         });
+-        expect(createUserClient).toHaveBeenCalledWith('tok');
+-        expect(rpc).toHaveBeenCalledWith('get_accessibility_preferences', { p_student_id: 'alumno-1' });
++        expect(filtros).toEqual(
++            expect.arrayContaining([
++                ['student_links', 'student_id', 'alumno-1'],
++                ['student_links', 'linked_user_id', 'tutor-1'],
++                ['student_links', 'relation', 'tutor'],
++                ['profiles', 'id', 'alumno-1'],
++            ]),
++        );
+     });
+ 
+-    it('update manda null en los campos que no se modifican', async () => {
+-        const { service, rpc } = preparar({ data: FILA });
+-        await service.update('tok', 'alumno-1', { textSize: 'grande' });
+-        expect(rpc).toHaveBeenCalledWith('set_accessibility_preferences', {
+-            p_student_id: 'alumno-1',
+-            p_text_size: 'grande',
+-            p_font: null,
+-            p_palette: null,
++    it.each([{}, null, { text_size: 'enorme', font: 3 }])(
++        'con el JSON %j devuelve los valores por defecto',
++        async (accessibility_prefs) => {
++            const { service } = preparar({ perfil: { accessibility_prefs } });
++            await expect(service.find('tutor-1', 'alumno-1')).resolves.toEqual({
++                studentId: 'alumno-1',
++                textSize: 'normal',
++                font: 'sansation',
++                palette: 'suave',
++            });
++        },
++    );
++
++    it('update cambia solo lo recibido y conserva el resto del JSON', async () => {
++        const { service, update, filtros } = preparar({
++            perfil: { accessibility_prefs: { audio: true, font: 'noto-sans' } },
+         });
++        await expect(service.update('tutor-1', 'alumno-1', { textSize: 'grande' })).resolves.toMatchObject({
++            textSize: 'grande',
++            font: 'noto-sans',
++        });
++        expect(update).toHaveBeenCalledExactlyOnceWith({
++            accessibility_prefs: { audio: true, font: 'noto-sans', text_size: 'grande' },
++        });
++        expect(filtros).toContainEqual(['profiles/update', 'id', 'alumno-1']);
++    });
++
++    it('un alumno ajeno da 403 y no se toca profiles', async () => {
++        const { service, from } = preparar({ vinculos: [] });
++        await expect(service.find('tutor-1', 'ajeno')).rejects.toThrow(ForbiddenException);
++        await expect(service.update('tutor-1', 'ajeno', { font: 'noto-sans' })).rejects.toThrow(
++            ForbiddenException,
++        );
++        expect(from).not.toHaveBeenCalledWith('profiles');
++    });
++
++    it('el alumno lee las suyas sin necesitar vínculo', async () => {
++        const { service, from } = preparar({ vinculos: [] });
++        await expect(service.find('alumno-1', 'alumno-1')).resolves.toMatchObject({ textSize: 'normal' });
++        expect(from).not.toHaveBeenCalledWith('student_links');
+     });
+ 
+-    it('un alumno ajeno se traduce a 403', async () => {
+-        const error = { code: 'P0001', message: 'No tienes acceso a este alumno' };
+-        const { service } = preparar({ error });
+-        await expect(service.find('tok', 'ajeno')).rejects.toThrow(ForbiddenException);
+-        await expect(service.update('tok', 'ajeno', {})).rejects.toThrow(ForbiddenException);
++    it('si falla el guardado devuelve 503', async () => {
++        const { service } = preparar({ errorUpdate: { code: 'XX000', message: 'fallo' } });
++        await expect(service.update('tutor-1', 'alumno-1', { palette: 'intensa' })).rejects.toThrow(
++            ServiceUnavailableException,
++        );
+     });
+ });
+ 
+diff --git a/apps/api/src/preferencias/preferencias.service.ts b/apps/api/src/preferencias/preferencias.service.ts
+index 57aa56f..8849c63 100644
+--- a/apps/api/src/preferencias/preferencias.service.ts
++++ b/apps/api/src/preferencias/preferencias.service.ts
+@@ -1,20 +1,28 @@
+-import { Injectable, Logger } from '@nestjs/common';
+-import type { AccessibilityPreferences, Font, Palette, TextSize } from '@agenda/shared';
++import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
++import {
++    FONTS,
++    PALETTES,
++    TEXT_SIZES,
++    type AccessibilityPreferences,
++} from '@agenda/shared';
+ import { dbFailure } from '../common/rpc-error.js';
+ import { SupabaseService } from '../supabase/supabase.service.js';
+ import type { UpdatePreferencesDto } from './update-preferences.dto.js';
+ 
+-// Lo que devuelven las dos funciones SQL
+-interface PreferencesRow {
+-    student_id: string;
+-    text_size: TextSize;
+-    font: Font;
+-    palette: Palette;
++/** Contenido de la columna jsonb profiles.accessibility_prefs. Puede tener más claves. */
++type PrefsJson = Record<string, unknown>;
++
++/** Devuelve el valor guardado si es uno de los permitidos; si no, el valor por defecto. */
++function valorValido<T extends string>(valor: unknown, permitidos: readonly T[], porDefecto: T): T {
++    return permitidos.find((permitido) => permitido === valor) ?? porDefecto;
+ }
+ 
+ /**
+- * HU-60. Las funciones SQL comprueban que quien llama es el tutor del alumno
+- * (o el propio alumno, solo para leer). Aquí no se repite esa regla.
++ * HU-60. Las preferencias se guardan en profiles.accessibility_prefs (jsonb).
++ *
++ * Se usa el cliente admin, que salta la RLS, así que el permiso se comprueba
++ * aquí SIEMPRE antes de leer o escribir: el propio alumno (solo lectura, lo
++ * limita @Roles en el controlador) o un tutor vinculado a él.
+  */
+ @Injectable()
+ export class PreferencesService {
+@@ -22,41 +30,69 @@ export class PreferencesService {
+ 
+     constructor(private readonly supabase: SupabaseService) { }
+ 
+-    /** Si el alumno no tiene nada guardado, la función devuelve los valores por defecto. */
+-    async find(token: string, studentId: string): Promise<AccessibilityPreferences> {
+-        const { data, error } = await this.supabase
+-            .createUserClient(token)
+-            .rpc('get_accessibility_preferences', { p_student_id: studentId });
+-
+-        if (error) throw dbFailure(error, this.logger, 'get_accessibility_preferences');
+-        return this.mapear(data as PreferencesRow);
++    async find(userId: string, studentId: string): Promise<AccessibilityPreferences> {
++        await this.comprobarAcceso(userId, studentId);
++        return this.mapear(studentId, await this.leer(studentId));
+     }
+ 
++    /** Solo cambia los campos recibidos; conserva el resto del JSON. */
+     async update(
+-        token: string,
++        userId: string,
+         studentId: string,
+         dto: UpdatePreferencesDto,
+     ): Promise<AccessibilityPreferences> {
+-        const { data, error } = await this.supabase
+-            .createUserClient(token)
+-            .rpc('set_accessibility_preferences', {
+-                p_student_id: studentId,
+-                // null = no modificar ese campo
+-                p_text_size: dto.textSize ?? null,
+-                p_font: dto.font ?? null,
+-                p_palette: dto.palette ?? null,
+-            });
+-
+-        if (error) throw dbFailure(error, this.logger, 'set_accessibility_preferences');
+-        return this.mapear(data as PreferencesRow);
++        await this.comprobarAcceso(userId, studentId);
++
++        const prefs: PrefsJson = { ...(await this.leer(studentId)) };
++        if (dto.textSize !== undefined) prefs.text_size = dto.textSize;
++        if (dto.font !== undefined) prefs.font = dto.font;
++        if (dto.palette !== undefined) prefs.palette = dto.palette;
++
++        const { error } = await this.supabase.admin
++            .from('profiles')
++            .update({ accessibility_prefs: prefs })
++            .eq('id', studentId);
++
++        if (error) throw dbFailure(error, this.logger, 'profiles/update-accessibility-prefs');
++        return this.mapear(studentId, prefs);
++    }
++
++    private async comprobarAcceso(userId: string, studentId: string): Promise<void> {
++        if (userId === studentId) return;
++
++        const { data, error } = await this.supabase.admin
++            .from('student_links')
++            .select('id')
++            .eq('student_id', studentId)
++            .eq('linked_user_id', userId)
++            .eq('relation', 'tutor')
++            .limit(1);
++
++        if (error) throw dbFailure(error, this.logger, 'student_links/select');
++        if (!data || data.length === 0) {
++            throw new ForbiddenException('No tienes acceso a este alumno');
++        }
++    }
++
++    private async leer(studentId: string): Promise<PrefsJson> {
++        const { data, error } = await this.supabase.admin
++            .from('profiles')
++            .select('accessibility_prefs')
++            .eq('id', studentId)
++            .eq('role', 'student')
++            .maybeSingle<{ accessibility_prefs: PrefsJson | null }>();
++
++        if (error) throw dbFailure(error, this.logger, 'profiles/select-accessibility-prefs');
++        if (!data) throw new NotFoundException('Alumno no encontrado');
++        return data.accessibility_prefs ?? {};
+     }
+ 
+-    private mapear(fila: PreferencesRow): AccessibilityPreferences {
++    private mapear(studentId: string, prefs: PrefsJson): AccessibilityPreferences {
+         return {
+-            studentId: fila.student_id,
+-            textSize: fila.text_size,
+-            font: fila.font,
+-            palette: fila.palette,
++            studentId,
++            textSize: valorValido(prefs.text_size, TEXT_SIZES, 'normal'),
++            font: valorValido(prefs.font, FONTS, 'sansation'),
++            palette: valorValido(prefs.palette, PALETTES, 'suave'),
+         };
+     }
+ }
