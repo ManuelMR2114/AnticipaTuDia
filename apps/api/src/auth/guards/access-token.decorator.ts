@@ -3,6 +3,7 @@ import {
     UnauthorizedException,
     type ExecutionContext,
 } from '@nestjs/common';
+import { extraerBearer } from './bearer-token.js';
 
 /**
  * Devuelve el access token del usuario (cabecera Authorization: Bearer ...) para
@@ -16,8 +17,8 @@ export const AccessToken = createParamDecorator(
         const request = context
             .switchToHttp()
             .getRequest<{ headers: { authorization?: string } }>();
-        const [tipo, token] = (request.headers.authorization ?? '').split(' ');
-        if (tipo !== 'Bearer' || !token) {
+        const token = extraerBearer(request.headers.authorization);
+        if (!token) {
             throw new UnauthorizedException('Missing authorization header');
         }
         return token;

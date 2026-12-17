@@ -11,6 +11,7 @@ import {
 import type { UserRole } from '@agenda/shared';
 import { dbFailure, serviceFailure } from '../../common/rpc-error.js';
 import { SupabaseService } from '../../supabase/supabase.service.js';
+import { extraerBearer } from './bearer-token.js';
 
 interface AuthenticatedRequest {
   headers: {
@@ -47,15 +48,13 @@ export class SupabaseAuthGuard implements CanActivate {
       );
     }
 
-    const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
+    const token = extraerBearer(authHeader);
 
-    if (!match) {
+    if (!token) {
       throw new UnauthorizedException(
         'Formato de autorización incorrecto',
       );
     }
-
-    const token = match[1];
 
     try {
       // 2. Verificar el JWT contra Supabase Auth
