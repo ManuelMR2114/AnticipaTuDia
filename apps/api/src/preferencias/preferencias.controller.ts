@@ -7,13 +7,13 @@ import { SupabaseAuthGuard } from '../auth/guards/supabase-auth.guard.js';
 import { PreferencesService } from './preferencias.service.js';
 import { UpdatePreferencesDto } from './update-preferences.dto.js';
 
-@Controller('accessibility-preferences')
+@Controller('profiles')
 @UseGuards(SupabaseAuthGuard, RolesGuard)
 export class PreferencesController {
     constructor(private readonly preferences: PreferencesService) { }
 
     /** HU-60: el tutor lee las de su alumno; el alumno, las suyas. */
-    @Get(':studentId')
+    @Get(':studentId/accessibility-prefs')
     @Roles('tutor', 'student')
     findOne(
         @Req() request: AuthedRequest,
@@ -23,7 +23,7 @@ export class PreferencesController {
     }
 
     /** HU-60: solo el tutor del alumno las modifica. */
-    @Patch(':studentId')
+    @Patch(':studentId/accessibility-prefs')
     @Roles('tutor')
     update(
         @Req() request: AuthedRequest,

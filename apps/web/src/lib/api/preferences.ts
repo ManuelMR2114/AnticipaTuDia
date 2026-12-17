@@ -2,7 +2,7 @@ import type { UpdateAccessibilityPreferencesRequest } from '@agenda/shared';
 import { apiFetch } from './client';
 
 const ruta = (studentId: string) =>
-  `/accessibility-preferences/${encodeURIComponent(studentId)}`;
+  `/profiles/${encodeURIComponent(studentId)}/accessibility-prefs`;
 
 export function leerPreferencias(token: string, studentId: string): Promise<Response> {
   return apiFetch(ruta(studentId), { token });
