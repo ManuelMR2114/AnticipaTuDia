@@ -223,7 +223,13 @@ export default function InicioSesionPatron({
             </p>
           </div>
 
-          <div className="mb-[2vh] min-h-[48px] w-[32vw] min-w-[300px]">
+          <div className="mb-[2vh] flex min-h-[48px] w-[32vw] min-w-[300px] flex-col gap-2">
+            {/* Con 401 ya se muestra el mensaje de ayuda: no se repite el aviso */}
+            {error && !ayudaLogin && (
+              <div role="alert" className="w-full rounded-xl border border-red-400 bg-red-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-red-700 text-center">
+                {error}
+              </div>
+            )}
             {ayudaLogin ? (
               <MensajeRefuerzo
                 variante="ayuda"

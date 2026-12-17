@@ -216,7 +216,13 @@ export default function InicioSesionPictogramas({
           </div>
 
            {/* Error y aviso de espera */}
-            <div className="mb-[2vh] flex w-full max-w-[560px] shrink-0 items-center">
+            <div className="mb-[2vh] flex w-full max-w-[560px] shrink-0 flex-col items-center gap-2">
+              {/* Con 401 ya se muestra el mensaje de ayuda: no se repite el aviso */}
+            {error && !ayudaLogin && (
+                <div role="alert" className="w-full rounded-xl border border-red-400 bg-red-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-red-700">
+                  {error}
+                </div>
+              )}
               {ayudaLogin ? (
                 <MensajeRefuerzo
                   variante="ayuda"

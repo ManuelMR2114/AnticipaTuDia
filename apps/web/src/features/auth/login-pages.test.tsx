@@ -288,9 +288,8 @@ describe('InicioSesionCodigo', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Código incorrecto. Inténtalo de nuevo.',
-    );
+    // Un fallo de credencial muestra el mensaje de ayuda (HU de refuerzo), no el aviso rojo
+    expect(await screen.findByRole('alert')).toHaveTextContent('Casi lo tienes');
   });
 
   it('muestra error si el servicio no está disponible (503)', async () => {
@@ -371,9 +370,8 @@ describe('InicioSesionPatron', () => {
     }
     fireEvent.keyDown(botones[3], { key: 'Enter' });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Patrón incorrecto. Inténtalo de nuevo.',
-    );
+    // Un fallo de credencial muestra el mensaje de ayuda (HU de refuerzo), no el aviso rojo
+    expect(await screen.findByRole('alert')).toHaveTextContent('Casi lo tienes');
   });
 
   it('muestra error por demasiados intentos (429)', async () => {
@@ -514,9 +512,8 @@ describe('InicioSesionPictogramas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Árbol' }));
     fireEvent.click(screen.getByRole('button', { name: 'Pan' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Secuencia incorrecta',
-    );
+    // Un fallo de credencial muestra el mensaje de ayuda (HU de refuerzo), no el aviso rojo
+    expect(await screen.findByRole('alert')).toHaveTextContent('Casi lo tienes');
   });
 
   it('muestra error si el servicio no está disponible (503)', async () => {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import InicioSesionCodigo from './InicioSesionCodigo';
 import { loginAlumno } from '../../../lib/api/auth';
 
@@ -14,6 +14,11 @@ vi.mock('../../accessibility/BotonAccesibilidad', () => ({
 }));
 
 vi.mock('../../../lib/api/auth', () => ({ loginAlumno: vi.fn() }));
+// El mensaje de ayuda busca su pictograma: sin API, usa el de respaldo.
+vi.mock('../../../lib/api/pictograms', () => ({
+  listarPictogramas: vi.fn().mockRejectedValue(new Error('sin red')),
+  filtrarPictogramas: vi.fn(() => []),
+}));
 
 const mockLoginAlumno = vi.mocked(loginAlumno);
 
@@ -29,7 +34,7 @@ beforeEach(() => {
 
 async function enviarCodigo(codigo: string) {
   fireEvent.change(screen.getByLabelText('Código'), { target: { value: codigo } });
-  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Entrar' }));
 }
 
 describe('InicioSesionCodigo: demasiados intentos', () => {
@@ -49,11 +54,11 @@ describe('InicioSesionCodigo: demasiados intentos', () => {
     render(<InicioSesionCodigo {...props} />);
 
     await enviarCodigo('0000');
-    await screen.findByText(/código incorrecto/i);
+    await screen.findByText('Casi lo tienes');
     await enviarCodigo('0000');
-    await screen.findByText(/código incorrecto/i);
+    await waitFor(() => expect(mockLoginAlumno).toHaveBeenCalledTimes(2));
     await enviarCodigo('0000');
-    await screen.findByText(/código incorrecto/i);
+    await screen.findByText('Vamos paso a paso');
 
     expect(screen.getByRole('button', { name: /espera \d+s/i })).toBeDisabled();
     expect(mockLoginAlumno).toHaveBeenCalledTimes(3);
