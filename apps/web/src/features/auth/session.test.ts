@@ -38,10 +38,16 @@ describe('sesion', () => {
     expect(leerSesion()).toEqual(sesion);
   });
 
-  it('descarta y borra una sesión con token caducado', () => {
-    guardarSesion(sesionCon(Math.floor(Date.now() / 1000) - 10));
+  it('descarta y borra una sesión con token caducado y sin refresh token', () => {
+    guardarSesion({ ...sesionCon(Math.floor(Date.now() / 1000) - 10), refreshToken: '' });
     expect(leerSesion()).toBeNull();
     expect(leerSesion()).toBeNull();
+  });
+
+  it('con token caducado pero refresh token la conserva: se renovará al usarla', () => {
+    const sesion = sesionCon(Math.floor(Date.now() / 1000) - 10);
+    guardarSesion(sesion);
+    expect(leerSesion()).toEqual(sesion);
   });
 
   it('descarta una sesión corrupta', () => {

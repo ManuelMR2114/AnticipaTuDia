@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router';
-import { borrarSesion } from '../session';
+import { borrarSesion, leerSesion } from '../session';
+import { cerrarSesionApi } from '../../../lib/api/auth';
 import { olvidarAlumnoRecordado } from '../alumnoRecordado';
 
 //boton de cerrar sesion, se borra el token y se vuelve a la pantalla de inicio 
@@ -19,8 +20,10 @@ const VARIANTES = {
 export default function BotonCerrarSesion({ className = '', variante = 'claro' }: BotonCerrarSesionProps) {
   const navigate = useNavigate();
 
-  // La API no tiene endpoint de logout; el token expira solo.
   const cerrarSesion = () => {
+    // Se revoca en el servidor sin esperar: aunque falle, en este dispositivo se cierra igual.
+    const token = leerSesion()?.accessToken;
+    if (token) void cerrarSesionApi(token).catch(() => {});
     borrarSesion();
     olvidarAlumnoRecordado();
     navigate('/', { replace: true });

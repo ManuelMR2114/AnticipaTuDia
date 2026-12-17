@@ -42,14 +42,22 @@ export function borrarSesion(): void {
   almacen()?.removeItem(CLAVE);
 }
 
-/** Devuelve la sesión guardada, o null si no hay, está corrupta o el token ha caducado. */
+/**
+ * Devuelve la sesión guardada, o null si no hay, está corrupta o ya no se
+ * puede usar. Con el access token caducado sigue valiendo mientras haya
+ * refresh token: apiFetch la renueva en la primera petición que dé 401.
+ */
 export function leerSesion(): SessionResponse | null {
   const crudo = almacen()?.getItem(CLAVE);
   if (!crudo) return null;
 
   try {
     const sesion = JSON.parse(crudo) as SessionResponse;
-    if (!sesion?.accessToken || !sesion.user?.role || tokenCaducado(sesion.accessToken)) {
+    if (
+      !sesion?.accessToken ||
+      !sesion.user?.role ||
+      (tokenCaducado(sesion.accessToken) && !sesion.refreshToken)
+    ) {
       borrarSesion();
       return null;
     }
