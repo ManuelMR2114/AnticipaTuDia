@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { FONTS, type AccessibilityPreferences, type Font } from '@agenda/shared';
 import { ContextoAccesibilidad, type TamanoTexto } from './useAccesibilidad';
 
 
@@ -11,6 +12,7 @@ const CICLO_TEXTO: TamanoTexto[] = ['normal', 'grande', 'muy-grande'];
 interface Preferencias {
   tamanoTexto: TamanoTexto;
   altoContraste: boolean;
+  fuente: Font;
 }
 
 //lee las preferencias guardadas */
@@ -20,6 +22,7 @@ function leerPreferencias(): Preferencias {
   const porDefecto: Preferencias = {
     tamanoTexto: 'normal',
     altoContraste: window.matchMedia?.('(prefers-contrast: more)').matches ?? false,
+    fuente: 'sansation',
   };
 
 
@@ -34,6 +37,7 @@ function leerPreferencias(): Preferencias {
         : porDefecto.tamanoTexto,
       altoContraste:
         typeof datos.altoContraste === 'boolean' ? datos.altoContraste : porDefecto.altoContraste,
+      fuente: FONTS.includes(datos.fuente as Font) ? (datos.fuente as Font) : porDefecto.fuente,
     };
   } catch {
     return porDefecto;
@@ -52,9 +56,10 @@ export default function AccesibilidadProvider({ children }: { children: ReactNod
   useEffect(() => {
     const raiz = document.documentElement;
 
-    //el index.css escucha estos atributos y escala el texto  o cambia los colores 
+    //el index.css escucha estos atributos y escala el texto, cambia los colores o la fuente
     raiz.dataset.texto = preferencias.tamanoTexto;
     raiz.dataset.contraste = preferencias.altoContraste ? 'alto' : 'normal';
+    raiz.dataset.fuente = preferencias.fuente;
 
     try {
       localStorage.setItem(CLAVE_ALMACENAMIENTO, JSON.stringify(preferencias));
@@ -75,10 +80,20 @@ export default function AccesibilidadProvider({ children }: { children: ReactNod
   const alternarContraste = (): void =>
     setPreferencias((previas) => ({ ...previas, altoContraste: !previas.altoContraste }));
 
+  // HU-60: aplica las preferencias que el tutor ha guardado para el alumno.
+  // La paleta «intensa» es el alto contraste de la app.
+  const aplicarPreferencias = useCallback((p: AccessibilityPreferences): void => {
+    setPreferencias({
+      tamanoTexto: p.textSize,
+      altoContraste: p.palette === 'intensa',
+      fuente: p.font,
+    });
+  }, []);
+
 
   return (
     <ContextoAccesibilidad.Provider
-      value={{ ...preferencias, alternarTamanoTexto, alternarContraste }}
+      value={{ ...preferencias, alternarTamanoTexto, alternarContraste, aplicarPreferencias }}
     >
       {children}
     </ContextoAccesibilidad.Provider>

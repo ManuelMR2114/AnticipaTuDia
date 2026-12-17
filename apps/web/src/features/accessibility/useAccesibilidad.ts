@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { AccessibilityPreferences, Font } from '@agenda/shared';
 
 
 //niveles posibles de tamaño (escala 1, 1.15 y 1.3)
@@ -10,10 +11,13 @@ export interface AccesibilidadContexto {
 
   tamanoTexto: TamanoTexto;
   altoContraste: boolean;
+  fuente: Font;
 
   /*pasa de normal a grande a muy grande a normal */
   alternarTamanoTexto: () => void;
   alternarContraste: () => void;
+  /** Sustituye las preferencias por las guardadas en la API (HU-60). */
+  aplicarPreferencias: (preferencias: AccessibilityPreferences) => void;
 }
 
 //context compartido 

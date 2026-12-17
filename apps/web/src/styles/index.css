@@ -83,6 +83,16 @@
     --escala-texto: 1.3;
   }
 
+  /* Fuente elegida por el tutor (HU-60). Sansation es la de por defecto. */
+  :root[data-fuente='noto-sans'],
+  :root[data-fuente='noto-sans-negrita'] {
+    --font-sans: 'Noto Sans', sans-serif;
+  }
+
+  :root[data-fuente='noto-sans-negrita'] body {
+    font-weight: 700;
+  }
+
   /* Alto contraste: fondo blanco, azul casi negro y colores de tarjeta más intensos.
      Al redefinir las variables del tema, cambian todas las clases bg-*, text-* y border-* */
   :root[data-contraste='alto'] {
