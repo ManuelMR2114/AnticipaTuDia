@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import type { Pictogram } from '../../../../../../packages/shared/dist/pictograms';
+import type { SessionResponse } from '@agenda/shared';
+import type { Pictogram } from '@agenda/shared';
 import { filtrarPictogramas, listarPictogramas } from '../../../lib/api/pictograms';
-import type { TareaAgenda } from './VistaAgenda';
 import {
   aFechaIso,
   leerEstadoAgenda,
@@ -11,6 +11,7 @@ import {
   type RecurrenciaTarea,
   type SubtareaDraft,
 } from './estadoAgenda';
+import { guardarTarea } from './guardarTarea';
 
 type RecurrenciaTipo = RecurrenciaTarea;
 
@@ -54,7 +55,11 @@ function PictogramaThumb({ pic, size = 'sm' }: { pic?: Pictogram; size?: 'sm' | 
   );
 }
 
-export default function NuevaTareaPage() {
+interface NuevaTareaPageProps {
+  sesion: SessionResponse;
+}
+
+export default function NuevaTareaPage({ sesion }: NuevaTareaPageProps) {
   const { estudianteId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -121,6 +126,7 @@ export default function NuevaTareaPage() {
   const [desplegableSubtareaAbierto, setDesplegableSubtareaAbierto] = useState(false);
 
   const [errorForm, setErrorForm] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
 
   const resultadosTarea = useMemo(
     () => filtrarPictogramas(catalogoPictogramas, busquedaPictogramaTarea),
@@ -250,8 +256,9 @@ export default function NuevaTareaPage() {
     });
   };
 
-  const guardarTareaCompleta = (e: FormEvent) => {
+  const guardarTareaCompleta = async (e: FormEvent) => {
     e.preventDefault();
+    if (guardando) return;
     const tituloLimpio = titulo.trim();
     const errorValidacion = validarTarea(
       { titulo: tituloLimpio, fecha, horaInicio, horaFin },
@@ -262,31 +269,23 @@ export default function NuevaTareaPage() {
       return;
     }
 
-    const etiquetaRecurrencia =
-      recurrencia === 'diaria'
-        ? 'Cada día'
-        : recurrencia === 'semanal'
-          ? 'Cada semana'
-          : recurrencia === 'mensual'
-            ? 'Cada mes'
-            : fecha;
-
-    const tareaResultante: TareaAgenda = {
-      id: tareaExistente?.id ?? `tarea-${Date.now()}`,
+    setGuardando(true);
+    const error = await guardarTarea(sesion, estudianteId ?? '', tareaExistente ?? undefined, {
       titulo: tituloLimpio,
-      diaTiempo: `${etiquetaRecurrencia} · ${horaInicio} - ${horaFin}`,
-      fechaIso: fecha,
-      descripcion: descripcion.trim() || undefined,
-      pictogramaId: pictogramaTareaId ?? undefined,
-      recurrencia,
-    };
+      descripcion,
+      fecha,
+      horaInicio,
+      subtareas,
+    });
+    setGuardando(false);
+    if (error) {
+      setErrorForm(error);
+      return;
+    }
 
+    // La agenda vuelve a pedir las tareas a la API: ya incluye la recién guardada.
     navigate(rutaAgenda(estudianteId ?? ''), {
-      state: {
-        nombreAlumno: state.nombreAlumno,
-        tareaGuardada: tareaResultante,
-        subtareasGuardadas: subtareas,
-      },
+      state: { nombreAlumno: state.nombreAlumno },
     });
   };
 
@@ -855,9 +854,10 @@ export default function NuevaTareaPage() {
           <button
             type="submit"
             form="form-nueva-tarea"
+            disabled={guardando}
             className="px-7 py-3 rounded-2xl border-2 border-[#1B365D] bg-[#1B365D] hover:bg-[#132744] text-white text-2xl font-bold shadow-md transition cursor-pointer"
           >
-            {esModificarTarea ? 'Guardar cambios' : 'Guardar tarea'}
+            {guardando ? 'Guardando…' : esModificarTarea ? 'Guardar cambios' : 'Guardar tarea'}
           </button>
         </div>
       </footer>

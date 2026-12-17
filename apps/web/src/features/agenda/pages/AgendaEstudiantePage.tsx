@@ -3,14 +3,15 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import type { SessionResponse, Task } from '@agenda/shared';
 import { VistaAgenda } from './VistaAgenda';
 import {
-  aplicarTareaGuardada,
   leerEstadoAgenda,
   rutaModificarTarea,
   rutaNuevaTarea,
   tareaDesdeApi,
   type TareaAgenda,
 } from './estadoAgenda';
-import { listarAgenda } from '../../../lib/api/tasks';
+import { mensajeErrorTarea } from './guardarTarea';
+import { completarTarea, iniciarTarea, listarAgenda } from '../../../lib/api/tasks';
+import { usePreferenciasPropias } from '../../accessibility/usePreferenciasPropias';
 
 interface AgendaEstudiantePageProps {
   sesion: SessionResponse;
@@ -21,16 +22,23 @@ export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePagePro
   const navigate = useNavigate();
   const location = useLocation();
   const state = leerEstadoAgenda(location.state);
+  const esAlumno = sesion.user.role === 'student';
+
+  // HU-60: el alumno ve la agenda con las preferencias que le ha puesto su tutor.
+  usePreferenciasPropias(sesion);
 
   const [tareas, setTareas] = useState<TareaAgenda[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
+  // Error al iniciar o terminar una tarea: se avisa sin tapar la agenda.
+  const [aviso, setAviso] = useState('');
+  // Se incrementa para volver a pedir la agenda tras un cambio.
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (!estudianteId) return;
 
     let cancelada = false;
-    setCargando((prevCargando) => (tareas.length === 0 ? true : prevCargando));
 
     listarAgenda(sesion.accessToken, estudianteId)
       .then(async (response) => {
@@ -49,10 +57,7 @@ export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePagePro
           setError('La API ha devuelto un formato inesperado.');
           return;
         }
-        const base = (datos as Task[]).map((t) => tareaDesdeApi(t));
-        setTareas(
-          aplicarTareaGuardada(base, state.tareaGuardada, state.subtareasGuardadas),
-        );
+        setTareas((datos as Task[]).map((t) => tareaDesdeApi(t)));
         setError('');
       })
       .catch(() => {
@@ -65,7 +70,42 @@ export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePagePro
     return () => {
       cancelada = true;
     };
-  }, [estudianteId, sesion.accessToken, state.tareaGuardada, state.subtareasGuardadas, tareas.length]);
+  }, [estudianteId, sesion.accessToken, version]);
+
+  /** Lanza una acción sobre una tarea y, si va bien, recarga la agenda. */
+  const ejecutar = async (peticion: () => Promise<Response>, generico: string) => {
+    try {
+      const respuesta = await peticion();
+      if (!respuesta.ok) {
+        setAviso(await mensajeErrorTarea(respuesta, generico));
+        return;
+      }
+      setAviso('');
+      setVersion((v) => v + 1);
+    } catch {
+      setAviso('No se pudo conectar con el servidor.');
+    }
+  };
+
+  // HU-18/19: solo el alumno confirma que empieza o termina sus tareas. Para el
+  // resto de roles el recorrido de la tarea es una vista previa sin guardar nada.
+  const alIniciar = (tareaId: string) => {
+    const tarea = tareas.find((t) => t.id === tareaId);
+    if (!esAlumno || tarea?.estado !== 'pending') return;
+    void ejecutar(
+      () => iniciarTarea(sesion.accessToken, tareaId),
+      'No se pudo marcar la tarea como empezada.',
+    );
+  };
+
+  const alCompletar = (tareaId: string) => {
+    const tarea = tareas.find((t) => t.id === tareaId);
+    if (!esAlumno || !tarea || tarea.estado === 'completed') return;
+    void ejecutar(
+      () => completarTarea(sesion.accessToken, tareaId),
+      'No se pudo marcar la tarea como terminada.',
+    );
+  };
 
   if (cargando && tareas.length === 0) {
     return (
@@ -96,15 +136,15 @@ export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePagePro
     <VistaAgenda
       nombreAlumno={state.nombreAlumno}
       tareas={tareas}
+      aviso={aviso}
       onVolver={() => navigate(-1)}
       onAnadirTarea={() =>
         navigate(rutaNuevaTarea(estudianteId ?? ''), {
           state: { nombreAlumno: state.nombreAlumno },
         })
       }
-      onIniciarTarea={(tareaId) => {
-        console.log('Iniciar tarea:', tareaId, 'estudiante:', estudianteId);
-      }}
+      onIniciarTarea={alIniciar}
+      onCompletarTarea={alCompletar}
       onVerDetalleTarea={(tarea) => {
         navigate(rutaModificarTarea(estudianteId ?? ''), {
           state: {

@@ -32,7 +32,12 @@ interface VistaAgendaProps {
   nombreAlumno?: string;
   tareas: TareaAgenda[];
   onVolver: () => void;
+  /** El alumno confirma que empieza la tarea (botón «Empezar», HU-18). */
   onIniciarTarea: (tareaId: string) => void;
+  /** El alumno termina la tarea (HU-19). */
+  onCompletarTarea?: (tareaId: string) => void;
+  /** Aviso de error de la última acción (iniciar o terminar). */
+  aviso?: string;
   onVerDetalleTarea?: (tarea: TareaAgenda) => void;
   onEditarTarea?: (tarea: TareaAgenda) => void;
   onAnadirTarea?: () => void;
@@ -193,6 +198,8 @@ export function VistaAgenda({
   nombreAlumno,
   tareas,
   onIniciarTarea,
+  onCompletarTarea,
+  aviso,
   onVerDetalleTarea,
   onEditarTarea,
   onAnadirTarea,
@@ -385,6 +392,7 @@ export function VistaAgenda({
           const tareaCompletada = tareaEnCurso;
           setEstadoEjecucion(undefined);
           setTareaEnCurso(null);
+          onCompletarTarea?.(tareaCompletada.id);
 
           const msg = await obtenerMensajeFelicitacionAgenda(
             'tarea_completada',
@@ -423,6 +431,7 @@ export function VistaAgenda({
         }
         onEmpezar={() => {
           const actual = tareaParaComenzar;
+          onIniciarTarea(actual.id);
           setEstadoEjecucion({ indiceSubtarea: 0, segundos: 0, pausada: false });
           setTareaParaComenzar(null);
           setTareaEnCurso(actual);
@@ -475,6 +484,12 @@ export function VistaAgenda({
           />
         </div>
       </header>
+
+      {aviso && (
+        <p role="alert" className="shrink-0 rounded-xl border-2 border-red-400 bg-red-100 px-4 py-2 text-xl font-semibold text-red-700">
+          {aviso}
+        </p>
+      )}
 
       <main className="flex-1 min-h-0 flex flex-col justify-between max-w-4xl w-full mx-auto py-2">
         {felicitacion && (
@@ -685,10 +700,7 @@ export function VistaAgenda({
                     <button
                       type="button"
                       aria-label={`Iniciar tarea ${tarea.titulo}`}
-                      onClick={() => {
-                        setTareaParaComenzar(tarea);
-                        onIniciarTarea(tarea.id);
-                      }}
+                      onClick={() => setTareaParaComenzar(tarea)}
                       className="w-28 py-2.5 px-3 rounded-2xl border-4 border-[#C69738] bg-[#FBE7B4] hover:bg-[#F5DC9B] active:scale-[0.98] text-gray-950 text-xl shadow-sm transition cursor-pointer flex flex-col items-center justify-center gap-1 shrink-0 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                     >
                       <svg

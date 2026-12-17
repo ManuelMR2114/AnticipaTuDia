@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  aplicarTareaGuardada,
   filtrarTareasPorPeriodo,
   leerEstadoAgenda,
+  aDueAt,
   tareaDesdeApi,
   validarTarea,
   rutaAgenda,
@@ -10,46 +10,6 @@ import {
   rutaNuevaTarea,
   type TareaAgenda,
 } from './estadoAgenda';
-
-const base: TareaAgenda[] = [
-  { id: 't-1', titulo: 'Preparar materiales', diaTiempo: 'Hoy - 09:00', fechaIso: '2026-12-01' },
-  { id: 't-2', titulo: 'Desayuno', diaTiempo: 'Hoy - 10:30', fechaIso: '2026-12-01' },
-];
-
-describe('aplicarTareaGuardada', () => {
-  it('una tarea nueva se añade al principio', () => {
-    const nueva: TareaAgenda = { id: 't-9', titulo: 'Paseo', diaTiempo: 'Hoy - 12:00', fechaIso: '2026-12-01' };
-
-    expect(aplicarTareaGuardada(base, nueva).map((t) => t.id)).toEqual([
-      't-9',
-      't-1',
-      't-2',
-    ]);
-  });
-
-  it('una tarea modificada sustituye a la de su mismo id, sin duplicar', () => {
-    const editada: TareaAgenda = { id: 't-2', titulo: 'Desayuno editado', diaTiempo: 'Hoy - 11:00', fechaIso: '2026-12-01' };
-
-    const resultado = aplicarTareaGuardada(base, editada);
-
-    expect(resultado).toHaveLength(2);
-    expect(resultado[1]).toEqual(editada);
-  });
-
-  it('conserva las subtareas guardadas junto a la tarea', () => {
-    const nueva: TareaAgenda = { id: 't-9', titulo: 'Paseo', diaTiempo: 'Hoy - 12:00', fechaIso: '2026-12-01' };
-
-    const resultado = aplicarTareaGuardada(base, nueva, [
-      { id: 's-1', titulo: 'Ponerse el abrigo' },
-    ]);
-
-    expect(resultado[0].subtareas).toEqual([{ id: 's-1', titulo: 'Ponerse el abrigo' }]);
-  });
-
-  it('edge: sin tarea guardada devuelve la base tal cual', () => {
-    expect(aplicarTareaGuardada(base, undefined)).toEqual(base);
-  });
-});
 
 describe('filtrarTareasPorPeriodo', () => {
   // Martes 2026-12-01 como "hoy" de referencia.
@@ -151,6 +111,30 @@ describe('tareaDesdeApi', () => {
     expect(tarea.subtareas).toEqual([{ id: 's-1', titulo: 'Servir la leche' }]);
   });
 
+  // vitest.config fija TZ=Europe/Madrid: la API manda UTC y la agenda pinta hora local.
+  it('muestra la fecha y la hora en hora local, no en UTC', () => {
+    const tarea = tareaDesdeApi({
+      id: 't-3',
+      studentId: 'alumno-1',
+      title: 'Tarde',
+      description: null,
+      dueAt: '2026-11-12T23:30:00Z', // 00:30 del día 13 en Madrid
+      origin: 'assigned',
+      status: 'pending',
+      startedAt: null,
+      completedAt: null,
+      subtasks: [],
+    });
+
+    expect(tarea.fechaIso).toBe('2026-11-13');
+    expect(tarea.diaTiempo).toBe('2026-11-13 · 00:30');
+  });
+
+  it('aDueAt es la operación inversa: hora local del formulario a UTC', () => {
+    expect(aDueAt('2026-07-01', '09:00')).toBe('2026-07-01T07:00:00.000Z'); // verano, UTC+2
+    expect(aDueAt('2026-12-01', '09:00')).toBe('2026-12-01T08:00:00.000Z'); // invierno, UTC+1
+  });
+
   it('edge: sin fecha de entrega se ubica hoy para no desaparecer de la agenda', () => {
     const tarea = tareaDesdeApi(
       {
@@ -188,13 +172,13 @@ describe('leerEstadoAgenda', () => {
   it('acepta un estado bien formado', () => {
     const estado = leerEstadoAgenda({
       nombreAlumno: 'Leo',
-      tareaGuardada: { id: 't-1', titulo: 'Paseo', diaTiempo: 'Hoy - 12:00', fechaIso: '2026-12-01' },
-      subtareasGuardadas: [{ id: 's-1', titulo: 'Abrigo' }],
+      tareaExistente: { id: 't-1', titulo: 'Paseo', diaTiempo: 'Hoy - 12:00', fechaIso: '2026-12-01' },
+      subtareasExistentes: [{ id: 's-1', titulo: 'Abrigo' }],
     });
 
     expect(estado.nombreAlumno).toBe('Leo');
-    expect(estado.tareaGuardada?.id).toBe('t-1');
-    expect(estado.subtareasGuardadas).toHaveLength(1);
+    expect(estado.tareaExistente?.id).toBe('t-1');
+    expect(estado.subtareasExistentes).toHaveLength(1);
   });
 
   it('edge: un estado que no es un objeto se trata como vacío', () => {
@@ -203,15 +187,15 @@ describe('leerEstadoAgenda', () => {
     expect(leerEstadoAgenda(42)).toEqual({});
   });
 
-  it('edge: una tareaGuardada malformada se descarta en vez de romper la agenda', () => {
+  it('edge: una tareaExistente malformada se descarta en vez de romper la agenda', () => {
     const estado = leerEstadoAgenda({
       nombreAlumno: 'Leo',
-      tareaGuardada: { id: 't-1' },
-      subtareasGuardadas: [{ sinTitulo: true }, { id: 's-1', titulo: 'Abrigo' }],
+      tareaExistente: { id: 't-1' },
+      subtareasExistentes: [{ sinTitulo: true }, { id: 's-1', titulo: 'Abrigo' }],
     });
 
-    expect(estado.tareaGuardada).toBeUndefined();
-    expect(estado.subtareasGuardadas).toEqual([{ id: 's-1', titulo: 'Abrigo' }]);
+    expect(estado.tareaExistente).toBeUndefined();
+    expect(estado.subtareasExistentes).toEqual([{ id: 's-1', titulo: 'Abrigo' }]);
     expect(estado.nombreAlumno).toBe('Leo');
   });
 });

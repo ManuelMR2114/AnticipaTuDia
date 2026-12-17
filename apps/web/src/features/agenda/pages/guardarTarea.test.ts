@@ -1,0 +1,82 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SessionResponse } from '@agenda/shared';
+import { guardarTarea } from './guardarTarea';
+import { crearTarea, fijarSubtareas, modificarTarea } from '../../../lib/api/tasks';
+
+vi.mock('../../../lib/api/tasks', () => ({
+  crearTarea: vi.fn(),
+  modificarTarea: vi.fn(),
+  fijarSubtareas: vi.fn(),
+}));
+
+const ok = () => new Response('{}', { status: 200 });
+
+function sesionDe(role: SessionResponse['user']['role']): SessionResponse {
+  return { accessToken: 'tok', refreshToken: 'r', user: { id: 'yo', fullName: 'Yo', role } };
+}
+
+const datos = {
+  titulo: '  Desayunar ',
+  descripcion: '',
+  fecha: '2026-12-01',
+  horaInicio: '09:00',
+  subtareas: [{ id: 'local-1', titulo: 'Servir la leche' }],
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(crearTarea).mockResolvedValue(ok());
+  vi.mocked(modificarTarea).mockResolvedValue(ok());
+  vi.mocked(fijarSubtareas).mockResolvedValue(ok());
+});
+
+describe('guardarTarea', () => {
+  it('un profesional crea la tarea para el alumno de la agenda, con la hora en UTC', async () => {
+    await expect(guardarTarea(sesionDe('tutor'), 'alumno-1', undefined, datos)).resolves.toBeNull();
+
+    expect(crearTarea).toHaveBeenCalledWith('tok', {
+      title: 'Desayunar',
+      dueAt: '2026-12-01T08:00:00.000Z', // 09:00 en Madrid (TZ fijada en vitest)
+      subtasks: ['Servir la leche'],
+      studentId: 'alumno-1',
+    });
+  });
+
+  // Si el alumno mandara studentId, la API lo trataría como tarea asignada por un profesional.
+  it('el alumno crea su tarea personal sin studentId', async () => {
+    await guardarTarea(sesionDe('student'), 'yo', undefined, datos);
+
+    expect(vi.mocked(crearTarea).mock.calls[0][1]).not.toHaveProperty('studentId');
+  });
+
+  it('al modificar solo sustituye los pasos si han cambiado', async () => {
+    const original = {
+      id: 't-1',
+      titulo: 'Desayunar',
+      diaTiempo: '',
+      fechaIso: '2026-12-01',
+      subtareas: [{ id: 's-1', titulo: 'Servir la leche' }],
+    };
+
+    await guardarTarea(sesionDe('tutor'), 'alumno-1', original, datos);
+    expect(fijarSubtareas).not.toHaveBeenCalled();
+
+    await guardarTarea(sesionDe('tutor'), 'alumno-1', original, {
+      ...datos,
+      subtareas: [...datos.subtareas, { id: 'local-2', titulo: 'Recoger la mesa' }],
+    });
+    expect(fijarSubtareas).toHaveBeenCalledWith('tok', 't-1', ['Servir la leche', 'Recoger la mesa']);
+  });
+
+  it('edge: devuelve el mensaje de la API cuando rechaza la tarea', async () => {
+    vi.mocked(crearTarea).mockResolvedValue(
+      new Response(JSON.stringify({ message: 'Solo un estudiante puede crear tareas personales' }), {
+        status: 400,
+      }),
+    );
+
+    await expect(guardarTarea(sesionDe('tutor'), 'alumno-1', undefined, datos)).resolves.toBe(
+      'Solo un estudiante puede crear tareas personales',
+    );
+  });
+});

@@ -32,6 +32,22 @@ export interface AssignTaskRequest {
   subtasks?: string[];
 }
 
+/** POST /tasks. Sin studentId: tarea personal del propio alumno. */
+export interface CreateTaskRequest {
+  title: string;
+  description?: string;
+  dueAt?: ISODateString;
+  studentId?: string;
+  subtasks?: string[];
+}
+
+/** PATCH /tasks/:id. Campo ausente: no se toca; null: se borra el valor. */
+export interface UpdateTaskRequest {
+  title?: string;
+  description?: string | null;
+  dueAt?: ISODateString | null;
+}
+
 export interface AssignTaskResponse {
   taskIds: string[];
 }

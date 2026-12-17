@@ -131,7 +131,12 @@ export default function AppRouter() {
 
         <Route element={<RutaProtegida roles={[...ROLES_AGENDA]} />}>
           <Route element={<RutaAgendaPropia />}>
-            <Route path="/agenda/:estudianteId/nueva" element={<NuevaTareaPage />} />
+            <Route
+              path="/agenda/:estudianteId/nueva"
+              element={
+                <ConSesion>{(sesion) => <NuevaTareaPage sesion={sesion} />}</ConSesion>
+              }
+            />
             <Route
               path="/agenda/:estudianteId"
               element={

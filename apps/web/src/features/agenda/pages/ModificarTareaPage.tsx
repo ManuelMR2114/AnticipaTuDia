@@ -13,6 +13,7 @@ import {
   type RecurrenciaTarea,
   type SubtareaDraft,
 } from './estadoAgenda';
+import { guardarTarea } from './guardarTarea';
 
 type RecurrenciaTipo = RecurrenciaTarea;
 
@@ -122,7 +123,7 @@ interface ModificarTareaPageProps {
   sesion: SessionResponse;
 }
 
-export default function ModificarTareaPage(_props: ModificarTareaPageProps) {
+export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) {
   const { estudianteId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -171,11 +172,11 @@ export default function ModificarTareaPage(_props: ModificarTareaPageProps) {
   const [busquedaPictogramaTarea, setBusquedaPictogramaTarea] = useState('');
   const [desplegableTareaAbierto, setDesplegableTareaAbierto] = useState(false);
 
-  useEffect(() => {
-    if (pictogramaTareaId && pictogramasPorId[pictogramaTareaId] && !busquedaPictogramaTarea) {
-      setBusquedaPictogramaTarea(pictogramasPorId[pictogramaTareaId].name);
-    }
-  }, [pictogramaTareaId, pictogramasPorId, busquedaPictogramaTarea]);
+  // Con un pictograma elegido y el buscador vacío, se muestra su nombre (se
+  // deriva al pintar: el catálogo llega después de montar).
+  const textoBusquedaTarea =
+    busquedaPictogramaTarea ||
+    (pictogramaTareaId ? (pictogramasPorId[pictogramaTareaId]?.name ?? '') : '');
 
   const [recurrencia, setRecurrencia] = useState<RecurrenciaTipo>(iniciales.recurrencia);
   const [fecha, setFecha] = useState<string>(iniciales.fecha);
@@ -193,10 +194,11 @@ export default function ModificarTareaPage(_props: ModificarTareaPageProps) {
   const [desplegableSubtareaAbierto, setDesplegableSubtareaAbierto] = useState(false);
 
   const [errorForm, setErrorForm] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
 
   const resultadosTarea = useMemo(
-    () => filtrarPictogramas(catalogoPictogramas, busquedaPictogramaTarea),
-    [catalogoPictogramas, busquedaPictogramaTarea],
+    () => filtrarPictogramas(catalogoPictogramas, textoBusquedaTarea),
+    [catalogoPictogramas, textoBusquedaTarea],
   );
 
   const resultadosSubtarea = useMemo(
@@ -340,12 +342,13 @@ export default function ModificarTareaPage(_props: ModificarTareaPageProps) {
     });
   };
 
-  const guardarCambiosTarea = (e: FormEvent) => {
+  const guardarCambiosTarea = async (e: FormEvent) => {
     e.preventDefault();
     if (soloLectura) {
       navigate(-1);
       return;
     }
+    if (guardando) return;
 
     const tituloLimpio = titulo.trim();
     const errorValidacion = validarTarea(
@@ -357,31 +360,23 @@ export default function ModificarTareaPage(_props: ModificarTareaPageProps) {
       return;
     }
 
-    const etiquetaRecurrencia =
-      recurrencia === 'diaria'
-        ? 'Cada día'
-        : recurrencia === 'semanal'
-          ? 'Cada semana'
-          : recurrencia === 'mensual'
-            ? 'Cada mes'
-            : fecha;
-
-    const tareaModificada: TareaAgenda = {
-      id: tareaOriginal?.id ?? `tarea-${Date.now()}`,
+    setGuardando(true);
+    const error = await guardarTarea(sesion, estudianteId ?? '', tareaOriginal, {
       titulo: tituloLimpio,
-      diaTiempo: `${etiquetaRecurrencia} · ${horaInicio} - ${horaFin}`,
-      fechaIso: fecha,
-      descripcion: descripcion.trim() || undefined,
-      pictogramaId: pictogramaTareaId ?? undefined,
-      recurrencia,
-    };
+      descripcion,
+      fecha,
+      horaInicio,
+      subtareas,
+    });
+    setGuardando(false);
+    if (error) {
+      setErrorForm(error);
+      return;
+    }
 
+    // La agenda vuelve a pedir las tareas a la API: ya incluye los cambios.
     navigate(rutaAgenda(estudianteId ?? ''), {
-      state: {
-        nombreAlumno: state.nombreAlumno,
-        tareaGuardada: tareaModificada,
-        subtareasGuardadas: subtareas,
-      },
+      state: { nombreAlumno: state.nombreAlumno },
     });
   };
 
@@ -651,7 +646,7 @@ export default function ModificarTareaPage(_props: ModificarTareaPageProps) {
                     autoComplete="off"
                     readOnly={soloLectura}
                     disabled={soloLectura}
-                    value={busquedaPictogramaTarea}
+                    value={textoBusquedaTarea}
                     onFocus={() => {
                       if (!soloLectura) setDesplegableTareaAbierto(true);
                     }}
@@ -998,9 +993,10 @@ export default function ModificarTareaPage(_props: ModificarTareaPageProps) {
             <button
               type="submit"
               form="form-modificar-tarea"
+              disabled={guardando}
               className="px-7 py-3 rounded-2xl border-2 border-[#1B365D] bg-[#1B365D] hover:bg-[#132744] text-white text-2xl font-bold shadow-md transition cursor-pointer shrink-0"
             >
-              Guardar cambios
+              {guardando ? 'Guardando…' : 'Guardar cambios'}
             </button>
           )}
         </div>

@@ -1,4 +1,4 @@
-import type { AssignTaskRequest } from '@agenda/shared';
+import type { AssignTaskRequest, CreateTaskRequest, UpdateTaskRequest } from '@agenda/shared';
 import { apiFetch } from './client';
 
 export function asignarTarea(token: string, cuerpo: AssignTaskRequest): Promise<Response> {
@@ -17,6 +17,27 @@ export function listarAgenda(
   return apiFetch(`/tasks?${params.toString()}`, { token });
 }
 
+export function crearTarea(token: string, cuerpo: CreateTaskRequest): Promise<Response> {
+  return apiFetch('/tasks', { method: 'POST', token, body: cuerpo });
+}
+
+export function modificarTarea(token: string, id: string, cambios: UpdateTaskRequest): Promise<Response> {
+  return apiFetch(`/tasks/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: cambios });
+}
+
+/** Sustituye la secuencia completa de pasos (solo si la tarea no ha empezado). */
+export function fijarSubtareas(token: string, id: string, titles: string[]): Promise<Response> {
+  return apiFetch(`/tasks/${encodeURIComponent(id)}/subtasks`, { method: 'PUT', token, body: { titles } });
+}
+
+export function iniciarTarea(token: string, id: string): Promise<Response> {
+  return apiFetch(`/tasks/${encodeURIComponent(id)}/start`, { method: 'POST', token });
+}
+
+export function completarTarea(token: string, id: string): Promise<Response> {
+  return apiFetch(`/tasks/${encodeURIComponent(id)}/complete`, { method: 'POST', token });
+}
+
 export function eliminarTarea(token: string, id: string): Promise<Response> {
-  return apiFetch(`/tasks/${id}`, { method: 'DELETE', token });
+  return apiFetch(`/tasks/${encodeURIComponent(id)}`, { method: 'DELETE', token });
 }

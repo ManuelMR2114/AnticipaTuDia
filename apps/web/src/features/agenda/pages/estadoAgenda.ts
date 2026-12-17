@@ -1,4 +1,4 @@
-import type { Task } from '@agenda/shared';
+import type { Task, TaskStatus } from '@agenda/shared';
 
 // Contrato único de navegación de la agenda: todas las pantallas que se
 // pasan datos por location.state usan estas claves y esta lectura validada,
@@ -42,6 +42,8 @@ export interface TareaAgenda {
   pictogramaId?: string;
   recurrencia?: RecurrenciaTarea;
   subtareas?: SubtareaDraft[];
+  /** Estado en la API (solo en tareas que vienen de ella). */
+  estado?: TaskStatus;
 }
 
 export interface DatosTareaFormulario {
@@ -64,18 +66,37 @@ export function validarTarea(datos: DatosTareaFormulario, hoyIso: string): strin
 
 export type PeriodoAgenda = 'hoy' | 'semana' | 'mes';
 
-/** Convierte una Task de la API en la tarea que pinta la agenda. */
+/**
+ * Convierte una Task de la API en la tarea que pinta la agenda.
+ * dueAt llega en UTC: la fecha y la hora se muestran en la zona del
+ * navegador (recortar el texto ISO desplazaba la hora 1-2 h y, cerca de
+ * medianoche, también el día).
+ */
 export function tareaDesdeApi(task: Task, hoy: Date = new Date()): TareaAgenda {
-  const fechaIso = task.dueAt ? task.dueAt.slice(0, 10) : aFechaIso(hoy);
-  const hora = task.dueAt ? task.dueAt.slice(11, 16) : '09:00';
+  const limite = task.dueAt ? new Date(task.dueAt) : null;
+  const fechaIso = aFechaIso(limite ?? hoy);
+  const hora = limite ? aHora(limite) : '09:00';
   return {
     id: task.id,
     titulo: task.title,
-    diaTiempo: `${fechaIso} - ${hora}`,
+    diaTiempo: `${fechaIso} · ${hora}`,
     fechaIso,
     descripcion: task.description ?? undefined,
-    subtareas: (task.subtasks ?? []).map((s) => ({ id: s.id, titulo: s.title })),
+    subtareas: [...(task.subtasks ?? [])]
+      .sort((a, b) => a.position - b.position)
+      .map((s) => ({ id: s.id, titulo: s.title })),
+    estado: task.status,
   };
+}
+
+/** Hora local HH:MM. */
+function aHora(fecha: Date): string {
+  return `${String(fecha.getHours()).padStart(2, '0')}:${String(fecha.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Fecha (AAAA-MM-DD) y hora (HH:MM) locales del formulario -> instante ISO en UTC para la API. */
+export function aDueAt(fecha: string, hora: string): string {
+  return new Date(`${fecha}T${hora}`).toISOString();
 }
 
 /** Fecha local en formato AAAA-MM-DD (sin pasar por UTC). */
@@ -156,9 +177,6 @@ export interface EstadoAgenda {
   tareaExistente?: TareaAgenda;
   subtareasExistentes?: SubtareaDraft[];
   soloLectura?: boolean;
-  // Salida de los formularios hacia la agenda: lo que se acaba de guardar.
-  tareaGuardada?: TareaAgenda;
-  subtareasGuardadas?: SubtareaDraft[];
 }
 
 function esTareaAgenda(valor: unknown): valor is TareaAgenda {
@@ -199,30 +217,5 @@ export function leerEstadoAgenda(crudo: unknown): EstadoAgenda {
     subtareasExistentes: leerSubtareas(datos.subtareasExistentes),
     soloLectura:
       typeof datos.soloLectura === 'boolean' ? datos.soloLectura : undefined,
-    tareaGuardada: esTareaAgenda(datos.tareaGuardada)
-      ? datos.tareaGuardada
-      : undefined,
-    subtareasGuardadas: leerSubtareas(datos.subtareasGuardadas),
   };
-}
-
-/**
- * Aplica a la lista lo guardado en un formulario: si la tarea ya existe
- * (mismo id) la sustituye; si es nueva, la pone al principio.
- */
-export function aplicarTareaGuardada(
-  base: TareaAgenda[],
-  tareaGuardada?: TareaAgenda,
-  subtareasGuardadas?: SubtareaDraft[],
-): TareaAgenda[] {
-  if (!tareaGuardada) return base;
-
-  const tarea: TareaAgenda = subtareasGuardadas
-    ? { ...tareaGuardada, subtareas: subtareasGuardadas }
-    : tareaGuardada;
-
-  if (base.some((t) => t.id === tarea.id)) {
-    return base.map((t) => (t.id === tarea.id ? tarea : t));
-  }
-  return [tarea, ...base];
 }
