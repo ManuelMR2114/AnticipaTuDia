@@ -27,10 +27,9 @@ export class AuthController {
         private readonly auth: AuthService,
     ) { }
 
-    // Login de personal, familia y administradores.
-    // Límite generoso a propósito (pruebas del frontend y aulas tras la
-    // misma IP); endurecer antes de exponer fuera de localhost.
-    @Throttle({ default: { limit: 60, ttl: 60_000 } })
+    // Login de personal, familia y administradores. Límites (common/throttlers.ts):
+    // 60/min por cuenta y, aquí, 150/min por IP (un aula entera tras la misma IP).
+    @Throttle({ default: { limit: 150, ttl: 60_000 } })
     @Post('login')
     @HttpCode(HttpStatus.OK)
     login(
@@ -43,7 +42,7 @@ export class AuthController {
     }
 
     // Este es login para estudiantes, usa un dto distinto porque recibe un id no un email
-    @Throttle({ default: { limit: 60, ttl: 60_000 } })
+    @Throttle({ default: { limit: 150, ttl: 60_000 } })
     @Post('student/login')
     @HttpCode(200)
     loginStudent(@Body() dto: StudentLoginDto): Promise<SessionResponse> {
