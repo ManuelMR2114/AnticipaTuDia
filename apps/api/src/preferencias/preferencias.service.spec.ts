@@ -103,6 +103,19 @@ describe('PreferencesService', () => {
             ServiceUnavailableException,
         );
     });
+    /*HU 62: Hacemos el test para el correcto cambio del tipo de letra */
+    it('update guarda la fuente y conserva el resto del JSON', async () => {
+        const { service, update } = preparar({
+            perfil: { accessibility_prefs: { audio: true, text_size: 'grande' } },
+        });
+        await expect(service.update('tutor-1', 'alumno-1', { font: 'noto-sans' })).resolves.toMatchObject({
+            font: 'noto-sans',
+            textSize: 'grande',
+        });
+        expect(update).toHaveBeenCalledExactlyOnceWith({
+            accessibility_prefs: { audio: true, text_size: 'grande', font: 'noto-sans' },
+        });
+    });
 });
 
 describe('UpdatePreferencesDto', () => {
