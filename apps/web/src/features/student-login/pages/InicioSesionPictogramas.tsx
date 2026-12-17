@@ -238,13 +238,6 @@ export default function InicioSesionPictogramas({
                 >
                   Espera unos segundos antes de volver a intentarlo.
                 </div>
-              ) : error ? (
-                <div
-                  role="alert"
-                  className="w-full rounded-xl border border-red-400 bg-red-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-red-700"
-                >
-                  {error}
-                </div>
               ) : null}
             </div>
 
