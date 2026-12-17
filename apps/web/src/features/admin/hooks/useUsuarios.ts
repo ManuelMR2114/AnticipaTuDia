@@ -26,8 +26,12 @@ async function pedirUsuarios(accessToken: string): Promise<ResultadoUsuarios> {
       return { ok: false, mensaje: 'No se pudo cargar la lista de usuarios' };
     }
 
-    const datos: UserSummary[] = await response.json();
-    return { ok: true, datos };
+    const datos: unknown = await response.json();
+    // Si la API devuelve algo que no es una lista, mejor un aviso que romper la pantalla
+    if (!Array.isArray(datos)) {
+      return { ok: false, mensaje: 'La API ha devuelto un formato inesperado' };
+    }
+    return { ok: true, datos: datos as UserSummary[] };
   } catch {
     return { ok: false, mensaje: 'No se pudo conectar con el servidor' };
   }
