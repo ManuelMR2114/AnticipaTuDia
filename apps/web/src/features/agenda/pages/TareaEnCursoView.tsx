@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Pictogram } from '../../../../../../packages/shared/dist/pictograms';
+import type { Pictogram } from '@agenda/shared';
 import type { SubtareaDraft, TareaAgenda } from './estadoAgenda';
 
 export interface EstadoEjecucionTarea {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import type { SessionResponse } from '@agenda/shared';
-import type { Pictogram } from '../../../../../../packages/shared/dist/pictograms';
+import type { Pictogram } from '@agenda/shared';
 import { listarPictogramas } from '../../../lib/api/pictograms';
 import { eliminarTarea } from '../../../lib/api/tasks';
 import { leerEstadoAgenda, rutaAgenda, rutaModificarTarea } from './estadoAgenda';

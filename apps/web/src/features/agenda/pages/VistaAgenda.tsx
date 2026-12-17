@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import type { Pictogram } from '../../../../../../packages/shared/dist/pictograms';
+import type { Pictogram } from '@agenda/shared';
 import { listarPictogramas } from '../../../lib/api/pictograms';
 import { ComenzarTareaView } from './ComenzarTareaView';
 import { ConfirmarCancelarTareaView } from './ConfirmarCancelarTareaView';

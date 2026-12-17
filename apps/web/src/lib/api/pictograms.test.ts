@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Pictogram } from '../../../../../packages/shared/dist/pictograms';
+import type { Pictogram } from '@agenda/shared';
 import {
   filtrarPictogramas,
   normalizarTexto,

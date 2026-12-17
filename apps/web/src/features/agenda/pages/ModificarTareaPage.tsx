@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import type { SessionResponse } from '@agenda/shared';
-import type { Pictogram } from '../../../../../../packages/shared/dist/pictograms';
+import type { Pictogram } from '@agenda/shared';
 import { filtrarPictogramas, listarPictogramas } from '../../../lib/api/pictograms';
 import type { TareaAgenda } from './VistaAgenda';
 import {

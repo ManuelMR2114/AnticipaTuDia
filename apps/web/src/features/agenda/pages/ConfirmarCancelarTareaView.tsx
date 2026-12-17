@@ -1,4 +1,4 @@
-import type { Pictogram } from '../../../../../../packages/shared/dist/pictograms';
+import type { Pictogram } from '@agenda/shared';
 import type { TareaAgenda } from './estadoAgenda';
 
 interface ConfirmarCancelarTareaViewProps {

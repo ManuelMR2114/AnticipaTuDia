@@ -1,4 +1,4 @@
-import type { Pictogram } from '../../../../../packages/shared/dist/pictograms';
+import type { Pictogram } from '@agenda/shared';
 import { apiFetch } from './client';
 
 // Pre-login: el backend mezcla los pictogramas del alumno (su contraseña)
