@@ -8,7 +8,7 @@ import { TareaEnCursoView, type EstadoEjecucionTarea } from './TareaEnCursoView'
 import BotonCerrarSesion from '../../auth/components/BotonCerrarSesion';
 import { leerSesion } from '../../auth/session';
 import { MensajeRefuerzo } from '../../../components/ui/MensajeRefuerzo';
-import { obtenerMensajeFelicitacionAgenda, type FelicitacionAgenda, type TipoLogroAgenda} from './mensajesFelicitacionTarea';
+import { obtenerMensajeFelicitacionAgenda, type FelicitacionAgenda } from './mensajesFelicitacionTarea';
 
 export type { TareaAgenda } from './estadoAgenda';
 import type { TareaAgenda } from './estadoAgenda';
