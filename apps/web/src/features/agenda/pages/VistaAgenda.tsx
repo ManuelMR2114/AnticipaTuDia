@@ -250,10 +250,11 @@ export function VistaAgenda({
     };
   }, []);
 
-  const hoy = useMemo(() => {
+  // El día de hoy se fija al montar la vista (no en cada render).
+  const [hoy] = useState(() => {
     const ahora = new Date();
     return new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
-  }, []);
+  });
 
   const semanasMes = useMemo(() => obtenerSemanasCalendarioMesActual(), []);
 
@@ -327,22 +328,22 @@ export function VistaAgenda({
 
   const etiquetaDiaActual = useMemo(() => {
     if (periodo === 'hoy') {
-      return formatearEtiquetaDia(new Date(), true);
+      return formatearEtiquetaDia(hoy, true);
     }
     if (periodo === 'semana') {
       if (!diaSemanaSeleccionado) {
-        return formatearEtiquetaDia(new Date(), true);
+        return formatearEtiquetaDia(hoy, true);
       }
       const config = DIAS_SEMANA_CONFIG.find((d) => d.label === diaSemanaSeleccionado);
       const fechaSemana = obtenerFechaDeDiaSemanaActual(config?.dayIndex ?? 1);
       return formatearEtiquetaDia(fechaSemana);
     }
     if (diaMesSeleccionado === null) {
-      return formatearEtiquetaDia(new Date(), true);
+      return formatearEtiquetaDia(hoy, true);
     }
     const fechaMes = obtenerFechaDeDiaMesActual(diaMesSeleccionado);
     return formatearEtiquetaDia(fechaMes);
-  }, [periodo, diaSemanaSeleccionado, diaMesSeleccionado]);
+  }, [periodo, diaSemanaSeleccionado, diaMesSeleccionado, hoy]);
 
   const manejarAnadirTarea = () => {
     if (onAnadirTarea) {
@@ -385,6 +386,8 @@ export function VistaAgenda({
   if (tareaEnCurso) {
     return (
       <TareaEnCursoView
+        // Otra tarea = otro componente: su estado arranca de estadoInicial.
+        key={tareaEnCurso.id}
         tarea={tareaEnCurso}
         pictogramasPorId={pictogramasPorId as Record<string, Pictogram>}
         estadoInicial={estadoEjecucion}

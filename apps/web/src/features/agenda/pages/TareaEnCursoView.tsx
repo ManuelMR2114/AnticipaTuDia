@@ -38,12 +38,6 @@ export function TareaEnCursoView({
   const [segundos, setSegundos] = useState(estadoInicial?.segundos ?? 0);
 
   useEffect(() => {
-    setIndiceSubtarea(estadoInicial?.indiceSubtarea ?? 0);
-    setPausada(estadoInicial?.pausada ?? false);
-    setSegundos(estadoInicial?.segundos ?? 0);
-  }, [tarea.id, estadoInicial]);
-
-  useEffect(() => {
     if (pausada) return;
     const intervalo = window.setInterval(() => {
       setSegundos((prev) => prev + 1);

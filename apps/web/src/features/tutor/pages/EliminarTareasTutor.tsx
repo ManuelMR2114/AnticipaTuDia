@@ -58,7 +58,9 @@ export default function EliminarTareasTutor({ sesion }: EliminarTareasProps) {
   const [dia, setDia] = useState(hoy());
 
   const [tareas, setTareas] = useState<Task[]>([]);
-  const [cargando, setCargando] = useState(false);
+  // Clave de la última consulta que ha terminado: mientras no coincida con la
+  // actual, la lista se está cargando (sin setState síncrono en el efecto).
+  const [consultaCargada, setConsultaCargada] = useState('');
   const [errorCarga, setErrorCarga] = useState('');
   // Se incrementa para volver a pedir la lista tras eliminar
   const [version, setVersion] = useState(0);
@@ -75,7 +77,7 @@ export default function EliminarTareasTutor({ sesion }: EliminarTareasProps) {
 
     let cancelada = false;
     const { from, to } = rangoDelDia(dia);
-    setCargando(true);
+    const consulta = `${alumnoId}|${dia}|${version}`;
 
     listarAgenda(sesion.accessToken, alumnoId, from, to)
       .then(async (response) => {
@@ -98,13 +100,15 @@ export default function EliminarTareasTutor({ sesion }: EliminarTareasProps) {
         }
       })
       .finally(() => {
-        if (!cancelada) setCargando(false);
+        if (!cancelada) setConsultaCargada(consulta);
       });
 
     return () => {
       cancelada = true;
     };
   }, [sesion.accessToken, alumnoId, dia, version]);
+
+  const cargando = Boolean(alumnoId && dia) && consultaCargada !== `${alumnoId}|${dia}|${version}`;
 
   const elegirAlumno = (id: string) => {
     setAlumnoId(id);
