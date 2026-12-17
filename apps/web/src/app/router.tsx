@@ -36,9 +36,16 @@ function ConSesion({ children }: { children: (sesion: SessionResponse) => ReactN
 }
 
 // Si ya hay sesión, "/" lleva directamente al destino de ese rol.
+// Se lee la sesión en cada render de "/", no al montar el router: el router
+// no se vuelve a renderizar al navegar, y un destino calculado al arrancar
+// seguía apuntando al panel tras cerrar sesión (bucle "/" <-> panel).
+function Inicio() {
+  const sesion = leerSesion();
+  const panel = sesion ? destinoTrasLogin(sesion) : null;
+  return panel ? <Navigate to={panel} replace /> : <FlujoAcceso />;
+}
+
 export default function AppRouter() {
-  const sesionInicial = leerSesion();
-  const panel = sesionInicial ? destinoTrasLogin(sesionInicial) : null;
 
   return (
     <Suspense
@@ -164,10 +171,7 @@ export default function AppRouter() {
           </Route>
         </Route>
 
-        <Route
-          path="/"
-          element={panel ? <Navigate to={panel} replace /> : <FlujoAcceso />}
-        />
+        <Route path="/" element={<Inicio />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
