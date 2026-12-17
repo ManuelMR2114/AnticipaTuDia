@@ -13,8 +13,12 @@ function serviceWith(data: unknown) {
   const supabaseService = {
     admin: { from: () => chain({ data, error: null }) },
   };
-  return new PictogramsService(supabaseService as never);
+  return new PictogramsService(supabaseService as never, config);
 }
+
+const config = {
+  getOrThrow: () => 'pepper-de-test-de-mas-de-32-caracteres',
+} as never;
 
 type Fila = {
   id: string;
@@ -57,7 +61,7 @@ function serviceForStudent(reales: Fila[], catalogo: Fila[]) {
           : cadenaEsperable({ data: catalogo, error: null }),
     },
   };
-  return new PictogramsService(supabaseService as never);
+  return new PictogramsService(supabaseService as never, config);
 }
 
 describe('PictogramsService', () => {
@@ -111,6 +115,22 @@ describe('PictogramsService', () => {
     expect(ids).toHaveLength(9);
     expect(ids).toEqual(expect.arrayContaining(['real-1', 'real-2', 'real-3']));
     expect(new Set(ids).size).toBe(9);
+  });
+
+  // Si los señuelos cambiaran en cada petición, repetirla y quedarse con
+  // los pictogramas que siempre aparecen revelaría la contraseña.
+  it('los señuelos de un alumno son siempre los mismos', async () => {
+    const reales = [fila('real-1'), fila('real-2'), fila('real-3')];
+    const catalogo = Array.from({ length: 40 }, (_, i) => fila(`senuelo-${i}`));
+    const service = serviceForStudent(reales, catalogo);
+
+    const conjunto = async () =>
+      (await service.findByStudent('alumno-1')).map((p) => p.id).sort();
+
+    const primera = await conjunto();
+    for (let i = 0; i < 5; i++) {
+      expect(await conjunto()).toEqual(primera);
+    }
   });
 
   it('devuelve menos de 9 si el catálogo no da para tantos señuelos', async () => {
