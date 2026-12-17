@@ -84,8 +84,13 @@ export class CreateUserService {
         });
 
         if (error || !data.user) {
-            if (error?.status === 422 || error?.code === 'email_exists') {
+            // Supabase usa 422 tanto para un correo repetido como para una
+            // contraseña débil: se distingue por el código, no por el estado.
+            if (error?.code === 'email_exists' || error?.code === 'user_already_exists') {
                 throw new ConflictException('Ya existe un usuario con ese correo');
+            }
+            if (error?.code === 'weak_password') {
+                throw new BadRequestException('La contraseña no cumple la política de seguridad');
             }
             throw serviceFailure(error ?? new Error('Sin usuario creado'), this.logger, 'auth/createUser');
         }

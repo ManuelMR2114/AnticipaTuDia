@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
 import type { SupabaseService } from '../supabase/supabase.service.js';
@@ -24,14 +24,16 @@ function preparar() {
         in: vi.fn().mockResolvedValue({ data: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], error: null }),
     };
 
+    const createUser = vi.fn().mockResolvedValue({
+        data: { user: { id: USER_ID } },
+        error: null,
+    });
+
     const supabase = {
         admin: {
             auth: {
                 admin: {
-                    createUser: vi.fn().mockResolvedValue({
-                        data: { user: { id: USER_ID } },
-                        error: null,
-                    }),
+                    createUser,
                     updateUserById,
                     deleteUser,
                 },
@@ -45,7 +47,7 @@ function preparar() {
     } as unknown as ConfigService;
 
     const service = new CreateUserService(supabase, config, new UserProfilesService(supabase));
-    return { service, updateUserById, deleteUser };
+    return { service, createUser, updateUserById, deleteUser };
 }
 
 function alumnoCon(access: CreateUserDto['access']): CreateUserDto {
@@ -118,5 +120,28 @@ describe('CreateUserService.create (alumno)', () => {
         await expect(
             service.create({ fullName: 'Sin Correo', role: 'tutor', password: 'password1' } as CreateUserDto),
         ).rejects.toBeInstanceOf(BadRequestException);
+    });
+});
+
+describe('CreateUserService.create (personal)', () => {
+    const tutor = {
+        fullName: 'Ana Tutora',
+        role: 'tutor',
+        email: 'ana@colegio.es',
+        password: 'password1',
+    } as CreateUserDto;
+
+    // Supabase responde 422 en los dos casos: solo el código los distingue.
+    it.each([
+        ['weak_password', BadRequestException],
+        ['email_exists', ConflictException],
+    ])('un 422 con código %s se traduce a %o', async (code, excepcion) => {
+        const { service, createUser } = preparar();
+        createUser.mockResolvedValueOnce({
+            data: { user: null },
+            error: { status: 422, code, message: code },
+        });
+
+        await expect(service.create(tutor)).rejects.toBeInstanceOf(excepcion);
     });
 });
