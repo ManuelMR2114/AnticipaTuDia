@@ -723,7 +723,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
                       type="button"
                       disabled={soloLectura}
                       onClick={() => alternarRecurrencia(item.id)}
-                      className={`h-12 px-2 rounded-xl border-2 font-bold text-base leading-tight flex items-center justify-center text-center transition ${
+                      className={`min-h-12 px-2 py-1 rounded-xl border-2 font-bold text-base leading-tight flex items-center justify-center text-center transition ${
                         activa
                           ? 'bg-[#1B365D] text-white border-[#1B365D]'
                           : 'bg-white text-gray-900 border-gray-700 hover:bg-gray-100'
@@ -750,7 +750,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
                 disabled={soloLectura}
                 value={fecha}
                 onChange={(e) => setFecha(e.target.value)}
-                className="w-full h-12 rounded-xl border-2 border-gray-800 bg-white px-3 text-lg font-bold text-gray-900 disabled:bg-gray-100 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+                className="w-full min-h-12 rounded-xl border-2 border-gray-800 bg-white px-3 text-lg font-bold text-gray-900 disabled:bg-gray-100 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
               />
             </div>
           </div>
