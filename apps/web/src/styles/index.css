@@ -39,6 +39,20 @@
   --spacing-pic-lista: clamp(3rem, 6vh, 4rem); /* miniatura en desplegables y listas */
   --spacing-pic-lista-lg: clamp(3.5rem, 7vh, 4.5rem);
   --spacing-pic-principal: clamp(7rem, 24vh, 15rem); /* pictograma protagonista de la vista */
+
+  /* 
+     Tamaños de texto estándar de Tailwind.
+     También se multiplican por --escala-texto para que el cambio de tamaño de letra llegue a toda la app. 
+  */
+  --text-xs: calc(0.75rem * var(--escala-texto));
+  --text-sm: calc(0.875rem * var(--escala-texto));
+  --text-base: calc(1rem * var(--escala-texto));
+  --text-lg: calc(1.125rem * var(--escala-texto));
+  --text-xl: calc(1.25rem * var(--escala-texto));
+  --text-2xl: calc(1.5rem * var(--escala-texto));
+  --text-3xl: calc(1.875rem * var(--escala-texto));
+  --text-4xl: calc(2.25rem * var(--escala-texto));
+  --text-5xl: calc(3rem * var(--escala-texto));
 }
 
 @layer base {
@@ -56,6 +70,8 @@
   /* Fondo crema y fuente Sansation en toda la app; evita el scroll horizontal */
   body {
     @apply overflow-x-hidden bg-crema font-sans;
+    /* texto base (el que no lleva clase text-*) también sigue la escala */
+    font-size: calc(1rem * var(--escala-texto));
   }
 
   /* Cursor de mano en todos los botones activos */

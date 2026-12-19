@@ -39,6 +39,13 @@ const FUENTES: Opcion<Font>[] = [
   },
 ];
 
+// factor de escala de cada tamaño; debe coincidir con --escala-texto de index.css
+const ESCALA_TAMANO: Record<TextSize, number> = {
+  normal: 1,
+  grande: 1.15,
+  'muy-grande': 1.3,
+};
+
 // Colores fijos (no variables del tema): cada muestra debe enseñar su paleta
 // aunque el tutor tenga activado el alto contraste.
 const muestraPaleta = (colores: string[], borde: string) => (
@@ -117,7 +124,7 @@ function GrupoOpciones<T extends string>({
 
 const claseError = 'rounded-xl border border-red-400 bg-red-100 p-3 font-medium text-red-700';
 
-function Preferencias({ token, estudianteId }: { token: string; estudianteId: string }) {
+function Preferencias({ token, estudianteId, nombre }: { token: string; estudianteId: string, nombre?: string; }) {
   const { preferencias, errorCarga, errorGuardado, estado, cambiar } = usePreferenciasAlumno(
     token,
     estudianteId,
@@ -138,6 +145,18 @@ function Preferencias({ token, estudianteId }: { token: string; estudianteId: st
         onCambiar={(valor) => cambiar('textSize', valor)}
         claseTarjeta="size-20 bg-white"
       />
+
+      {/* Enseñamos al tutor cómo verá el texto el alumno con el tamaño elegido */}
+      <div aria-live="polite" className="rounded-2xl border border-borde bg-white p-4">
+        <p className="mb-2 text-nav font-bold text-black">Vista previa</p>
+        <p
+          style={{ fontSize: `${ESCALA_TAMANO[preferencias.textSize]}rem` }}
+          className="leading-snug text-black"
+        >
+          Así verá {nombre ?? 'el alumno'} sus tareas: «Lavarse los dientes».
+        </p>
+      </div>
+
       <GrupoOpciones
         titulo="Tipo de letra"
         nombre="tipo-letra"
@@ -185,7 +204,8 @@ export default function PerfilAlumno({ sesion }: PerfilAlumnoProps) {
       </h2>
       <h3 className="mb-[4vh] text-subtitulo italic text-black">Preferencias de accesibilidad</h3>
 
-      <Preferencias key={estudianteId} token={sesion.accessToken} estudianteId={estudianteId} />
+      <Preferencias key={estudianteId} token={sesion.accessToken} estudianteId={estudianteId} nombre={nombre} />
+    
     </div>
   );
 }
