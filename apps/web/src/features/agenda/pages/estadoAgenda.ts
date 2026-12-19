@@ -82,9 +82,15 @@ export function tareaDesdeApi(task: Task, hoy: Date = new Date()): TareaAgenda {
     diaTiempo: `${fechaIso} · ${hora}`,
     fechaIso,
     descripcion: task.description ?? undefined,
+    pictogramaId: task.pictogramId ?? undefined,
     subtareas: [...(task.subtasks ?? [])]
       .sort((a, b) => a.position - b.position)
-      .map((s) => ({ id: s.id, titulo: s.title })),
+      .map((s) => ({
+        id: s.id,
+        titulo: s.title,
+        descripcion: s.description ?? undefined,
+        pictogramaId: s.pictogramId ?? undefined,
+      })),
     estado: task.status,
   };
 }

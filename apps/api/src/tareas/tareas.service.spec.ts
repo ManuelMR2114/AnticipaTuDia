@@ -22,9 +22,10 @@ const FILA = {
     status: 'pending',
     started_at: null,
     completed_at: null,
+    pictogram_id: 'pic-deberes',
     subtasks: [
-        { id: 'b', position: 1, title: 'Resolver ejercicios', status: 'pending' },
-        { id: 'a', position: 0, title: 'Abrir el libro', status: 'pending' },
+        { id: 'b', position: 1, title: 'Resolver ejercicios', description: null, pictogram_id: null, status: 'pending' },
+        { id: 'a', position: 0, title: 'Abrir el libro', description: 'El azul', pictogram_id: 'pic-libro', status: 'pending' },
     ],
 };
 
@@ -66,7 +67,9 @@ describe('TasksService', () => {
             studentId: STUDENT_ID,
             dueAt: '2026-11-12T10:00:00+00:00',
             startedAt: null,
+            pictogramId: 'pic-deberes',
         });
+        expect(agenda[0].subtasks[0]).toMatchObject({ description: 'El azul', pictogramId: 'pic-libro' });
         expect(agenda[0].subtasks.map((s) => s.title)).toEqual(['Abrir el libro', 'Resolver ejercicios']);
     });
 
@@ -76,7 +79,11 @@ describe('TasksService', () => {
         const tarea = await servicio.create(TOKEN, {
             title: 'Hacer deberes',
             studentId: STUDENT_ID,
-            subtasks: ['Abrir el libro', 'Resolver ejercicios'],
+            pictogramId: 'pic-deberes',
+            subtasks: [
+                { title: 'Abrir el libro', description: 'El azul', pictogramId: 'pic-libro' },
+                { title: 'Resolver ejercicios' },
+            ],
         });
 
         expect(rpc).toHaveBeenCalledWith('create_task', {
@@ -84,7 +91,11 @@ describe('TasksService', () => {
             p_description: null,
             p_due_at: null,
             p_student_id: STUDENT_ID,
-            p_subtasks: ['Abrir el libro', 'Resolver ejercicios'],
+            p_subtasks: [
+                { title: 'Abrir el libro', description: 'El azul', pictogram_id: 'pic-libro' },
+                { title: 'Resolver ejercicios', description: null, pictogram_id: null },
+            ],
+            p_pictogram_id: 'pic-deberes',
         });
         expect(tarea.id).toBe(TASK_ID);
         expect(tarea.origin).toBe('assigned');
@@ -98,6 +109,17 @@ describe('TasksService', () => {
         expect(rpc).toHaveBeenCalledWith('update_task', {
             p_task_id: TASK_ID,
             p_patch: { description: null },
+        });
+    });
+
+    it('setSubtasks: envía el pictograma de cada paso', async () => {
+        const { servicio, rpc } = preparar({ rpc: { data: [] } });
+
+        await servicio.setSubtasks(TOKEN, TASK_ID, [{ title: 'Abrir el libro', pictogramId: 'pic-libro' }]);
+
+        expect(rpc).toHaveBeenCalledWith('set_subtasks', {
+            p_task_id: TASK_ID,
+            p_titles: [{ title: 'Abrir el libro', description: null, pictogram_id: 'pic-libro' }],
         });
     });
 
@@ -145,12 +167,19 @@ describe('TasksService', () => {
 
     it('setSubtaskStatus: devuelve la subtarea en el formato del contrato', async () => {
         const { servicio, rpc } = preparar({
-            rpc: { data: { id: 'a', task_id: TASK_ID, position: 0, title: 'Abrir el libro', status: 'completed' } },
+            rpc: { data: { id: 'a', task_id: TASK_ID, position: 0, title: 'Abrir el libro', description: null, pictogram_id: 'pic-libro', status: 'completed' } },
         });
 
         const subtarea = await servicio.setSubtaskStatus(TOKEN, 'a', 'completed');
 
         expect(rpc).toHaveBeenCalledWith('set_subtask_status', { p_subtask_id: 'a', p_status: 'completed' });
-        expect(subtarea).toEqual({ id: 'a', position: 0, title: 'Abrir el libro', status: 'completed' });
+        expect(subtarea).toEqual({
+            id: 'a',
+            position: 0,
+            title: 'Abrir el libro',
+            description: null,
+            pictogramId: 'pic-libro',
+            status: 'completed',
+        });
     });
 });

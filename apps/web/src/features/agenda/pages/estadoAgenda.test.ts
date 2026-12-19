@@ -103,12 +103,30 @@ describe('tareaDesdeApi', () => {
       status: 'pending',
       startedAt: null,
       completedAt: null,
-      subtasks: [{ id: 's-1', position: 0, title: 'Servir la leche', status: 'pending' }],
+      pictogramId: 'pic-desayuno',
+      subtasks: [
+        {
+          id: 's-1',
+          position: 0,
+          title: 'Servir la leche',
+          description: 'Con cuidado',
+          pictogramId: 'pic-leche',
+          status: 'pending',
+        },
+      ],
     });
 
     expect(tarea.titulo).toBe('Desayunar');
     expect(tarea.fechaIso).toBe('2026-12-01');
-    expect(tarea.subtareas).toEqual([{ id: 's-1', titulo: 'Servir la leche' }]);
+    expect(tarea.pictogramaId).toBe('pic-desayuno');
+    expect(tarea.subtareas).toEqual([
+      {
+        id: 's-1',
+        titulo: 'Servir la leche',
+        descripcion: 'Con cuidado',
+        pictogramaId: 'pic-leche',
+      },
+    ]);
   });
 
   // vitest.config fija TZ=Europe/Madrid: la API manda UTC y la agenda pinta hora local.
@@ -123,6 +141,7 @@ describe('tareaDesdeApi', () => {
       status: 'pending',
       startedAt: null,
       completedAt: null,
+      pictogramId: null,
       subtasks: [],
     });
 
@@ -147,6 +166,7 @@ describe('tareaDesdeApi', () => {
         status: 'pending',
         startedAt: null,
         completedAt: null,
+        pictogramId: null,
         subtasks: [],
       },
       new Date(2026, 11, 3),

@@ -19,7 +19,7 @@ describe('asignarTarea', () => {
     const cuerpo: AssignTaskRequest = {
       studentIds: ['alumno-1'],
       title: 'Desayunar',
-      subtasks: ['Servir la leche'],
+      subtasks: [{ title: 'Servir la leche' }],
     };
 
     await asignarTarea('tok', cuerpo);

@@ -1,4 +1,10 @@
-import type { AssignTaskRequest, CreateTaskRequest, UpdateTaskRequest } from '@agenda/shared';
+import type {
+  AssignTaskRequest,
+  CreateTaskRequest,
+  SetSubtasksRequest,
+  SubtaskInput,
+  UpdateTaskRequest,
+} from '@agenda/shared';
 import { apiFetch } from './client';
 
 export function asignarTarea(token: string, cuerpo: AssignTaskRequest): Promise<Response> {
@@ -26,8 +32,9 @@ export function modificarTarea(token: string, id: string, cambios: UpdateTaskReq
 }
 
 /** Sustituye la secuencia completa de pasos (solo si la tarea no ha empezado). */
-export function fijarSubtareas(token: string, id: string, titles: string[]): Promise<Response> {
-  return apiFetch(`/tasks/${encodeURIComponent(id)}/subtasks`, { method: 'PUT', token, body: { titles } });
+export function fijarSubtareas(token: string, id: string, subtasks: SubtaskInput[]): Promise<Response> {
+  const cuerpo: SetSubtasksRequest = { subtasks };
+  return apiFetch(`/tasks/${encodeURIComponent(id)}/subtasks`, { method: 'PUT', token, body: cuerpo });
 }
 
 export function iniciarTarea(token: string, id: string): Promise<Response> {

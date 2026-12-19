@@ -364,6 +364,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
     const error = await guardarTarea(sesion, estudianteId ?? '', tareaOriginal, {
       titulo: tituloLimpio,
       descripcion,
+      pictogramaId: pictogramaTareaId,
       fecha,
       horaInicio,
       subtareas,
@@ -446,6 +447,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
             </label>
             <textarea
               id="descripcion-subtarea"
+              maxLength={500}
               rows={2}
               readOnly={soloLectura}
               disabled={soloLectura}

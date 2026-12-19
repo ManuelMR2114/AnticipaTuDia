@@ -1,3 +1,4 @@
+import { Type } from 'class-transformer';
 import {
     ArrayMaxSize,
     IsArray,
@@ -5,8 +6,11 @@ import {
     IsNotEmpty,
     IsOptional,
     IsString,
+    IsUUID,
     MaxLength,
+    ValidateNested,
 } from 'class-validator';
+import { SubtaskInputDto } from './subtask-input.dto.js';
 
 /**
  * Contenido común de una tarea nueva. Los límites de longitud son del API (la base de
@@ -28,12 +32,15 @@ export class TaskContentDto {
     @IsISO8601()
     dueAt?: string;
 
+    @IsOptional()
+    @IsUUID()
+    pictogramId?: string;
+
     /** HU-17: pasos de la tarea, EN ORDEN. */
     @IsOptional()
     @IsArray()
     @ArrayMaxSize(30)
-    @IsString({ each: true })
-    @IsNotEmpty({ each: true })
-    @MaxLength(200, { each: true })
-    subtasks?: string[];
+    @ValidateNested({ each: true })
+    @Type(() => SubtaskInputDto)
+    subtasks?: SubtaskInputDto[];
 }

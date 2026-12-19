@@ -4,7 +4,7 @@ import {
     Logger,
     NotFoundException,
 } from '@nestjs/common';
-import type { Subtask, Task, TaskOrigin, TaskStatus } from '@agenda/shared';
+import type { Subtask, SubtaskInput, Task, TaskOrigin, TaskStatus } from '@agenda/shared';
 import { dbFailure } from '../common/rpc-error.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
 import type { AgendaQueryDto } from './agenda-query.dto.js';
@@ -17,6 +17,8 @@ interface SubtaskRow {
     id: string;
     position: number;
     title: string;
+    description: string | null;
+    pictogram_id: string | null;
     status: TaskStatus;
 }
 
@@ -30,19 +32,29 @@ interface TaskRow {
     status: TaskStatus;
     started_at: string | null;
     completed_at: string | null;
+    pictogram_id: string | null;
     subtasks: SubtaskRow[] | null;
 }
 
 /** Misma forma que devuelve la función SQL get_agenda, para que todo el API sea uniforme. */
 const TASK_COLUMNS =
     'id, student_id, title, description, due_at, origin, status, started_at, completed_at, ' +
-    'subtasks(id, position, title, status)';
+    'pictogram_id, subtasks(id, position, title, description, pictogram_id, status)';
 
 const toSubtask = (fila: SubtaskRow): Subtask => ({
     id: fila.id,
     position: fila.position,
     title: fila.title,
+    description: fila.description,
+    pictogramId: fila.pictogram_id,
     status: fila.status,
+});
+
+/** Paso del contrato -> formato que esperan las funciones SQL. */
+const toSubtaskParam = (paso: SubtaskInput) => ({
+    title: paso.title,
+    description: paso.description ?? null,
+    pictogram_id: paso.pictogramId ?? null,
 });
 
 const toTask = (fila: TaskRow): Task => ({
@@ -55,6 +67,7 @@ const toTask = (fila: TaskRow): Task => ({
     status: fila.status,
     startedAt: fila.started_at,
     completedAt: fila.completed_at,
+    pictogramId: fila.pictogram_id,
     subtasks: [...(fila.subtasks ?? [])]
         .sort((a, b) => a.position - b.position)
         .map(toSubtask),
@@ -111,7 +124,8 @@ export class TasksService {
             p_description: dto.description ?? null,
             p_due_at: dto.dueAt ?? null,
             p_student_id: dto.studentId ?? null,
-            p_subtasks: dto.subtasks ?? [],
+            p_subtasks: (dto.subtasks ?? []).map(toSubtaskParam),
+            p_pictogram_id: dto.pictogramId ?? null,
         });
         if (error) throw dbFailure(error, this.logger, 'create_task');
 
@@ -125,20 +139,22 @@ export class TasksService {
             p_title: dto.title,
             p_description: dto.description ?? null,
             p_due_at: dto.dueAt ?? null,
-            p_subtasks: dto.subtasks ?? [],
+            p_subtasks: (dto.subtasks ?? []).map(toSubtaskParam),
+            p_pictogram_id: dto.pictogramId ?? null,
         });
         if (error) throw dbFailure(error, this.logger, 'create_task_for_students');
 
         return { taskIds: data as string[] };
     }
 
-    /** HU-15: modifica título, descripción o fecha límite. */
+    /** HU-15: modifica título, descripción, fecha límite o pictograma. */
     async update(token: string, id: string, dto: UpdateTaskDto): Promise<Task> {
         // Solo viajan las claves presentes; null significa "borrar el valor".
         const parche: Record<string, string | null> = {};
         if (dto.title !== undefined) parche.title = dto.title;
         if (dto.description !== undefined) parche.description = dto.description;
         if (dto.dueAt !== undefined) parche.due_at = dto.dueAt;
+        if (dto.pictogramId !== undefined) parche.pictogram_id = dto.pictogramId;
 
         if (Object.keys(parche).length === 0) {
             throw new BadRequestException('No hay nada que modificar');
@@ -160,10 +176,10 @@ export class TasksService {
     }
 
     /** HU-17: sustituye la secuencia de subtareas (solo si la tarea no ha empezado). */
-    async setSubtasks(token: string, id: string, titles: string[]): Promise<Subtask[]> {
+    async setSubtasks(token: string, id: string, pasos: SubtaskInput[]): Promise<Subtask[]> {
         const { data, error } = await this.db(token).rpc('set_subtasks', {
             p_task_id: id,
-            p_titles: titles,
+            p_titles: pasos.map(toSubtaskParam),
         });
         if (error) throw dbFailure(error, this.logger, 'set_subtasks');
 

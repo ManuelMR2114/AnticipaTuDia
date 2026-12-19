@@ -1,14 +1,15 @@
-import type { SessionResponse } from '@agenda/shared';
+import type { SessionResponse, SubtaskInput } from '@agenda/shared';
 import { crearTarea, fijarSubtareas, modificarTarea } from '../../../lib/api/tasks';
 import { aDueAt, type SubtareaDraft, type TareaAgenda } from './estadoAgenda';
 
 /**
  * Lo que el formulario de tarea guarda en la API. La API todavía no tiene
- * recurrencia, hora de fin ni pictograma: esos campos no viajan.
+ * recurrencia ni hora de fin: esos campos no viajan.
  */
 export interface DatosTareaGuardar {
   titulo: string;
   descripcion: string;
+  pictogramaId: string | null;
   fecha: string;
   horaInicio: string;
   subtareas: SubtareaDraft[];
@@ -31,8 +32,30 @@ export async function mensajeErrorTarea(response: Response, generico: string): P
   return generico;
 }
 
-function mismosPasos(a: string[], b: string[]): boolean {
-  return a.length === b.length && a.every((titulo, i) => titulo === b[i]);
+/** Pasos del formulario -> contrato de la API. Los pasos sin título se descartan. */
+function aPasos(subtareas: SubtareaDraft[]): SubtaskInput[] {
+  return subtareas
+    .filter((s) => s.titulo.trim() !== '')
+    .map((s) => {
+      const descripcion = s.descripcion?.trim();
+      return {
+        title: s.titulo.trim(),
+        ...(descripcion ? { description: descripcion } : {}),
+        ...(s.pictogramaId ? { pictogramId: s.pictogramaId } : {}),
+      };
+    });
+}
+
+function mismosPasos(a: SubtaskInput[], b: SubtaskInput[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every(
+      (paso, i) =>
+        paso.title === b[i].title &&
+        paso.description === b[i].description &&
+        paso.pictogramId === b[i].pictogramId,
+    )
+  );
 }
 
 /**
@@ -49,7 +72,7 @@ export async function guardarTarea(
   const titulo = datos.titulo.trim();
   const descripcion = datos.descripcion.trim();
   const dueAt = aDueAt(datos.fecha, datos.horaInicio);
-  const pasos = datos.subtareas.map((s) => s.titulo.trim()).filter((t) => t !== '');
+  const pasos = aPasos(datos.subtareas);
 
   try {
     if (!original) {
@@ -57,6 +80,7 @@ export async function guardarTarea(
         title: titulo,
         dueAt,
         ...(descripcion ? { description: descripcion } : {}),
+        ...(datos.pictogramaId ? { pictogramId: datos.pictogramaId } : {}),
         ...(pasos.length > 0 ? { subtasks: pasos } : {}),
         // El alumno crea tareas para sí mismo; un profesional, para el alumno de la agenda.
         ...(sesion.user.role !== 'student' ? { studentId: estudianteId } : {}),
@@ -68,12 +92,12 @@ export async function guardarTarea(
       title: titulo,
       description: descripcion || null,
       dueAt,
+      pictogramId: datos.pictogramaId,
     });
     if (!respuesta.ok) return mensajeErrorTarea(respuesta, 'No se pudo guardar la tarea.');
 
     // Los pasos se sustituyen solo si han cambiado: la API lo rechaza en tareas ya empezadas.
-    const pasosAntes = (original.subtareas ?? []).map((s) => s.titulo);
-    if (!mismosPasos(pasosAntes, pasos)) {
+    if (!mismosPasos(aPasos(original.subtareas ?? []), pasos)) {
       const respuestaPasos = await fijarSubtareas(token, original.id, pasos);
       if (!respuestaPasos.ok) {
         return mensajeErrorTarea(

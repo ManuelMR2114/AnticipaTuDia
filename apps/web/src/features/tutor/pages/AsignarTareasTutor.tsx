@@ -74,7 +74,7 @@ export default function AsignarTareasTutor({ sesion }: AsignarTareasProps) {
       // La hora se interpreta en la zona horaria del navegador y viaja en ISO 8601
       dueAt: new Date(`${fecha}T${hora}`).toISOString(),
       ...(catalogo?.descripcion ? { description: catalogo.descripcion } : {}),
-      ...(catalogo?.pasos?.length ? { subtasks: catalogo.pasos } : {}),
+      ...(catalogo?.pasos?.length ? { subtasks: catalogo.pasos.map((title) => ({ title })) } : {}),
     };
 
     setError('');

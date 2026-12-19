@@ -278,6 +278,7 @@ export default function NuevaTareaPage({ sesion, volverA }: NuevaTareaPageProps)
     const error = await guardarTarea(sesion, estudianteId ?? '', tareaExistente ?? undefined, {
       titulo: tituloLimpio,
       descripcion,
+      pictogramaId: pictogramaTareaId,
       fecha,
       horaInicio,
       subtareas,
@@ -361,6 +362,7 @@ export default function NuevaTareaPage({ sesion, volverA }: NuevaTareaPageProps)
             </label>
             <textarea
               id="descripcion-subtarea"
+              maxLength={500}
               rows={2}
               value={descripcionSubtarea}
               onChange={(e) => setDescripcionSubtarea(e.target.value)}

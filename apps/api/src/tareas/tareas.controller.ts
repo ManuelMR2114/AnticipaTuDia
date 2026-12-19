@@ -135,7 +135,7 @@ export class TasksController {
         @Param('id', ParseUUIDPipe) id: string,
         @Body() dto: SetSubtasksDto,
     ): Promise<Subtask[]> {
-        return this.tasks.setSubtasks(token, id, dto.titles);
+        return this.tasks.setSubtasks(token, id, dto.subtasks);
     }
 
     /** HU-18: confirmación de inicio. Solo el alumno. */

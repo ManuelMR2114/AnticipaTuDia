@@ -1,11 +1,12 @@
-import { ArrayMaxSize, IsArray, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, IsArray, ValidateNested } from 'class-validator';
+import { SubtaskInputDto } from './subtask-input.dto.js';
 
 /** HU-17: la secuencia COMPLETA de pasos (sustituye a la anterior). [] la vacía. */
 export class SetSubtasksDto {
     @IsArray()
     @ArrayMaxSize(30)
-    @IsString({ each: true })
-    @IsNotEmpty({ each: true })
-    @MaxLength(200, { each: true })
-    titles!: string[];
+    @ValidateNested({ each: true })
+    @Type(() => SubtaskInputDto)
+    subtasks!: SubtaskInputDto[];
 }

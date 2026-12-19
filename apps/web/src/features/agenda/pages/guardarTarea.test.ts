@@ -18,6 +18,7 @@ function sesionDe(role: SessionResponse['user']['role']): SessionResponse {
 const datos = {
   titulo: '  Desayunar ',
   descripcion: '',
+  pictogramaId: null,
   fecha: '2026-12-01',
   horaInicio: '09:00',
   subtareas: [{ id: 'local-1', titulo: 'Servir la leche' }],
@@ -37,7 +38,7 @@ describe('guardarTarea', () => {
     expect(crearTarea).toHaveBeenCalledWith('tok', {
       title: 'Desayunar',
       dueAt: '2026-12-01T08:00:00.000Z', // 09:00 en Madrid (TZ fijada en vitest)
-      subtasks: ['Servir la leche'],
+      subtasks: [{ title: 'Servir la leche' }],
       studentId: 'alumno-1',
     });
   });
@@ -65,7 +66,48 @@ describe('guardarTarea', () => {
       ...datos,
       subtareas: [...datos.subtareas, { id: 'local-2', titulo: 'Recoger la mesa' }],
     });
-    expect(fijarSubtareas).toHaveBeenCalledWith('tok', 't-1', ['Servir la leche', 'Recoger la mesa']);
+    expect(fijarSubtareas).toHaveBeenCalledWith('tok', 't-1', [
+      { title: 'Servir la leche' },
+      { title: 'Recoger la mesa' },
+    ]);
+  });
+
+  it('al crear envía el pictograma de la tarea y el pictograma y la descripción de cada paso', async () => {
+    await guardarTarea(sesionDe('tutor'), 'alumno-1', undefined, {
+      ...datos,
+      pictogramaId: 'pic-desayuno',
+      subtareas: [
+        { id: 'l-1', titulo: 'Servir la leche', descripcion: 'Con cuidado', pictogramaId: 'pic-leche' },
+        { id: 'l-2', titulo: 'Recoger la mesa' },
+      ],
+    });
+
+    expect(vi.mocked(crearTarea).mock.calls[0][1]).toMatchObject({
+      pictogramId: 'pic-desayuno',
+      subtasks: [
+        { title: 'Servir la leche', description: 'Con cuidado', pictogramId: 'pic-leche' },
+        { title: 'Recoger la mesa' },
+      ],
+    });
+  });
+
+  it('al modificar, cambiar solo el pictograma de un paso también se guarda', async () => {
+    const original = {
+      id: 't-1',
+      titulo: 'Desayunar',
+      diaTiempo: '',
+      fechaIso: '2026-12-01',
+      subtareas: [{ id: 's-1', titulo: 'Servir la leche', pictogramaId: 'pic-leche' }],
+    };
+
+    await guardarTarea(sesionDe('tutor'), 'alumno-1', original, {
+      ...datos,
+      subtareas: [{ id: 's-1', titulo: 'Servir la leche', pictogramaId: 'pic-pan' }],
+    });
+
+    expect(fijarSubtareas).toHaveBeenCalledWith('tok', 't-1', [
+      { title: 'Servir la leche', pictogramId: 'pic-pan' },
+    ]);
   });
 
   it('edge: devuelve el mensaje de la API cuando rechaza la tarea', async () => {

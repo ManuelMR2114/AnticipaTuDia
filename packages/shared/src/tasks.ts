@@ -8,7 +8,16 @@ export interface Subtask {
   id: string;
   position: number;
   title: string;
+  description: string | null;
+  pictogramId: string | null;
   status: TaskStatus;
+}
+
+/** Paso de una tarea al crearla o reestructurarla; el orden es el de la lista. */
+export interface SubtaskInput {
+  title: string;
+  description?: string;
+  pictogramId?: string;
 }
 
 export interface Task {
@@ -21,6 +30,7 @@ export interface Task {
   status: TaskStatus;
   startedAt: ISODateString | null;
   completedAt: ISODateString | null;
+  pictogramId: string | null;
   subtasks: Subtask[];
 }
 
@@ -29,7 +39,8 @@ export interface AssignTaskRequest {
   title: string;
   description?: string;
   dueAt?: ISODateString;
-  subtasks?: string[];
+  pictogramId?: string;
+  subtasks?: SubtaskInput[];
 }
 
 /** POST /tasks. Sin studentId: tarea personal del propio alumno. */
@@ -38,7 +49,8 @@ export interface CreateTaskRequest {
   description?: string;
   dueAt?: ISODateString;
   studentId?: string;
-  subtasks?: string[];
+  pictogramId?: string;
+  subtasks?: SubtaskInput[];
 }
 
 /** PATCH /tasks/:id. Campo ausente: no se toca; null: se borra el valor. */
@@ -46,6 +58,12 @@ export interface UpdateTaskRequest {
   title?: string;
   description?: string | null;
   dueAt?: ISODateString | null;
+  pictogramId?: string | null;
+}
+
+/** PUT /tasks/:id/subtasks. Secuencia completa: sustituye a la anterior. */
+export interface SetSubtasksRequest {
+  subtasks: SubtaskInput[];
 }
 
 export interface AssignTaskResponse {

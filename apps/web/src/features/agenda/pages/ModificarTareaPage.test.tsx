@@ -82,6 +82,7 @@ describe('ModificarTareaPage', () => {
         title: 'Desayunar',
         description: null,
         dueAt: new Date('2099-12-01T09:00').toISOString(),
+        pictogramId: null,
       }),
     );
     // Los pasos no han cambiado: no se sustituyen.
