@@ -23,6 +23,7 @@ const GestionRolesAdmin = lazy(
 
 // Igual con el panel del tutor: solo se descarga cuando entra en /tutor.
 const PanelTutor = lazy(() => import('../features/tutor/pages/PanelTutor'));
+const CrearTareasTutor = lazy(() => import('../features/tutor/pages/CrearTareasTutor'));
 const AsignarTareasTutor = lazy(() => import('../features/tutor/pages/AsignarTareasTutor'));
 const EliminarTareasTutor = lazy(() => import('../features/tutor/pages/EliminarTareasTutor'));
 const VisualizaAlumnosTutor = lazy(() => import('../features/tutor/pages/VisualizacionAlumnos'));
@@ -92,6 +93,12 @@ export default function AppRouter() {
           <Route element={<PanelTutor />}>
             <Route index element={<Navigate to="tareas/asignar" replace />} />
             <Route
+              path="tareas/crear"
+              element={
+                <ConSesion>{(sesion) => <CrearTareasTutor sesion={sesion} />}</ConSesion>
+              }
+            />
+            <Route
               path="tareas/asignar"
               element={
                 <ConSesion>{(sesion) => <AsignarTareasTutor sesion={sesion} />}</ConSesion>
@@ -120,6 +127,16 @@ export default function AppRouter() {
             />
 
           </Route>
+
+          {/* HU-65: mismo formulario que la agenda, a pantalla completa (fuera del layout del panel). */}
+          <Route
+            path="tareas/crear/:estudianteId"
+            element={
+              <ConSesion>
+                {(sesion) => <NuevaTareaPage sesion={sesion} volverA="/tutor/tareas/crear" />}
+              </ConSesion>
+            }
+          />
         </Route>
 
         <Route

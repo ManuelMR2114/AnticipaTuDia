@@ -57,9 +57,14 @@ function PictogramaThumb({ pic, size = 'sm' }: { pic?: Pictogram; size?: 'sm' | 
 
 interface NuevaTareaPageProps {
   sesion: SessionResponse;
+  /**
+   * Ruta a la que volver tras guardar (HU-65: el tutor crea tareas desde su
+   * panel). Sin ella, se vuelve a la agenda del alumno, como hasta ahora.
+   */
+  volverA?: string;
 }
 
-export default function NuevaTareaPage({ sesion }: NuevaTareaPageProps) {
+export default function NuevaTareaPage({ sesion, volverA }: NuevaTareaPageProps) {
   const { estudianteId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -283,6 +288,13 @@ export default function NuevaTareaPage({ sesion }: NuevaTareaPageProps) {
       return;
     }
 
+    if (volverA) {
+      navigate(volverA, {
+        state: { tareaCreadaPara: state.nombreAlumno ?? 'el alumno' },
+      });
+      return;
+    }
+
     // La agenda vuelve a pedir las tareas a la API: ya incluye la recién guardada.
     navigate(rutaAgenda(estudianteId ?? ''), {
       state: { nombreAlumno: state.nombreAlumno },
@@ -487,6 +499,7 @@ export default function NuevaTareaPage({ sesion }: NuevaTareaPageProps) {
           />
           <h1 className="text-[42px] font-bold text-gray-900">
             {esModificarTarea ? 'Modificar tarea' : 'Nueva tarea'}
+            {volverA && state.nombreAlumno ? ` para ${state.nombreAlumno}` : ''}
           </h1>
         </div>
       </header>
