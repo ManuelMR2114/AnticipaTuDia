@@ -223,52 +223,7 @@ export default function InicioSesionPatron({
             </p>
           </div>
 
-          <div className="mb-[2vh] flex min-h-[48px] w-[32vw] min-w-[300px] flex-col gap-2">
-            {/* Con 401 ya se muestra el mensaje de ayuda: no se repite el aviso */}
-            {error && !ayudaLogin && (
-              <div role="alert" className="w-full rounded-xl border border-red-400 bg-red-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-red-700 text-center">
-                {error}
-              </div>
-            )}
-            {ayudaLogin ? (
-              <MensajeRefuerzo
-                variante="ayuda"
-                titulo={ayudaLogin.titulo}
-                descripcion={ayudaLogin.descripcion}
-                pictogramaSrc={ayudaLogin.pictogramaSrc}
-                pictogramaAlt={ayudaLogin.pictogramaAlt}
-                textoBoton={ayudaLogin.textoBoton}
-                onAccion={() => {
-                  setAyudaLogin(null);
-                  setError('');
-                  setPatron([]);
-                }}
-              />
-            ) : espera.bloqueado ? (
-              <div
-                role="status"
-                className="w-full rounded-xl border border-amber-500 bg-amber-100 px-4 py-3 text-center text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-amber-900"
-              >
-                {espera.segundosRestantes
-                  ? `Espera ${espera.segundosRestantes} segundos antes de intentarlo otra vez.`
-                  : 'Espera unos segundos antes de intentarlo otra vez.'}
-              </div>
-            ) : error ? (
-              <div
-                role="alert"
-                className="w-full rounded-xl border border-red-400 bg-red-100 px-4 py-3 text-center text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-red-700"
-              >
-                {error}
-              </div>
-            ) : null}
-
-            {cargando && (
-              <p role="status" className="mt-2 text-center text-subtitulo text-black">
-                Comprobando...
-              </p>
-            )}
-
-          </div>
+         
 
           <div className="flex w-[32vw] min-w-[300px] justify-center">
             <div
@@ -334,6 +289,47 @@ export default function InicioSesionPatron({
                 );
               })}
             </div>
+          </div>
+
+           <div className="mb-[2vh] flex min-h-[48px] w-[32vw] min-w-[300px] flex-col gap-2">
+            {/* Con 401 ya se muestra el mensaje de ayuda: no se repite el aviso */}
+            {error && !ayudaLogin && (
+              <div role="alert" className="w-full rounded-xl border border-red-400 bg-red-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-red-700 text-center">
+                {error}
+              </div>
+            )}
+            {ayudaLogin ? (
+              <MensajeRefuerzo
+                variante="ayuda"
+                titulo={ayudaLogin.titulo}
+                descripcion={ayudaLogin.descripcion}
+                pictogramaSrc={ayudaLogin.pictogramaSrc}
+                pictogramaAlt={ayudaLogin.pictogramaAlt}
+                textoBoton={ayudaLogin.textoBoton}
+                iconoBoton={ayudaLogin.iconoBoton}
+                onAccion={() => {
+                  setAyudaLogin(null);
+                  setError('');
+                  setPatron([]);
+                }}
+              />
+            ) : espera.bloqueado ? (
+              <div
+                role="status"
+                className="w-full rounded-xl border border-amber-500 bg-amber-100 px-4 py-3 text-center text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-amber-900"
+              >
+                {espera.segundosRestantes
+                  ? `Espera ${espera.segundosRestantes} segundos antes de intentarlo otra vez.`
+                  : 'Espera unos segundos antes de intentarlo otra vez.'}
+              </div>
+            ) : null}
+
+            {cargando && (
+              <p role="status" className="mt-2 text-center text-subtitulo text-black">
+                Comprobando...
+              </p>
+            )}
+
           </div>
         </div>
       </main>

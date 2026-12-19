@@ -7,7 +7,7 @@ import { ConfirmarCancelarTareaView } from './ConfirmarCancelarTareaView';
 import { TareaEnCursoView, type EstadoEjecucionTarea } from './TareaEnCursoView';
 import BotonCerrarSesion from '../../auth/components/BotonCerrarSesion';
 import { leerSesion } from '../../auth/session';
-import { MensajeRefuerzo } from '../../../components/ui/MensajeRefuerzo';
+import { PantallaFelicitacion } from './PantallaFelicitacion';
 import { obtenerMensajeFelicitacionAgenda, type FelicitacionAgenda } from './mensajesFelicitacionTarea';
 
 export type { TareaAgenda } from './estadoAgenda';
@@ -444,6 +444,22 @@ export function VistaAgenda({
     );
   }
 
+  // Al terminar una tarea se muestra la felicitación a pantalla completa
+  if (felicitacion) {
+    return (
+      <PantallaFelicitacion
+        titulo={felicitacion.titulo}
+        descripcion={felicitacion.descripcion}
+        icono={felicitacion.icono}
+        iconoBoton={felicitacion.iconoBoton}
+        pictogramaSrc={felicitacion.pictogramaSrc}
+        pictogramaAlt={felicitacion.pictogramaAlt}
+        textoBoton={felicitacion.textoBoton}
+        onContinuar={() => setFelicitacion(null)}
+      />
+    );
+  }
+
   return (
     <div className="h-screen w-screen overflow-hidden bg-[#F7F4E9] flex flex-col justify-between p-6 select-none">
       <header className="flex items-center justify-between w-full shrink-0 h-28">
@@ -495,19 +511,6 @@ export function VistaAgenda({
       )}
 
       <main className="flex-1 min-h-0 flex flex-col justify-between max-w-4xl w-full mx-auto py-2">
-        {felicitacion && (
-          <div className="mb-3 w-full shrink-0 px-2">
-            <MensajeRefuerzo
-              variante="felicitacion"
-              titulo={felicitacion.titulo}
-              descripcion={felicitacion.descripcion}
-              pictogramaSrc={felicitacion.pictogramaSrc}
-              pictogramaAlt={felicitacion.pictogramaAlt}
-              textoBoton={felicitacion.textoBoton}
-              onAccion={() => setFelicitacion(null)}
-            />
-          </div>
-        )}
         <div className="w-full flex items-center justify-between gap-4 shrink-0 min-h-[60px] px-2 mb-2">
           <div className="min-w-0">
             {!modoSelectorDias && (

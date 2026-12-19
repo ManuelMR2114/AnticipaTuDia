@@ -215,15 +215,17 @@ export default function InicioSesionPictogramas({
             </p>
           </div>
 
+
+
            {/* Error y aviso de espera */}
             <div className="mb-[2vh] flex w-full max-w-[560px] shrink-0 flex-col items-center gap-2">
-              {/* Con 401 ya se muestra el mensaje de ayuda: no se repite el aviso */}
+            {/* Con 401 ya se muestra el mensaje de ayuda: no se repite el aviso */}
             {error && !ayudaLogin && (
                 <div role="alert" className="w-full rounded-xl border border-red-400 bg-red-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-red-700">
                   {error}
                 </div>
               )}
-              {ayudaLogin ? (
+            {ayudaLogin ? (
                 <MensajeRefuerzo
                   variante="ayuda"
                   titulo={ayudaLogin.titulo}
@@ -231,6 +233,7 @@ export default function InicioSesionPictogramas({
                   pictogramaSrc={ayudaLogin.pictogramaSrc}
                   pictogramaAlt={ayudaLogin.pictogramaAlt}
                   textoBoton={ayudaLogin.textoBoton}
+                  iconoBoton={ayudaLogin.iconoBoton}
                   onAccion={() => {
                     setAyudaLogin(null);
                     setError('');
@@ -244,15 +247,9 @@ export default function InicioSesionPictogramas({
                 >
                   Espera unos segundos antes de volver a intentarlo.
                 </div>
-              ) : error ? (
-                <div
-                  role="alert"
-                  className="w-full rounded-xl border border-red-400 bg-red-100 px-4 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold leading-snug text-red-700"
-                >
-                  {error}
-                </div>
               ) : null}
             </div>
+
 
           {/* Filtro por nombre de pictograma */}
           {!cargando_pictogramas && pictogramas.length > 0 && (
@@ -351,6 +348,7 @@ export default function InicioSesionPictogramas({
                 })}
             </div>
           )}
+
 
         </div>
       </main>

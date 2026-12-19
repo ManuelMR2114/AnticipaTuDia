@@ -1,15 +1,16 @@
 import type { Pictogram } from '@agenda/shared';
 import { filtrarPictogramas, listarPictogramas } from '../../../lib/api/pictograms';
+import type { IconoRefuerzo } from '../../../components/ui/IconoRefuerzo';
+import type { MensajeRefuerzoProps } from '../../../components/ui/MensajeRefuerzo';
 
 export type TipoLogroAgenda = 'tarea_completada';
 
-export interface FelicitacionAgenda {
-  titulo: string;
-  descripcion: string;
-  pictogramaSrc: string;
-  pictogramaAlt: string;
-  textoBoton: string;
-}
+export type FelicitacionAgenda = Required<
+  Pick<
+    MensajeRefuerzoProps,
+    'titulo' | 'descripcion' | 'icono' | 'iconoBoton' | 'pictogramaSrc' | 'pictogramaAlt' | 'textoBoton'
+  >
+>;
 
 export async function obtenerPictogramaConfeti(): Promise<{ src: string; alt: string }> {
   try {
@@ -68,6 +69,8 @@ export async function obtenerMensajeFelicitacionAgenda(
 
       titulo: '¡Muy bien hecho!',
       descripcion: `${detalle} Vas por buen camino.`,
+      icono: 'tick',
+      iconoBoton: 'siguiente',
       pictogramaSrc: src,
       pictogramaAlt: alt,
       textoBoton: 'Siguiente tarea',
@@ -84,12 +87,13 @@ export async function obtenerMensajeFelicitacionAgenda(
   }
 
   return {
-
     titulo: '¡Felicidades por tu esfuerzo!',
     descripcion: `${detalleTarea} Ya puedes pasar a lo siguiente.`,
+    icono: 'trofeo',
+    iconoBoton: 'siguiente',
     pictogramaSrc: src,
     pictogramaAlt: alt,
     textoBoton: 'Continuar',
-
   };
+
 }
