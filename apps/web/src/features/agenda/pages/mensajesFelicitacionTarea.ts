@@ -1,6 +1,5 @@
 import type { Pictogram } from '@agenda/shared';
 import { filtrarPictogramas, listarPictogramas } from '../../../lib/api/pictograms';
-import type { IconoRefuerzo } from '../../../components/ui/IconoRefuerzo';
 import type { MensajeRefuerzoProps } from '../../../components/ui/MensajeRefuerzo';
 
 export type TipoLogroAgenda = 'tarea_completada';

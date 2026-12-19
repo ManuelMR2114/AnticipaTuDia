@@ -1,6 +1,5 @@
 import type { Pictogram } from '@agenda/shared';
 import { filtrarPictogramas, listarPictogramas } from '../../lib/api/pictograms';
-import type { IconoRefuerzo } from '../../components/ui/IconoRefuerzo';
 import type { MensajeRefuerzoProps } from '../../components/ui/MensajeRefuerzo';
 
 // Esto es para definir el mensaje de ayuda dependiendo del método de acceso que se utilice

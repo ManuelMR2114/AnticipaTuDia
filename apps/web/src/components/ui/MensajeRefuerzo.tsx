@@ -105,6 +105,7 @@ export function MensajeRefuerzo({
           )}
           <span>{titulo}</span>
         </p>
+        <p className="leading-relaxed">{descripcion}</p>
 
         {onAccion && textoBoton ? (
           <div className="pt-2">
