@@ -28,6 +28,7 @@ interface TaskRow {
     title: string;
     description: string | null;
     due_at: string | null;
+    ends_at: string | null;
     origin: TaskOrigin;
     status: TaskStatus;
     started_at: string | null;
@@ -38,7 +39,7 @@ interface TaskRow {
 
 /** Misma forma que devuelve la función SQL get_agenda, para que todo el API sea uniforme. */
 const TASK_COLUMNS =
-    'id, student_id, title, description, due_at, origin, status, started_at, completed_at, ' +
+    'id, student_id, title, description, due_at, ends_at, origin, status, started_at, completed_at, ' +
     'pictogram_id, subtasks(id, position, title, description, pictogram_id, status)';
 
 const toSubtask = (fila: SubtaskRow): Subtask => ({
@@ -63,6 +64,7 @@ const toTask = (fila: TaskRow): Task => ({
     title: fila.title,
     description: fila.description,
     dueAt: fila.due_at,
+    endsAt: fila.ends_at,
     origin: fila.origin,
     status: fila.status,
     startedAt: fila.started_at,
@@ -123,6 +125,7 @@ export class TasksService {
             p_title: dto.title,
             p_description: dto.description ?? null,
             p_due_at: dto.dueAt ?? null,
+            p_ends_at: dto.endsAt ?? null,
             p_student_id: dto.studentId ?? null,
             p_subtasks: (dto.subtasks ?? []).map(toSubtaskParam),
             p_pictogram_id: dto.pictogramId ?? null,
@@ -139,6 +142,7 @@ export class TasksService {
             p_title: dto.title,
             p_description: dto.description ?? null,
             p_due_at: dto.dueAt ?? null,
+            p_ends_at: dto.endsAt ?? null,
             p_subtasks: (dto.subtasks ?? []).map(toSubtaskParam),
             p_pictogram_id: dto.pictogramId ?? null,
         });
@@ -147,13 +151,14 @@ export class TasksService {
         return { taskIds: data as string[] };
     }
 
-    /** HU-15: modifica título, descripción, fecha límite o pictograma. */
+    /** HU-15: modifica título, descripción, fecha límite, hora de fin o pictograma. */
     async update(token: string, id: string, dto: UpdateTaskDto): Promise<Task> {
         // Solo viajan las claves presentes; null significa "borrar el valor".
         const parche: Record<string, string | null> = {};
         if (dto.title !== undefined) parche.title = dto.title;
         if (dto.description !== undefined) parche.description = dto.description;
         if (dto.dueAt !== undefined) parche.due_at = dto.dueAt;
+        if (dto.endsAt !== undefined) parche.ends_at = dto.endsAt;
         if (dto.pictogramId !== undefined) parche.pictogram_id = dto.pictogramId;
 
         if (Object.keys(parche).length === 0) {

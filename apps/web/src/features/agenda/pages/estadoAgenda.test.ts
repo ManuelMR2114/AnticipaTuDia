@@ -99,6 +99,7 @@ describe('tareaDesdeApi', () => {
       title: 'Desayunar',
       description: null,
       dueAt: '2026-12-01T09:00:00.000Z',
+      endsAt: '2026-12-01T10:30:00.000Z',
       origin: 'assigned',
       status: 'pending',
       startedAt: null,
@@ -118,6 +119,7 @@ describe('tareaDesdeApi', () => {
 
     expect(tarea.titulo).toBe('Desayunar');
     expect(tarea.fechaIso).toBe('2026-12-01');
+    expect(tarea.diaTiempo).toBe('2026-12-01 · 10:00 - 11:30'); // hora de Madrid
     expect(tarea.pictogramaId).toBe('pic-desayuno');
     expect(tarea.subtareas).toEqual([
       {
@@ -125,6 +127,7 @@ describe('tareaDesdeApi', () => {
         titulo: 'Servir la leche',
         descripcion: 'Con cuidado',
         pictogramaId: 'pic-leche',
+        estado: 'pending',
       },
     ]);
   });
@@ -137,6 +140,7 @@ describe('tareaDesdeApi', () => {
       title: 'Tarde',
       description: null,
       dueAt: '2026-11-12T23:30:00Z', // 00:30 del día 13 en Madrid
+      endsAt: null,
       origin: 'assigned',
       status: 'pending',
       startedAt: null,
@@ -162,6 +166,7 @@ describe('tareaDesdeApi', () => {
         title: 'Sin fecha',
         description: null,
         dueAt: null,
+        endsAt: null,
         origin: 'personal',
         status: 'pending',
         startedAt: null,

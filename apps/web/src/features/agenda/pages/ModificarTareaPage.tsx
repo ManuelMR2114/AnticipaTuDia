@@ -10,12 +10,9 @@ import {
   rutaAgenda,
   rutaBorrarTarea,
   validarTarea,
-  type RecurrenciaTarea,
   type SubtareaDraft,
 } from './estadoAgenda';
 import { guardarTarea } from './guardarTarea';
-
-type RecurrenciaTipo = RecurrenciaTarea;
 
 export type { SubtareaDraft } from './estadoAgenda';
 
@@ -40,7 +37,6 @@ function parsearDatosInicialesTarea(
   fechaInicial?: string,
 ): {
   titulo: string;
-  recurrencia: RecurrenciaTipo;
   fecha: string;
   horaInicio: string;
   horaFin: string;
@@ -49,30 +45,22 @@ function parsearDatosInicialesTarea(
   if (!tarea) {
     return {
       titulo: '',
-      recurrencia: 'puntual',
       fecha: fechaPorDefecto,
       horaInicio: '09:00',
       horaFin: '10:00',
     };
   }
 
-  let recurrencia: RecurrenciaTipo = tarea?.recurrencia ?? 'puntual';
   let fecha = tarea?.fechaIso || fechaPorDefecto;
   let horaInicio = '09:00';
   let horaFin = '10:00';
 
   const partes = tarea.diaTiempo.split('·').map((p) => p.trim());
-  const parteFechaORec = partes[0] ?? '';
+  const parteFecha = partes[0] ?? '';
   const parteHoras = partes[1] ?? partes[0] ?? '';
 
-  if (/cada d[ií]a/i.test(parteFechaORec)) {
-    recurrencia = 'diaria';
-  } else if (/cada semana/i.test(parteFechaORec)) {
-    recurrencia = 'semanal';
-  } else if (/cada mes/i.test(parteFechaORec)) {
-    recurrencia = 'mensual';
-  } else if (/^\d{4}-\d{2}-\d{2}$/.test(parteFechaORec)) {
-    fecha = parteFechaORec;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(parteFecha)) {
+    fecha = parteFecha;
   }
 
   const horasMatch = parteHoras.match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/);
@@ -90,7 +78,6 @@ function parsearDatosInicialesTarea(
 
   return {
     titulo: tarea.titulo,
-    recurrencia,
     fecha,
     horaInicio,
     horaFin,
@@ -178,7 +165,6 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
     busquedaPictogramaTarea ||
     (pictogramaTareaId ? (pictogramasPorId[pictogramaTareaId]?.name ?? '') : '');
 
-  const [recurrencia, setRecurrencia] = useState<RecurrenciaTipo>(iniciales.recurrencia);
   const [fecha, setFecha] = useState<string>(iniciales.fecha);
   const [horaInicio, setHoraInicio] = useState(iniciales.horaInicio);
   const [horaFin, setHoraFin] = useState(iniciales.horaFin);
@@ -217,11 +203,6 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
       return item ? { subtarea: item, indiceGlobal: inicio + i } : null;
     });
   }, [subtareas, paginaSegura]);
-
-  const alternarRecurrencia = (tipo: Exclude<RecurrenciaTipo, 'puntual'>) => {
-    if (soloLectura) return;
-    setRecurrencia((actual) => (actual === tipo ? 'puntual' : tipo));
-  };
 
   const abrirPantallaCrearSubtarea = () => {
     if (soloLectura) return;
@@ -367,6 +348,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
       pictogramaId: pictogramaTareaId,
       fecha,
       horaInicio,
+      horaFin,
       subtareas,
     });
     setGuardando(false);
@@ -707,54 +689,22 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-            <div className="sm:col-span-7">
-              <span className="block text-xl font-bold text-gray-900 mb-1">Recurrencia</span>
-              <div className="grid grid-cols-3 gap-2">
-                {(
-                  [
-                    { id: 'diaria', etiqueta: 'Cada día' },
-                    { id: 'semanal', etiqueta: 'Cada semana' },
-                    { id: 'mensual', etiqueta: 'Cada mes' },
-                  ] as const
-                ).map((item) => {
-                  const activa = recurrencia === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      disabled={soloLectura}
-                      onClick={() => alternarRecurrencia(item.id)}
-                      className={`min-h-12 px-2 py-1 rounded-xl border-2 font-bold text-base leading-tight flex items-center justify-center text-center transition ${
-                        activa
-                          ? 'bg-[#1B365D] text-white border-[#1B365D]'
-                          : 'bg-white text-gray-900 border-gray-700 hover:bg-gray-100'
-                      } ${soloLectura ? 'opacity-70 cursor-default' : 'cursor-pointer'}`}
-                    >
-                      {item.etiqueta}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="sm:col-span-5">
-              <label
-                htmlFor="fecha-tarea"
-                className="block text-xl font-bold text-gray-900 mb-1"
-              >
-                Fecha
-              </label>
-              <input
-                id="fecha-tarea"
-                type="date"
-                readOnly={soloLectura}
-                disabled={soloLectura}
-                value={fecha}
-                onChange={(e) => setFecha(e.target.value)}
-                className="w-full min-h-12 rounded-xl border-2 border-gray-800 bg-white px-3 text-lg font-bold text-gray-900 disabled:bg-gray-100 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
-              />
-            </div>
+          <div>
+            <label
+              htmlFor="fecha-tarea"
+              className="block text-xl font-bold text-gray-900 mb-1"
+            >
+              Fecha
+            </label>
+            <input
+              id="fecha-tarea"
+              type="date"
+              readOnly={soloLectura}
+              disabled={soloLectura}
+              value={fecha}
+              onChange={(e) => setFecha(e.target.value)}
+              className="w-full min-h-12 rounded-xl border-2 border-gray-800 bg-white px-3 text-lg font-bold text-gray-900 disabled:bg-gray-100 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">

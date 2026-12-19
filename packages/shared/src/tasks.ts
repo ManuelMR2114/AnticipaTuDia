@@ -25,7 +25,10 @@ export interface Task {
   studentId: string;
   title: string;
   description: string | null;
+  /** Inicio de la tarea. */
   dueAt: ISODateString | null;
+  /** Hora de fin; siempre posterior a dueAt. */
+  endsAt: ISODateString | null;
   origin: TaskOrigin;
   status: TaskStatus;
   startedAt: ISODateString | null;
@@ -39,6 +42,7 @@ export interface AssignTaskRequest {
   title: string;
   description?: string;
   dueAt?: ISODateString;
+  endsAt?: ISODateString;
   pictogramId?: string;
   subtasks?: SubtaskInput[];
 }
@@ -48,6 +52,7 @@ export interface CreateTaskRequest {
   title: string;
   description?: string;
   dueAt?: ISODateString;
+  endsAt?: ISODateString;
   studentId?: string;
   pictogramId?: string;
   subtasks?: SubtaskInput[];
@@ -58,6 +63,7 @@ export interface UpdateTaskRequest {
   title?: string;
   description?: string | null;
   dueAt?: ISODateString | null;
+  endsAt?: ISODateString | null;
   pictogramId?: string | null;
 }
 

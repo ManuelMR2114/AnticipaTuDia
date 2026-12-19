@@ -3,6 +3,7 @@ import type {
   CreateTaskRequest,
   SetSubtasksRequest,
   SubtaskInput,
+  TaskStatus,
   UpdateTaskRequest,
 } from '@agenda/shared';
 import { apiFetch } from './client';
@@ -41,6 +42,16 @@ export function iniciarTarea(token: string, id: string): Promise<Response> {
   return apiFetch(`/tasks/${encodeURIComponent(id)}/start`, { method: 'POST', token });
 }
 
+/** El alumno marca un paso como iniciado o completado (la tarea debe haber empezado). */
+export function marcarSubtarea(token: string, subtaskId: string, status: TaskStatus): Promise<Response> {
+  return apiFetch(`/tasks/subtasks/${encodeURIComponent(subtaskId)}/status`, {
+    method: 'PATCH',
+    token,
+    body: { status },
+  });
+}
+
+/** La API la rechaza si quedan pasos sin completar. */
 export function completarTarea(token: string, id: string): Promise<Response> {
   return apiFetch(`/tasks/${encodeURIComponent(id)}/complete`, { method: 'POST', token });
 }

@@ -21,6 +21,7 @@ const datos = {
   pictogramaId: null,
   fecha: '2026-12-01',
   horaInicio: '09:00',
+  horaFin: '10:30',
   subtareas: [{ id: 'local-1', titulo: 'Servir la leche' }],
 };
 
@@ -38,6 +39,7 @@ describe('guardarTarea', () => {
     expect(crearTarea).toHaveBeenCalledWith('tok', {
       title: 'Desayunar',
       dueAt: '2026-12-01T08:00:00.000Z', // 09:00 en Madrid (TZ fijada en vitest)
+      endsAt: '2026-12-01T09:30:00.000Z',
       subtasks: [{ title: 'Servir la leche' }],
       studentId: 'alumno-1',
     });

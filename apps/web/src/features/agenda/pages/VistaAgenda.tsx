@@ -34,8 +34,10 @@ interface VistaAgendaProps {
   onVolver: () => void;
   /** El alumno confirma que empieza la tarea (botón «Empezar», HU-18). */
   onIniciarTarea: (tareaId: string) => void;
-  /** El alumno termina la tarea (HU-19). */
-  onCompletarTarea?: (tareaId: string) => void;
+  /** El alumno avanza al paso siguiente: el actual queda hecho (HU-19). */
+  onCompletarPaso?: (tareaId: string, subtareaId: string) => void;
+  /** El alumno termina la tarea (HU-19). Devuelve false si no se ha podido guardar. */
+  onCompletarTarea?: (tareaId: string) => Promise<boolean>;
   /** Aviso de error de la última acción (iniciar o terminar). */
   aviso?: string;
   onVerDetalleTarea?: (tarea: TareaAgenda) => void;
@@ -198,6 +200,7 @@ export function VistaAgenda({
   nombreAlumno,
   tareas,
   onIniciarTarea,
+  onCompletarPaso,
   onCompletarTarea,
   aviso,
   onVerDetalleTarea,
@@ -228,6 +231,7 @@ export function VistaAgenda({
     undefined,
   );
   const [tareaACancelar, setTareaACancelar] = useState<TareaAgenda | null>(null);
+  const [finalizando, setFinalizando] = useState(false);
   const [felicitacion, setFelicitacion] = useState<FelicitacionAgenda | null>(null);
 
   useEffect(() => {
@@ -391,16 +395,17 @@ export function VistaAgenda({
         tarea={tareaEnCurso}
         pictogramasPorId={pictogramasPorId as Record<string, Pictogram>}
         estadoInicial={estadoEjecucion}
+        finalizando={finalizando}
+        onCompletarPaso={(subtareaId) => onCompletarPaso?.(tareaEnCurso.id, subtareaId)}
         onFinalizarTarea={async () => {
-          const tareaCompletada = tareaEnCurso;
-          setEstadoEjecucion(undefined);
-          setTareaEnCurso(null);
-          onCompletarTarea?.(tareaCompletada.id);
-
-          const msg = await obtenerMensajeFelicitacionAgenda(
-            'tarea_completada',
-            tareaCompletada?.titulo,
-          );
+          setFinalizando(true);
+          const guardada = (await onCompletarTarea?.(tareaEnCurso.id)) ?? true;
+          // Solo se felicita si se ha guardado; si no, la agenda muestra el aviso.
+          const msg = guardada
+            ? await obtenerMensajeFelicitacionAgenda('tarea_completada', tareaEnCurso.titulo)
+            : null;
+          setFinalizando(false);
+          limpiarFlujoEjecucion();
           setFelicitacion(msg);
         }}
         onCancelar={(estadoActual) => {

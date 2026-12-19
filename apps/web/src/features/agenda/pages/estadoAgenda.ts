@@ -29,6 +29,8 @@ export interface SubtareaDraft {
   titulo: string;
   descripcion?: string;
   pictogramaId?: string;
+  /** Estado en la API (solo en pasos que vienen de ella). */
+  estado?: TaskStatus;
 }
 
 export type RecurrenciaTarea = 'puntual' | 'diaria' | 'semanal' | 'mensual';
@@ -36,7 +38,7 @@ export type RecurrenciaTarea = 'puntual' | 'diaria' | 'semanal' | 'mensual';
 export interface TareaAgenda {
   id: string;
   titulo: string;
-  diaTiempo: string; // Ej: "Hoy - 10:00" (solo para mostrar)
+  diaTiempo: string; // Ej: "2026-12-01 · 09:00 - 10:00"
   fechaIso: string; // Fecha real (AAAA-MM-DD) con la que se filtra por periodo
   descripcion?: string;
   pictogramaId?: string;
@@ -75,7 +77,8 @@ export type PeriodoAgenda = 'hoy' | 'semana' | 'mes';
 export function tareaDesdeApi(task: Task, hoy: Date = new Date()): TareaAgenda {
   const limite = task.dueAt ? new Date(task.dueAt) : null;
   const fechaIso = aFechaIso(limite ?? hoy);
-  const hora = limite ? aHora(limite) : '09:00';
+  const inicio = limite ? aHora(limite) : '09:00';
+  const hora = task.endsAt ? `${inicio} - ${aHora(new Date(task.endsAt))}` : inicio;
   return {
     id: task.id,
     titulo: task.title,
@@ -90,6 +93,7 @@ export function tareaDesdeApi(task: Task, hoy: Date = new Date()): TareaAgenda {
         titulo: s.title,
         descripcion: s.description ?? undefined,
         pictogramaId: s.pictogramId ?? undefined,
+        estado: s.status,
       })),
     estado: task.status,
   };

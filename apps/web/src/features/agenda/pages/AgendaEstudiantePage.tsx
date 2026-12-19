@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import type { SessionResponse, Task } from '@agenda/shared';
 import { VistaAgenda } from './VistaAgenda';
@@ -10,7 +10,7 @@ import {
   type TareaAgenda,
 } from './estadoAgenda';
 import { mensajeErrorTarea } from './guardarTarea';
-import { completarTarea, iniciarTarea, listarAgenda } from '../../../lib/api/tasks';
+import { completarTarea, iniciarTarea, listarAgenda, marcarSubtarea } from '../../../lib/api/tasks';
 
 interface AgendaEstudiantePageProps {
   sesion: SessionResponse;
@@ -30,6 +30,8 @@ export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePagePro
   const [aviso, setAviso] = useState('');
   // Se incrementa para volver a pedir la agenda tras un cambio.
   const [version, setVersion] = useState(0);
+  // Los pasos y el final esperan a que el inicio esté guardado: la API los rechaza antes.
+  const inicioEnCurso = useRef<Promise<unknown>>(Promise.resolve());
 
   useEffect(() => {
     if (!estudianteId) return;
@@ -68,18 +70,23 @@ export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePagePro
     };
   }, [estudianteId, sesion.accessToken, version]);
 
-  /** Lanza una acción sobre una tarea y, si va bien, recarga la agenda. */
-  const ejecutar = async (peticion: () => Promise<Response>, generico: string) => {
+  /** Lanza una acción sobre una tarea y, si va bien, recarga la agenda. Devuelve si se guardó. */
+  const ejecutar = async (
+    peticion: () => Promise<Response>,
+    generico: string,
+  ): Promise<boolean> => {
     try {
       const respuesta = await peticion();
       if (!respuesta.ok) {
         setAviso(await mensajeErrorTarea(respuesta, generico));
-        return;
+        return false;
       }
       setAviso('');
       setVersion((v) => v + 1);
+      return true;
     } catch {
       setAviso('No se pudo conectar con el servidor.');
+      return false;
     }
   };
 
@@ -88,19 +95,34 @@ export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePagePro
   const alIniciar = (tareaId: string) => {
     const tarea = tareas.find((t) => t.id === tareaId);
     if (!esAlumno || tarea?.estado !== 'pending') return;
-    void ejecutar(
+    inicioEnCurso.current = ejecutar(
       () => iniciarTarea(sesion.accessToken, tareaId),
       'No se pudo marcar la tarea como empezada.',
     );
   };
 
-  const alCompletar = (tareaId: string) => {
+  const alCompletarPaso = (tareaId: string, subtareaId: string) => {
     const tarea = tareas.find((t) => t.id === tareaId);
-    if (!esAlumno || !tarea || tarea.estado === 'completed') return;
-    void ejecutar(
-      () => completarTarea(sesion.accessToken, tareaId),
-      'No se pudo marcar la tarea como terminada.',
-    );
+    if (!esAlumno || tarea?.estado === 'completed') return;
+    // Si falla no se interrumpe al alumno: al finalizar se vuelven a enviar los pendientes.
+    inicioEnCurso.current
+      .then(() => marcarSubtarea(sesion.accessToken, subtareaId, 'completed'))
+      .catch(() => {});
+  };
+
+  const alCompletar = async (tareaId: string): Promise<boolean> => {
+    const tarea = tareas.find((t) => t.id === tareaId);
+    if (!esAlumno || !tarea || tarea.estado === 'completed') return true;
+    await inicioEnCurso.current;
+    return ejecutar(async () => {
+      // La API no deja terminar una tarea con pasos pendientes.
+      for (const paso of tarea.subtareas ?? []) {
+        if (paso.estado === 'completed') continue;
+        const respuesta = await marcarSubtarea(sesion.accessToken, paso.id, 'completed');
+        if (!respuesta.ok) return respuesta;
+      }
+      return completarTarea(sesion.accessToken, tareaId);
+    }, 'No se pudo marcar la tarea como terminada.');
   };
 
   if (cargando && tareas.length === 0) {
@@ -140,6 +162,7 @@ export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePagePro
         })
       }
       onIniciarTarea={alIniciar}
+      onCompletarPaso={alCompletarPaso}
       onCompletarTarea={alCompletar}
       onVerDetalleTarea={(tarea) => {
         navigate(rutaModificarTarea(estudianteId ?? ''), {

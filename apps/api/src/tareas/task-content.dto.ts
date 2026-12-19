@@ -32,6 +32,11 @@ export class TaskContentDto {
     @IsISO8601()
     dueAt?: string;
 
+    /** Hora de fin, ISO 8601. La base de datos exige que sea posterior a dueAt. */
+    @IsOptional()
+    @IsISO8601()
+    endsAt?: string;
+
     @IsOptional()
     @IsUUID()
     pictogramId?: string;

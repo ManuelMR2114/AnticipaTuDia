@@ -2,16 +2,14 @@ import type { SessionResponse, SubtaskInput } from '@agenda/shared';
 import { crearTarea, fijarSubtareas, modificarTarea } from '../../../lib/api/tasks';
 import { aDueAt, type SubtareaDraft, type TareaAgenda } from './estadoAgenda';
 
-/**
- * Lo que el formulario de tarea guarda en la API. La API todavía no tiene
- * recurrencia ni hora de fin: esos campos no viajan.
- */
+/** Lo que el formulario de tarea guarda en la API. */
 export interface DatosTareaGuardar {
   titulo: string;
   descripcion: string;
   pictogramaId: string | null;
   fecha: string;
   horaInicio: string;
+  horaFin: string;
   subtareas: SubtareaDraft[];
 }
 
@@ -72,6 +70,7 @@ export async function guardarTarea(
   const titulo = datos.titulo.trim();
   const descripcion = datos.descripcion.trim();
   const dueAt = aDueAt(datos.fecha, datos.horaInicio);
+  const endsAt = aDueAt(datos.fecha, datos.horaFin);
   const pasos = aPasos(datos.subtareas);
 
   try {
@@ -79,6 +78,7 @@ export async function guardarTarea(
       const respuesta = await crearTarea(token, {
         title: titulo,
         dueAt,
+        endsAt,
         ...(descripcion ? { description: descripcion } : {}),
         ...(datos.pictogramaId ? { pictogramId: datos.pictogramaId } : {}),
         ...(pasos.length > 0 ? { subtasks: pasos } : {}),
@@ -92,6 +92,7 @@ export async function guardarTarea(
       title: titulo,
       description: descripcion || null,
       dueAt,
+      endsAt,
       pictogramId: datos.pictogramaId,
     });
     if (!respuesta.ok) return mensajeErrorTarea(respuesta, 'No se pudo guardar la tarea.');

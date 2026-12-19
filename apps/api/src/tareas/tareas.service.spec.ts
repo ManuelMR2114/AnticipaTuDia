@@ -18,6 +18,7 @@ const FILA = {
     title: 'Hacer deberes',
     description: null,
     due_at: '2026-11-12T10:00:00+00:00',
+    ends_at: '2026-11-12T11:00:00+00:00',
     origin: 'assigned',
     status: 'pending',
     started_at: null,
@@ -66,6 +67,7 @@ describe('TasksService', () => {
             id: TASK_ID,
             studentId: STUDENT_ID,
             dueAt: '2026-11-12T10:00:00+00:00',
+            endsAt: '2026-11-12T11:00:00+00:00',
             startedAt: null,
             pictogramId: 'pic-deberes',
         });
@@ -79,6 +81,8 @@ describe('TasksService', () => {
         const tarea = await servicio.create(TOKEN, {
             title: 'Hacer deberes',
             studentId: STUDENT_ID,
+            dueAt: '2026-11-12T10:00:00Z',
+            endsAt: '2026-11-12T11:00:00Z',
             pictogramId: 'pic-deberes',
             subtasks: [
                 { title: 'Abrir el libro', description: 'El azul', pictogramId: 'pic-libro' },
@@ -89,7 +93,8 @@ describe('TasksService', () => {
         expect(rpc).toHaveBeenCalledWith('create_task', {
             p_title: 'Hacer deberes',
             p_description: null,
-            p_due_at: null,
+            p_due_at: '2026-11-12T10:00:00Z',
+            p_ends_at: '2026-11-12T11:00:00Z',
             p_student_id: STUDENT_ID,
             p_subtasks: [
                 { title: 'Abrir el libro', description: 'El azul', pictogram_id: 'pic-libro' },
@@ -104,11 +109,11 @@ describe('TasksService', () => {
     it('update: solo envía las claves recibidas y null significa borrar', async () => {
         const { servicio, rpc } = preparar();
 
-        await servicio.update(TOKEN, TASK_ID, { description: null });
+        await servicio.update(TOKEN, TASK_ID, { description: null, endsAt: '2026-11-12T11:00:00Z' });
 
         expect(rpc).toHaveBeenCalledWith('update_task', {
             p_task_id: TASK_ID,
-            p_patch: { description: null },
+            p_patch: { description: null, ends_at: '2026-11-12T11:00:00Z' },
         });
     });
 

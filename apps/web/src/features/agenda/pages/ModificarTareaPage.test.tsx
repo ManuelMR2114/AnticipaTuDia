@@ -27,7 +27,7 @@ const sesion: SessionResponse = {
 const tarea = {
   id: 'tarea-1',
   titulo: 'Desayunar',
-  diaTiempo: '2099-12-01 · 09:00',
+  diaTiempo: '2099-12-01 · 09:00 - 11:30',
   fechaIso: '2099-12-01',
   subtareas: [{ id: 's-1', titulo: 'Servir la leche' }],
 };
@@ -82,6 +82,7 @@ describe('ModificarTareaPage', () => {
         title: 'Desayunar',
         description: null,
         dueAt: new Date('2099-12-01T09:00').toISOString(),
+        endsAt: new Date('2099-12-01T11:30').toISOString(),
         pictogramId: null,
       }),
     );

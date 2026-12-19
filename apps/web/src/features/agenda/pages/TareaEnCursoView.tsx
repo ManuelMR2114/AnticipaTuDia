@@ -12,7 +12,11 @@ interface TareaEnCursoViewProps {
   tarea: TareaAgenda;
   pictogramasPorId?: Record<string, Pictogram>;
   estadoInicial?: EstadoEjecucionTarea;
+  /** El alumno pasa al paso siguiente: el actual queda hecho. */
+  onCompletarPaso?: (subtareaId: string) => void;
   onFinalizarTarea: () => void;
+  /** Se está guardando el final de la tarea: evita pulsar dos veces. */
+  finalizando?: boolean;
   onCancelar: (estadoActual: EstadoEjecucionTarea) => void;
 }
 
@@ -27,7 +31,9 @@ export function TareaEnCursoView({
   tarea,
   pictogramasPorId = {},
   estadoInicial,
+  onCompletarPaso,
   onFinalizarTarea,
+  finalizando = false,
   onCancelar,
 }: TareaEnCursoViewProps) {
   const subtareas: SubtareaDraft[] = tarea.subtareas ?? [];
@@ -141,9 +147,10 @@ export function TareaEnCursoView({
             <button
               type="button"
               disabled={!mostrarSiguiente}
-              onClick={() =>
-                setIndiceSubtarea((prev) => Math.min(subtareas.length - 1, prev + 1))
-              }
+              onClick={() => {
+                if (subtareaActiva) onCompletarPaso?.(subtareaActiva.id);
+                setIndiceSubtarea((prev) => Math.min(subtareas.length - 1, prev + 1));
+              }}
               className={`w-28 py-1.5 px-3 rounded-xl bg-white text-gray-900 border-2 border-gray-800 text-sm font-bold transition ${
                 mostrarSiguiente
                   ? 'hover:bg-gray-100 active:scale-[0.98] cursor-pointer'
@@ -166,6 +173,7 @@ export function TareaEnCursoView({
 
             <button
               type="button"
+              disabled={finalizando}
               onClick={() =>
                 onCancelar({
                   indiceSubtarea,
@@ -183,7 +191,7 @@ export function TareaEnCursoView({
           <div className="flex items-center justify-center pt-0.5">
             <button
               type="button"
-              disabled={!esUltimoPaso}
+              disabled={!esUltimoPaso || finalizando}
               onClick={onFinalizarTarea}
               className={`w-64 py-3 px-6 rounded-xl bg-[#95C2B2] text-gray-950 border-2 border-[#6A9988] text-2xl font-extrabold shadow-xs transition ${
                 esUltimoPaso
@@ -191,7 +199,7 @@ export function TareaEnCursoView({
                   : 'invisible pointer-events-none'
               }`}
             >
-              Finalizar
+              {finalizando ? 'Guardando…' : 'Finalizar'}
             </button>
           </div>
         </div>

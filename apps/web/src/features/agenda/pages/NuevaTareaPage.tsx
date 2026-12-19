@@ -8,12 +8,9 @@ import {
   leerEstadoAgenda,
   rutaAgenda,
   validarTarea,
-  type RecurrenciaTarea,
   type SubtareaDraft,
 } from './estadoAgenda';
 import { guardarTarea } from './guardarTarea';
-
-type RecurrenciaTipo = RecurrenciaTarea;
 
 export type { SubtareaDraft } from './estadoAgenda';
 
@@ -111,7 +108,6 @@ export default function NuevaTareaPage({ sesion, volverA }: NuevaTareaPageProps)
   const [busquedaPictogramaTarea, setBusquedaPictogramaTarea] = useState('');
   const [desplegableTareaAbierto, setDesplegableTareaAbierto] = useState(false);
 
-  const [recurrencia, setRecurrencia] = useState<RecurrenciaTipo>('puntual');
   const [fecha, setFecha] = useState<string>(state?.fechaInicial || obtenerFechaHoyIso());
   const [horaInicio, setHoraInicio] = useState('09:00');
   const [horaFin, setHoraFin] = useState('10:00');
@@ -154,10 +150,6 @@ export default function NuevaTareaPage({ sesion, volverA }: NuevaTareaPageProps)
       return item ? { subtarea: item, indiceGlobal: inicio + i } : null;
     });
   }, [subtareas, paginaSegura]);
-
-  const alternarRecurrencia = (tipo: Exclude<RecurrenciaTipo, 'puntual'>) => {
-    setRecurrencia((actual) => (actual === tipo ? 'puntual' : tipo));
-  };
 
   const abrirPantallaCrearSubtarea = () => {
     setSubtareaEditandoId(null);
@@ -281,6 +273,7 @@ export default function NuevaTareaPage({ sesion, volverA }: NuevaTareaPageProps)
       pictogramaId: pictogramaTareaId,
       fecha,
       horaInicio,
+      horaFin,
       subtareas,
     });
     setGuardando(false);
@@ -607,51 +600,20 @@ export default function NuevaTareaPage({ sesion, volverA }: NuevaTareaPageProps)
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-            <div className="sm:col-span-7">
-              <span className="block text-xl font-bold text-gray-900 mb-1">Recurrencia</span>
-              <div className="grid grid-cols-3 gap-2">
-                {(
-                  [
-                    { id: 'diaria', etiqueta: 'Cada día' },
-                    { id: 'semanal', etiqueta: 'Cada semana' },
-                    { id: 'mensual', etiqueta: 'Cada mes' },
-                  ] as const
-                ).map((item) => {
-                  const activa = recurrencia === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => alternarRecurrencia(item.id)}
-                      className={`min-h-12 px-2 py-1 rounded-xl border-2 font-bold text-base leading-tight flex items-center justify-center text-center transition cursor-pointer ${
-                        activa
-                          ? 'bg-[#1B365D] text-white border-[#1B365D]'
-                          : 'bg-white text-gray-900 border-gray-700 hover:bg-gray-100'
-                      }`}
-                    >
-                      {item.etiqueta}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="sm:col-span-5">
-              <label
-                htmlFor="fecha-tarea"
-                className="block text-xl font-bold text-gray-900 mb-1"
-              >
-                Fecha
-              </label>
-              <input
-                id="fecha-tarea"
-                type="date"
-                value={fecha}
-                onChange={(e) => setFecha(e.target.value)}
-                className="w-full min-h-12 rounded-xl border-2 border-gray-800 bg-white px-3 text-lg font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
-              />
-            </div>
+          <div>
+            <label
+              htmlFor="fecha-tarea"
+              className="block text-xl font-bold text-gray-900 mb-1"
+            >
+              Fecha
+            </label>
+            <input
+              id="fecha-tarea"
+              type="date"
+              value={fecha}
+              onChange={(e) => setFecha(e.target.value)}
+              className="w-full min-h-12 rounded-xl border-2 border-gray-800 bg-white px-3 text-lg font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
