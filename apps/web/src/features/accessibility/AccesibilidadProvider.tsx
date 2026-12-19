@@ -49,10 +49,20 @@ function leerPreferencias(): Preferencias {
 
 export default function AccesibilidadProvider({ children }: { children: ReactNode }) {
 
-  //se pasa la funcion para que solo lea el almacenamiento una vez, al arrancar   
-  const [preferencias, setPreferencias] = useState<Preferencias>(leerPreferencias);
+  //se pasa la funcion para que solo lea el almacenamiento una vez, al arrancar
+  // Preferencias del dispositivo: las que se tocan con el botón de accesibilidad.
+  // Son las únicas que se guardan en localStorage.
+  const [dispositivo, setDispositivo] = useState<Preferencias>(leerPreferencias);
 
-  //cada vez que se cambian las preferencias se aplican al html y las guarda
+  // HU-60: preferencias del alumno con sesión abierta, leídas de la API
+  // (profiles.accessibility_prefs). Solo viven en memoria mientras dura su
+  // sesión: nunca se guardan en el navegador, porque la tableta la comparten
+  // varios alumnos y el personal.
+  const [alumno, setAlumno] = useState<Preferencias | null>(null);
+
+  const preferencias = alumno ?? dispositivo;
+
+  //cada vez que se cambian las preferencias se aplican al html
   useEffect(() => {
     const raiz = document.documentElement;
 
@@ -60,17 +70,27 @@ export default function AccesibilidadProvider({ children }: { children: ReactNod
     raiz.dataset.texto = preferencias.tamanoTexto;
     raiz.dataset.contraste = preferencias.altoContraste ? 'alto' : 'normal';
     raiz.dataset.fuente = preferencias.fuente;
-
-    try {
-      localStorage.setItem(CLAVE_ALMACENAMIENTO, JSON.stringify(preferencias));
-    } catch {
-      
-    }
   }, [preferencias]);
 
-  //avanza al siguienten nivel de texto 
+  // Solo se guarda lo del dispositivo, nunca lo del alumno
+  useEffect(() => {
+    try {
+      localStorage.setItem(CLAVE_ALMACENAMIENTO, JSON.stringify(dispositivo));
+    } catch {
+      // almacenamiento bloqueado: se aplica igual, solo que no se recuerda
+    }
+  }, [dispositivo]);
+
+  // Los botones cambian la capa que se está viendo: durante la sesión de un
+  // alumno, solo esa sesión; si no, las del dispositivo.
+  const cambiar = (cambio: (previas: Preferencias) => Preferencias): void => {
+    if (alumno) setAlumno((previas) => previas && cambio(previas));
+    else setDispositivo(cambio);
+  };
+
+  //avanza al siguienten nivel de texto
   const alternarTamanoTexto = (): void =>
-    setPreferencias((previas) => ({
+    cambiar((previas) => ({
       ...previas,
       tamanoTexto: CICLO_TEXTO[(CICLO_TEXTO.indexOf(previas.tamanoTexto) + 1) % CICLO_TEXTO.length],
     }));
@@ -78,26 +98,33 @@ export default function AccesibilidadProvider({ children }: { children: ReactNod
 
   //invierte el estado del alto contraste
   const alternarContraste = (): void =>
-    setPreferencias((previas) => ({ ...previas, altoContraste: !previas.altoContraste }));
+    cambiar((previas) => ({ ...previas, altoContraste: !previas.altoContraste }));
 
   // HU-60: aplica las preferencias que el tutor ha guardado para el alumno.
   // La paleta «intensa» es el alto contraste de la app.
   const aplicarPreferencias = useCallback((p: AccessibilityPreferences): void => {
-    setPreferencias({
+    setAlumno({
       tamanoTexto: p.textSize,
       altoContraste: p.palette === 'intensa',
       fuente: p.font,
     });
   }, []);
 
+  // Al cerrar la sesión del alumno (o entrar otro usuario) se vuelve a las del dispositivo
+  const restablecerPreferencias = useCallback((): void => setAlumno(null), []);
+
 
   return (
     <ContextoAccesibilidad.Provider
-      value={{ ...preferencias, alternarTamanoTexto, alternarContraste, aplicarPreferencias }}
+      value={{
+        ...preferencias,
+        alternarTamanoTexto,
+        alternarContraste,
+        aplicarPreferencias,
+        restablecerPreferencias,
+      }}
     >
       {children}
     </ContextoAccesibilidad.Provider>
   );
-
-  
 }

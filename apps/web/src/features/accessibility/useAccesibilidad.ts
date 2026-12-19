@@ -16,8 +16,13 @@ export interface AccesibilidadContexto {
   /*pasa de normal a grande a muy grande a normal */
   alternarTamanoTexto: () => void;
   alternarContraste: () => void;
-  /** Sustituye las preferencias por las guardadas en la API (HU-60). */
+  /**
+   * Aplica las preferencias del alumno guardadas en la API (HU-60). Solo duran
+   * en memoria; no sustituyen a las del dispositivo.
+   */
   aplicarPreferencias: (preferencias: AccessibilityPreferences) => void;
+  /** Quita las del alumno y vuelve a las del dispositivo (al cerrar su sesión). */
+  restablecerPreferencias: () => void;
 }
 
 //context compartido 

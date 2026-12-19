@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import type { SessionResponse } from '@agenda/shared';
 import FlujoAcceso from './FlujoAcceso';
+import PreferenciasSesion from '../features/accessibility/PreferenciasSesion';
 import RutaProtegida from '../features/auth/components/RutaProtegida';
 import RutaAgendaPropia from '../features/auth/components/RutaAgendaPropia';
 import { leerSesion, ROLES_AGENDA } from '../features/auth/session';
@@ -49,6 +50,9 @@ function Inicio() {
 export default function AppRouter() {
 
   return (
+    <>
+    {/* Fuera del Suspense: también mientras carga un panel perezoso */}
+    <PreferenciasSesion />
     <Suspense
       fallback={
         <p role="status" className="p-8 text-subtitulo italic text-black">
@@ -192,5 +196,6 @@ export default function AppRouter() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
+    </>
   );
 }

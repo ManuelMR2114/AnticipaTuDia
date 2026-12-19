@@ -11,7 +11,6 @@ import {
 } from './estadoAgenda';
 import { mensajeErrorTarea } from './guardarTarea';
 import { completarTarea, iniciarTarea, listarAgenda } from '../../../lib/api/tasks';
-import { usePreferenciasPropias } from '../../accessibility/usePreferenciasPropias';
 
 interface AgendaEstudiantePageProps {
   sesion: SessionResponse;
@@ -23,9 +22,6 @@ export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePagePro
   const location = useLocation();
   const state = leerEstadoAgenda(location.state);
   const esAlumno = sesion.user.role === 'student';
-
-  // HU-60: el alumno ve la agenda con las preferencias que le ha puesto su tutor.
-  usePreferenciasPropias(sesion);
 
   const [tareas, setTareas] = useState<TareaAgenda[]>([]);
   const [cargando, setCargando] = useState(true);
