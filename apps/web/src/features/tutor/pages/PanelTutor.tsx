@@ -25,6 +25,15 @@ const propsIcono = {
 // Secciones del panel. Para añadir una nueva basta con una entrada aquí + su <Route> en app/router.tsx
 const MENU: ElementoMenu[] = [
   {
+    to: '/tutor/tareas/crear',
+    etiqueta: 'Crear tareas',
+    icono: (
+      <svg {...propsIcono}>
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    ),
+  },
+  {
     to: '/tutor/tareas/asignar',
     etiqueta: 'Asignar tareas',
     icono: (
