@@ -21,4 +21,23 @@ describe('CreateTaskDto: subtareas', () => {
         await expect(validar({ title: 'D', subtasks: [{ title: '' }] })).rejects.toThrow();
         await expect(validar({ title: 'D', subtasks: ['Leer'] })).rejects.toThrow();
     });
+
+    it('acepta un enlace https con su tipo (foto, vídeo o audio)', async () => {
+        const subtasks = [
+            { title: 'Mira la foto', mediaUrl: 'https://ejemplo.org/foto.png', mediaType: 'image' },
+            { title: 'Escucha', mediaUrl: 'https://ejemplo.org/cancion.mp3', mediaType: 'audio' },
+        ];
+        const dto = await validar({ title: 'D', subtasks });
+        expect(dto.subtasks).toEqual(subtasks);
+    });
+
+    it('rechaza enlaces sin https, tipos desconocidos y enlace o tipo sueltos', async () => {
+        const paso = (extra: object) => validar({ title: 'D', subtasks: [{ title: 'Paso', ...extra }] });
+
+        await expect(paso({ mediaUrl: 'http://ejemplo.org/a.png', mediaType: 'image' })).rejects.toThrow();
+        await expect(paso({ mediaUrl: 'javascript:alert(1)', mediaType: 'image' })).rejects.toThrow();
+        await expect(paso({ mediaUrl: 'https://ejemplo.org/a.pdf', mediaType: 'pdf' })).rejects.toThrow();
+        await expect(paso({ mediaUrl: 'https://ejemplo.org/a.png' })).rejects.toThrow();
+        await expect(paso({ mediaType: 'video' })).rejects.toThrow();
+    });
 });

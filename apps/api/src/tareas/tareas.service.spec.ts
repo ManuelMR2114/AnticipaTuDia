@@ -97,8 +97,8 @@ describe('TasksService', () => {
             p_ends_at: '2026-11-12T11:00:00Z',
             p_student_id: STUDENT_ID,
             p_subtasks: [
-                { title: 'Abrir el libro', description: 'El azul', pictogram_id: 'pic-libro' },
-                { title: 'Resolver ejercicios', description: null, pictogram_id: null },
+                { title: 'Abrir el libro', description: 'El azul', pictogram_id: 'pic-libro', media_url: null, media_type: null },
+                { title: 'Resolver ejercicios', description: null, pictogram_id: null, media_url: null, media_type: null },
             ],
             p_pictogram_id: 'pic-deberes',
         });
@@ -124,8 +124,44 @@ describe('TasksService', () => {
 
         expect(rpc).toHaveBeenCalledWith('set_subtasks', {
             p_task_id: TASK_ID,
-            p_titles: [{ title: 'Abrir el libro', description: null, pictogram_id: 'pic-libro' }],
+            p_titles: [
+                { title: 'Abrir el libro', description: null, pictogram_id: 'pic-libro', media_url: null, media_type: null },
+            ],
         });
+    });
+
+    it('setSubtasks: envía el enlace multimedia del paso y lo devuelve en camelCase', async () => {
+        const VIDEO = 'https://www.youtube.com/watch?v=abc123';
+        const { servicio, rpc } = preparar({
+            rpc: {
+                data: [
+                    {
+                        id: 'a', position: 0, title: 'Lavarse las manos', description: null,
+                        pictogram_id: null, media_url: VIDEO, media_type: 'video', status: 'pending',
+                    },
+                ],
+            },
+        });
+
+        const pasos = await servicio.setSubtasks(TOKEN, TASK_ID, [
+            { title: 'Lavarse las manos', mediaUrl: VIDEO, mediaType: 'video' },
+        ]);
+
+        expect(rpc).toHaveBeenCalledWith('set_subtasks', {
+            p_task_id: TASK_ID,
+            p_titles: [
+                { title: 'Lavarse las manos', description: null, pictogram_id: null, media_url: VIDEO, media_type: 'video' },
+            ],
+        });
+        expect(pasos[0]).toMatchObject({ mediaUrl: VIDEO, mediaType: 'video' });
+    });
+
+    it('edge: si la base de datos aún no devuelve las columnas multimedia, salen como null', async () => {
+        const { servicio } = preparar({ rpc: { data: [FILA] } });
+
+        const agenda = await servicio.agenda(TOKEN, {});
+
+        expect(agenda[0].subtasks[0]).toMatchObject({ mediaUrl: null, mediaType: null });
     });
 
     it('update: sin ningún campo es un 400 y no toca la base de datos', async () => {
@@ -184,6 +220,8 @@ describe('TasksService', () => {
             title: 'Abrir el libro',
             description: null,
             pictogramId: 'pic-libro',
+            mediaUrl: null,
+            mediaType: null,
             status: 'completed',
         });
     });

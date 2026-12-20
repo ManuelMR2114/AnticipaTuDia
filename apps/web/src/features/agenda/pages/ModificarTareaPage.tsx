@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import type { SessionResponse } from '@agenda/shared';
+import type { SessionResponse, SubtaskMediaType } from '@agenda/shared';
 import type { Pictogram } from '@agenda/shared';
 import { filtrarPictogramas, listarPictogramas } from '../../../lib/api/pictograms';
 import type { TareaAgenda } from './VistaAgenda';
@@ -13,6 +13,8 @@ import {
   type SubtareaDraft,
 } from './estadoAgenda';
 import { guardarTarea } from './guardarTarea';
+import { CamposMultimediaPaso } from './CamposMultimediaPaso';
+import { validarMultimedia } from './enlaceMultimedia';
 
 export type { SubtareaDraft } from './estadoAgenda';
 
@@ -175,6 +177,8 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
 
   const [tituloSubtarea, setTituloSubtarea] = useState('');
   const [descripcionSubtarea, setDescripcionSubtarea] = useState('');
+  const [multimediaUrlSubtarea, setMultimediaUrlSubtarea] = useState('');
+  const [multimediaTipoSubtarea, setMultimediaTipoSubtarea] = useState<SubtaskMediaType | undefined>();
   const [pictogramaSubtareaId, setPictogramaSubtareaId] = useState<string | null>(null);
   const [busquedaPictogramaSubtarea, setBusquedaPictogramaSubtarea] = useState('');
   const [desplegableSubtareaAbierto, setDesplegableSubtareaAbierto] = useState(false);
@@ -209,6 +213,8 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
     setSubtareaEditandoId(null);
     setTituloSubtarea('');
     setDescripcionSubtarea('');
+    setMultimediaUrlSubtarea('');
+    setMultimediaTipoSubtarea(undefined);
     setPictogramaSubtareaId(null);
     setBusquedaPictogramaSubtarea('');
     setDesplegableSubtareaAbierto(false);
@@ -221,6 +227,8 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
     setSubtareaEditandoId(subtarea.id);
     setTituloSubtarea(subtarea.titulo);
     setDescripcionSubtarea(subtarea.descripcion ?? '');
+    setMultimediaUrlSubtarea(subtarea.multimediaUrl ?? '');
+    setMultimediaTipoSubtarea(subtarea.multimediaTipo);
     setPictogramaSubtareaId(subtarea.pictogramaId ?? null);
     setBusquedaPictogramaSubtarea(picActual?.name ?? '');
     setDesplegableSubtareaAbierto(false);
@@ -239,6 +247,16 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
       setErrorForm('Escribe el nombre de la subtarea.');
       return;
     }
+    const errorMultimedia = validarMultimedia(multimediaUrlSubtarea, multimediaTipoSubtarea);
+    if (errorMultimedia) {
+      setErrorForm(errorMultimedia);
+      return;
+    }
+    const enlaceMultimedia = multimediaUrlSubtarea.trim();
+    const multimedia = {
+      multimediaUrl: enlaceMultimedia || undefined,
+      multimediaTipo: enlaceMultimedia ? multimediaTipoSubtarea : undefined,
+    };
 
     if (subtareaEditandoId) {
       setSubtareas((prev) =>
@@ -249,6 +267,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
                 titulo: limpio,
                 descripcion: descripcionSubtarea.trim() || undefined,
                 pictogramaId: pictogramaSubtareaId ?? undefined,
+                ...multimedia,
               }
             : item,
         ),
@@ -259,6 +278,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
         titulo: limpio,
         descripcion: descripcionSubtarea.trim() || undefined,
         pictogramaId: pictogramaSubtareaId ?? undefined,
+        ...multimedia,
       };
 
       setSubtareas((prev) => {
@@ -516,6 +536,17 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
               </div>
             )}
           </div>
+
+          <CamposMultimediaPaso
+            url={multimediaUrlSubtarea}
+            tipo={multimediaTipoSubtarea}
+            onCambiarUrl={(url) => {
+              setMultimediaUrlSubtarea(url);
+              if (errorForm) setErrorForm(null);
+            }}
+            onCambiarTipo={setMultimediaTipoSubtarea}
+            deshabilitado={soloLectura}
+          />
 
           {errorForm && (
             <p role="alert" className="text-xl font-bold text-red-700">

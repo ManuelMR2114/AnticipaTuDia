@@ -4,12 +4,19 @@ export type TaskOrigin = 'assigned' | 'personal';
 
 export type TaskStatus = 'pending' | 'started' | 'completed';
 
+/** Contenido de apoyo de un paso: un enlace a una foto, un vídeo o un audio. */
+export const SUBTASK_MEDIA_TYPES = ['image', 'video', 'audio'] as const;
+export type SubtaskMediaType = (typeof SUBTASK_MEDIA_TYPES)[number];
+
 export interface Subtask {
   id: string;
   position: number;
   title: string;
   description: string | null;
   pictogramId: string | null;
+  /** Enlace https a la foto, el vídeo o el audio del paso. Va siempre junto a mediaType. */
+  mediaUrl: string | null;
+  mediaType: SubtaskMediaType | null;
   status: TaskStatus;
 }
 
@@ -18,6 +25,9 @@ export interface SubtaskInput {
   title: string;
   description?: string;
   pictogramId?: string;
+  /** Opcional, pero si viene uno de los dos tiene que venir el otro. */
+  mediaUrl?: string;
+  mediaType?: SubtaskMediaType;
 }
 
 export interface Task {

@@ -4,7 +4,14 @@ import {
     Logger,
     NotFoundException,
 } from '@nestjs/common';
-import type { Subtask, SubtaskInput, Task, TaskOrigin, TaskStatus } from '@agenda/shared';
+import type {
+    Subtask,
+    SubtaskInput,
+    SubtaskMediaType,
+    Task,
+    TaskOrigin,
+    TaskStatus,
+} from '@agenda/shared';
 import { dbFailure } from '../common/rpc-error.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
 import type { AgendaQueryDto } from './agenda-query.dto.js';
@@ -19,6 +26,8 @@ interface SubtaskRow {
     title: string;
     description: string | null;
     pictogram_id: string | null;
+    media_url: string | null;
+    media_type: SubtaskMediaType | null;
     status: TaskStatus;
 }
 
@@ -40,7 +49,7 @@ interface TaskRow {
 /** Misma forma que devuelve la función SQL get_agenda, para que todo el API sea uniforme. */
 const TASK_COLUMNS =
     'id, student_id, title, description, due_at, ends_at, origin, status, started_at, completed_at, ' +
-    'pictogram_id, subtasks(id, position, title, description, pictogram_id, status)';
+    'pictogram_id, subtasks(id, position, title, description, pictogram_id, media_url, media_type, status)';
 
 const toSubtask = (fila: SubtaskRow): Subtask => ({
     id: fila.id,
@@ -48,6 +57,9 @@ const toSubtask = (fila: SubtaskRow): Subtask => ({
     title: fila.title,
     description: fila.description,
     pictogramId: fila.pictogram_id,
+    // ?? null: si la base de datos aún no tiene las columnas, el contrato no cambia de forma
+    mediaUrl: fila.media_url ?? null,
+    mediaType: fila.media_type ?? null,
     status: fila.status,
 });
 
@@ -56,6 +68,8 @@ const toSubtaskParam = (paso: SubtaskInput) => ({
     title: paso.title,
     description: paso.description ?? null,
     pictogram_id: paso.pictogramId ?? null,
+    media_url: paso.mediaUrl ?? null,
+    media_type: paso.mediaType ?? null,
 });
 
 const toTask = (fila: TaskRow): Task => ({

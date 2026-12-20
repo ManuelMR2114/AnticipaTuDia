@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Pictogram } from '@agenda/shared';
 import type { SubtareaDraft, TareaAgenda } from './estadoAgenda';
 import BotonPictograma from '../../../components/ui/BotonPictograma';
+import { MultimediaPaso } from './MultimediaPaso';
 
 const BOTON =
   'w-32 py-2 px-2 rounded-2xl border-2 text-gray-950 text-base font-extrabold shadow-xs transition active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60';
@@ -70,6 +71,12 @@ export function TareaEnCursoView({
     return pictogramasPorId[pictogramaIdMostrado];
   }, [pictogramaIdMostrado, pictogramasPorId]);
 
+  // HU (subtareas multimedia): contenido de apoyo del paso actual
+  const multimediaPaso =
+    subtareaActiva?.multimediaUrl && subtareaActiva.multimediaTipo
+      ? { url: subtareaActiva.multimediaUrl, tipo: subtareaActiva.multimediaTipo }
+      : null;
+
   const mostrarAnterior = tieneSubtareas && indiceSubtarea > 0;
   const mostrarSiguiente = tieneSubtareas && indiceSubtarea < subtareas.length - 1;
   const esUltimoPaso = !tieneSubtareas || indiceSubtarea === subtareas.length - 1;
@@ -87,7 +94,11 @@ export function TareaEnCursoView({
         </div>
       </header>
 
-      <main className="flex-1 min-h-0 max-w-2xl w-full mx-auto flex flex-col items-center justify-center text-center gap-3 px-4">
+      <main
+        className={`flex-1 min-h-0 w-full mx-auto flex flex-col items-center justify-center text-center gap-3 px-4 ${
+          multimediaPaso ? 'max-w-5xl' : 'max-w-2xl'
+        }`}
+      >
         {/* Título de la tarea + Paso X de Y sin recuadro */}
         <div className="space-y-0.5">
           <p className="text-2xl font-bold text-gray-900 truncate">{tarea.titulo}</p>
@@ -98,20 +109,31 @@ export function TareaEnCursoView({
           )}
         </div>
 
-        {/* Pictograma */}
-        {pictogramaMostrado?.imageUrl ? (
-          <img
-            src={pictogramaMostrado.imageUrl}
-            alt={pictogramaMostrado.name}
-            className="size-pic-principal rounded-2xl object-contain bg-white border-2 border-gray-800 p-3 shadow-xs shrink-0"
-          />
-        ) : pictogramaMostrado?.name ? (
-          <div className="size-pic-principal rounded-2xl bg-white border-2 border-gray-800 flex items-center justify-center text-xl font-extrabold text-gray-900 px-2 shrink-0">
-            {pictogramaMostrado.name}
-          </div>
-        ) : (
-          <div className="size-pic-principal shrink-0" aria-hidden="true" />
-        )}
+        {/* Pictograma y, si el paso lo tiene, su foto, vídeo o audio al lado */}
+        <div className="flex items-center justify-center gap-5">
+          {pictogramaMostrado?.imageUrl ? (
+            <img
+              src={pictogramaMostrado.imageUrl}
+              alt={pictogramaMostrado.name}
+              className="size-pic-principal rounded-2xl object-contain bg-white border-2 border-gray-800 p-3 shadow-xs shrink-0"
+            />
+          ) : pictogramaMostrado?.name ? (
+            <div className="size-pic-principal rounded-2xl bg-white border-2 border-gray-800 flex items-center justify-center text-xl font-extrabold text-gray-900 px-2 shrink-0">
+              {pictogramaMostrado.name}
+            </div>
+          ) : multimediaPaso ? null : (
+            // Hueco fijo para que no salte el layout entre pasos
+            <div className="size-pic-principal shrink-0" aria-hidden="true" />
+          )}
+          {multimediaPaso && (
+            <MultimediaPaso
+              key={subtareaActiva?.id}
+              url={multimediaPaso.url}
+              tipo={multimediaPaso.tipo}
+              titulo={tituloMostrado}
+            />
+          )}
+        </div>
 
         {/* Título y descripción del paso */}
         <div className="space-y-0.5 max-w-xl min-h-[60px] flex flex-col justify-center">

@@ -112,6 +112,8 @@ describe('tareaDesdeApi', () => {
           title: 'Servir la leche',
           description: 'Con cuidado',
           pictogramId: 'pic-leche',
+          mediaUrl: 'https://youtu.be/leche123',
+          mediaType: 'video',
           status: 'pending',
         },
       ],
@@ -127,6 +129,8 @@ describe('tareaDesdeApi', () => {
         titulo: 'Servir la leche',
         descripcion: 'Con cuidado',
         pictogramaId: 'pic-leche',
+        multimediaUrl: 'https://youtu.be/leche123',
+        multimediaTipo: 'video',
         estado: 'pending',
       },
     ]);

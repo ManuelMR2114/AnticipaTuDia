@@ -1,4 +1,4 @@
-import type { Task, TaskStatus } from '@agenda/shared';
+import type { SubtaskMediaType, Task, TaskStatus } from '@agenda/shared';
 
 // Contrato único de navegación de la agenda: todas las pantallas que se
 // pasan datos por location.state usan estas claves y esta lectura validada,
@@ -29,6 +29,9 @@ export interface SubtareaDraft {
   titulo: string;
   descripcion?: string;
   pictogramaId?: string;
+  /** Enlace a una foto, un vídeo o un audio de apoyo para el paso. */
+  multimediaUrl?: string;
+  multimediaTipo?: SubtaskMediaType;
   /** Estado en la API (solo en pasos que vienen de ella). */
   estado?: TaskStatus;
 }
@@ -93,6 +96,8 @@ export function tareaDesdeApi(task: Task, hoy: Date = new Date()): TareaAgenda {
         titulo: s.title,
         descripcion: s.description ?? undefined,
         pictogramaId: s.pictogramId ?? undefined,
+        multimediaUrl: s.mediaUrl ?? undefined,
+        multimediaTipo: s.mediaType ?? undefined,
         estado: s.status,
       })),
     estado: task.status,

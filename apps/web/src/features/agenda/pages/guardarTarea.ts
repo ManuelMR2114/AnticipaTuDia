@@ -36,10 +36,13 @@ function aPasos(subtareas: SubtareaDraft[]): SubtaskInput[] {
     .filter((s) => s.titulo.trim() !== '')
     .map((s) => {
       const descripcion = s.descripcion?.trim();
+      const enlace = s.multimediaUrl?.trim();
       return {
         title: s.titulo.trim(),
         ...(descripcion ? { description: descripcion } : {}),
         ...(s.pictogramaId ? { pictogramId: s.pictogramaId } : {}),
+        // El enlace y su tipo van siempre juntos (la API rechaza uno sin el otro)
+        ...(enlace && s.multimediaTipo ? { mediaUrl: enlace, mediaType: s.multimediaTipo } : {}),
       };
     });
 }
@@ -51,7 +54,9 @@ function mismosPasos(a: SubtaskInput[], b: SubtaskInput[]): boolean {
       (paso, i) =>
         paso.title === b[i].title &&
         paso.description === b[i].description &&
-        paso.pictogramId === b[i].pictogramId,
+        paso.pictogramId === b[i].pictogramId &&
+        paso.mediaUrl === b[i].mediaUrl &&
+        paso.mediaType === b[i].mediaType,
     )
   );
 }

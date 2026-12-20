@@ -40,6 +40,8 @@ function tareaApi(status: TaskStatus): Task {
       title,
       description: null,
       pictogramId: null,
+      mediaUrl: null,
+      mediaType: null,
       status: 'pending',
     })),
   };

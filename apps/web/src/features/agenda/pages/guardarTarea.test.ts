@@ -112,6 +112,50 @@ describe('guardarTarea', () => {
     ]);
   });
 
+  it('envía el enlace multimedia de un paso junto a su tipo, sin espacios', async () => {
+    await guardarTarea(sesionDe('tutor'), 'alumno-1', undefined, {
+      ...datos,
+      subtareas: [
+        {
+          id: 'l-1',
+          titulo: 'Lavarse las manos',
+          multimediaUrl: '  https://youtu.be/abc12345 ',
+          multimediaTipo: 'video' as const,
+        },
+        // Un enlace sin tipo no se envía (el formulario ya avisa antes de guardar)
+        { id: 'l-2', titulo: 'Secarse', multimediaUrl: 'https://ejemplo.org/toalla.png' },
+      ],
+    });
+
+    expect(vi.mocked(crearTarea).mock.calls[0][1].subtasks).toEqual([
+      { title: 'Lavarse las manos', mediaUrl: 'https://youtu.be/abc12345', mediaType: 'video' },
+      { title: 'Secarse' },
+    ]);
+  });
+
+  it('al modificar, cambiar solo el enlace multimedia de un paso también se guarda', async () => {
+    const original = {
+      id: 't-1',
+      titulo: 'Desayunar',
+      diaTiempo: '',
+      fechaIso: '2026-12-01',
+      subtareas: [
+        { id: 's-1', titulo: 'Servir la leche', multimediaUrl: 'https://a.org/1.png', multimediaTipo: 'image' as const },
+      ],
+    };
+
+    await guardarTarea(sesionDe('tutor'), 'alumno-1', original, {
+      ...datos,
+      subtareas: [
+        { id: 's-1', titulo: 'Servir la leche', multimediaUrl: 'https://a.org/2.png', multimediaTipo: 'image' as const },
+      ],
+    });
+
+    expect(fijarSubtareas).toHaveBeenCalledWith('tok', 't-1', [
+      { title: 'Servir la leche', mediaUrl: 'https://a.org/2.png', mediaType: 'image' },
+    ]);
+  });
+
   it('edge: devuelve el mensaje de la API cuando rechaza la tarea', async () => {
     vi.mocked(crearTarea).mockResolvedValue(
       new Response(JSON.stringify({ message: 'Solo un estudiante puede crear tareas personales' }), {
