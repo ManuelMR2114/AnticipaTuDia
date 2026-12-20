@@ -1,10 +1,9 @@
 import PanelLateral from '../../../components/layout/PanelLateral';
 import BotonAccesibilidad from '../../accessibility/BotonAccesibilidad';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import type { SessionResponse, Pictogram } from '@agenda/shared';
 import { loginAlumno } from '../../../lib/api/auth';
 import { listarPictogramasAlumno } from '../../../lib/api/pictograms';
-import { filtrarPictogramas } from '../../../lib/api/pictograms';
 import { useEsperaIntentos } from '../intentos';
 import { MensajeRefuerzo } from '../../../components/ui/MensajeRefuerzo';
 import { obtenerMensajeAyudaLogin, type AyudaLoginEstudiante, } from '../mensajesAyudaLogin';
@@ -29,8 +28,6 @@ export default function InicioSesionPictogramas({
   const [pictogramas, setPictogramas] = useState<Pictogram[]>([]);
   // Ids en el orden en que el alumno los va seleccionando
   const [seleccion, setSeleccion] = useState<string[]>([]);
-  // Texto para filtrar pictogramas en tiempo real
-  const [busqueda, setBusqueda] = useState('');
   // Mensaje de error
   const [error, setError] = useState('');
   // Esperamos a la API a que carge los pictogramas, esto es si es toma valor true.
@@ -86,10 +83,6 @@ export default function InicioSesionPictogramas({
     cargarPictogramas();
   }, [estudiante.id]);
 
-  const pictogramasFiltrados = useMemo(
-    () => filtrarPictogramas(pictogramas, busqueda),
-    [pictogramas, busqueda],
-  );
 
   const limiteAlcanzado = seleccion.length >= MAX_PICTOGRAMAS;
   
@@ -251,34 +244,9 @@ export default function InicioSesionPictogramas({
             </div>
 
 
-          {/* Filtro por nombre de pictograma */}
+          {/* Verificación de selección */}
           {!cargando_pictogramas && pictogramas.length > 0 && (
             <div className="flex w-full max-w-[600px] flex-col gap-2">
-              <label
-                htmlFor="buscar-pictograma"
-                className=" block text-[clamp(15px,1vw,20px)] font-semibold text-black"
-              >
-                Buscar pictograma
-              </label>
-
-              <div className="flex gap-2">
-                <input
-                  id="buscar-pictograma"
-                  type="text"
-                  value={busqueda}
-                  onChange={(e) => setBusqueda(e.target.value)}
-                  placeholder="Ej. Pan..."
-                  className="anillo-foco w-full rounded-xl border border-borde bg-white px-4 py-2.5 text-[clamp(15px,1vw,20px)] text-black"
-                />
-                {busqueda && (
-                  <button
-                    type="button"
-                    onClick={() => setBusqueda('')}
-                    className="anillo-foco rounded-xl border border-borde bg-transparent px-4 py-2.5 text-[clamp(14px,0.95vw,18px)] font-semibold text-black hover:bg-black/5"
-                  >
-                    Limpiar
-                  </button>
-                )}
 
                 {seleccion.length > 0 && !verificando && (
                   <button
@@ -298,9 +266,6 @@ export default function InicioSesionPictogramas({
                     Comprobando secuencia...
                   </p>
                 )}
-
-                
-              </div>
               
             </div>
           )}
@@ -308,14 +273,10 @@ export default function InicioSesionPictogramas({
           {/* Pictogramas */}
           {cargando_pictogramas ? (
             <p className="text-subtitulo italic text-black">Cargando pictogramas...</p>
-          ) : pictogramas.length === 0 ? null : pictogramasFiltrados.length === 0 ? (
-            <p className="text-subtitulo italic text-black">
-              No hay pictogramas que coincidan con &ldquo;{busqueda}&rdquo;.
-            </p>
-          ) : (
+          ) : pictogramas.length === 0 ? null : (
 
             <div className="mt-[2vh] grid min-h-0 w-full max-w-full flex-1 grid-cols-3 auto-rows-fr gap-x-[2.5vw] gap-y-[1.4vh]">
-                {pictogramasFiltrados.map((pic) => {
+                {pictogramas.map((pic) => {
                   const indice = seleccion.indexOf(pic.id);
                   const orden = indice !== -1 ? indice + 1 : null;
                   const bloqueadoPorLimite = limiteAlcanzado && indice === -1;
