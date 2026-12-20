@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PictogramaNavegacion } from '../../../components/ui/BotonPictograma';
 import PanelLateral from '../../../components/layout/PanelLateral';
 import BotonAccesibilidad from '../../accessibility/BotonAccesibilidad';
 import type { SessionResponse } from '@agenda/shared';
@@ -103,22 +104,11 @@ export default function InicioSesionCodigo({
 
       <main className="relative flex w-[62%] flex-col justify-center bg-crema">
         <button
-          className="anillo-foco absolute top-[5.6vh] left-[2.8vw] flex size-[clamp(56px,4.5vw,90px)] items-center justify-center rounded-full border-2 border-borde bg-transparent text-borde transition-[transform,background-color] duration-200 ease-[ease] hover:-translate-x-[3px] hover:bg-black/5"
+          className="anillo-foco absolute top-[5.6vh] left-[2.8vw] flex size-[clamp(72px,6vw,112px)] items-center justify-center rounded-full border-2 border-borde bg-transparent text-borde transition-[transform,background-color] duration-200 ease-[ease] hover:-translate-x-[3px] hover:bg-black/5"
           onClick={onVolver}
           aria-label="Volver a la selección de estudiante"
         >
-          <svg
-            className="size-[52%]"
-            viewBox="0 0 48 48"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M40 24H8M20 12L8 24l12 12" />
-          </svg>
+          <PictogramaNavegacion accion="volver" className="size-[80%]! rounded-full" />
         </button>
 
         <BotonAccesibilidad />
@@ -161,9 +151,10 @@ export default function InicioSesionCodigo({
 
             <button
               type="submit"
-              className="anillo-foco h-[clamp(44px,4.6vh,60px)] w-full rounded-xl border-[1.5px] border-azul-oscuro bg-azul-oscuro text-[clamp(16px,1.05vw,22px)] font-semibold text-white transition-transform hover:-translate-y-0.5"
+              className="anillo-foco inline-flex min-h-[clamp(44px,4.6vh,60px)] w-full py-2 items-center justify-center gap-3 rounded-xl border-[1.5px] border-azul-oscuro bg-azul-oscuro text-[clamp(16px,1.05vw,22px)] font-semibold text-white transition-transform hover:-translate-y-0.5"
               disabled={cargando || espera.bloqueado}
             >
+              <PictogramaNavegacion accion="entrar" tamano="pequeno" className="rounded-md bg-white" />
               {cargando ? 'Comprobando...' : espera.bloqueado ? `Espera ${espera.segundosRestantes}s` : 'Entrar'}
             </button>
           </form>

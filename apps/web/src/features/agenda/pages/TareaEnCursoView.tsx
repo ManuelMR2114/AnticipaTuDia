@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Pictogram } from '@agenda/shared';
 import type { SubtareaDraft, TareaAgenda } from './estadoAgenda';
+import BotonPictograma from '../../../components/ui/BotonPictograma';
+
+const BOTON =
+  'w-32 py-2 px-2 rounded-2xl border-2 text-gray-950 text-base font-extrabold shadow-xs transition active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60';
 
 export interface EstadoEjecucionTarea {
   indiceSubtarea: number;
@@ -127,81 +131,56 @@ export function TareaEnCursoView({
           {formatearCronometro(segundos)}
         </div>
 
-        {/* Controles fijos para que nunca salte el layout */}
-        <div className="flex flex-col items-center gap-3 pt-1 w-full">
-          {/* Fila 1: Anterior / Siguiente más estrechos en huecos estáticos */}
-          <div className="flex items-center justify-center gap-6">
-            <button
-              type="button"
-              disabled={!mostrarAnterior}
-              onClick={() => setIndiceSubtarea((prev) => Math.max(0, prev - 1))}
-              className={`w-28 py-1.5 px-3 rounded-xl bg-white text-gray-900 border-2 border-gray-800 text-sm font-bold transition ${
-                mostrarAnterior
-                  ? 'hover:bg-gray-100 active:scale-[0.98] cursor-pointer'
-                  : 'invisible pointer-events-none'
-              }`}
-            >
-              ← Anterior
-            </button>
+        {/* HU-69: una sola fila de controles con pictograma. Los huecos son fijos
+            para que nunca salte el layout; Siguiente y Finalizar comparten el último. */}
+        <div className="flex items-stretch justify-center gap-3 pt-1 w-full">
+          <BotonPictograma
+            accion="anterior"
+            disabled={!mostrarAnterior}
+            onClick={() => setIndiceSubtarea((prev) => Math.max(0, prev - 1))}
+            className={`${BOTON} bg-white border-gray-800 ${
+              mostrarAnterior ? 'hover:bg-gray-100' : 'invisible pointer-events-none'
+            }`}
+          />
 
-            <button
-              type="button"
+          <BotonPictograma
+            accion={pausada ? 'continuar' : 'pausar'}
+            onClick={() => setPausada((prev) => !prev)}
+            className={`${BOTON} bg-[#FBE7B4] hover:bg-[#F5DC9B] border-[#C69738]`}
+          />
+
+          <BotonPictograma
+            accion="cancelar"
+            disabled={finalizando}
+            onClick={() =>
+              onCancelar({
+                indiceSubtarea,
+                segundos,
+                pausada,
+              })
+            }
+            className={`${BOTON} bg-[#F2B08A] hover:bg-[#E79E74] border-[#C9855E]`}
+          />
+
+          {esUltimoPaso ? (
+            <BotonPictograma
+              accion="terminar"
+              texto={finalizando ? 'Guardando…' : 'Finalizar'}
+              disabled={finalizando}
+              onClick={onFinalizarTarea}
+              className={`${BOTON} bg-[#95C2B2] hover:bg-[#7FB3A1] border-[#6A9988]`}
+            />
+          ) : (
+            <BotonPictograma
+              accion="siguiente"
               disabled={!mostrarSiguiente}
               onClick={() => {
                 if (subtareaActiva) onCompletarPaso?.(subtareaActiva.id);
                 setIndiceSubtarea((prev) => Math.min(subtareas.length - 1, prev + 1));
               }}
-              className={`w-28 py-1.5 px-3 rounded-xl bg-white text-gray-900 border-2 border-gray-800 text-sm font-bold transition ${
-                mostrarSiguiente
-                  ? 'hover:bg-gray-100 active:scale-[0.98] cursor-pointer'
-                  : 'invisible pointer-events-none'
-              }`}
-            >
-              Siguiente →
-            </button>
-          </div>
-
-          {/* Fila 2: Pausar/Continuar en la misma vista y Cancelar */}
-          <div className="flex items-center justify-center gap-4">
-            <button
-              type="button"
-              onClick={() => setPausada((prev) => !prev)}
-              className="w-44 py-3 px-4 rounded-xl bg-[#FBE7B4] hover:bg-[#F5DC9B] active:scale-[0.98] text-gray-950 border-2 border-[#C69738] text-xl font-extrabold transition cursor-pointer"
-            >
-              {pausada ? 'Continuar' : 'Pausar'}
-            </button>
-
-            <button
-              type="button"
-              disabled={finalizando}
-              onClick={() =>
-                onCancelar({
-                  indiceSubtarea,
-                  segundos,
-                  pausada,
-                })
-              }
-              className="w-44 py-3 px-4 rounded-xl bg-[#F2B08A] hover:bg-[#E79E74] active:scale-[0.98] text-gray-950 border-2 border-[#C9855E] text-xl font-extrabold transition cursor-pointer"
-            >
-              Cancelar
-            </button>
-          </div>
-
-          {/* Fila 3: Finalizar en hueco estático */}
-          <div className="flex items-center justify-center pt-0.5">
-            <button
-              type="button"
-              disabled={!esUltimoPaso || finalizando}
-              onClick={onFinalizarTarea}
-              className={`w-64 py-3 px-6 rounded-xl bg-[#95C2B2] text-gray-950 border-2 border-[#6A9988] text-2xl font-extrabold shadow-xs transition ${
-                esUltimoPaso
-                  ? 'hover:bg-[#7FB3A1] active:scale-[0.98] cursor-pointer'
-                  : 'invisible pointer-events-none'
-              }`}
-            >
-              {finalizando ? 'Guardando…' : 'Finalizar'}
-            </button>
-          </div>
+              className={`${BOTON} bg-white hover:bg-gray-100 border-gray-800`}
+            />
+          )}
         </div>
       </main>
 

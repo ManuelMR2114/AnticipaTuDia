@@ -17,6 +17,8 @@ export default defineConfig(({ command, mode }) => {
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      // HU-69/HU-67: los pictogramas de navegación y los avatares se precachean para usar la app sin conexión
+      includeAssets: ['pictogramas/navegacion/*.png', 'avatares/*.png'],
       manifest: {
         name: 'AnticipaTuDía · Agenda Escolar',
         short_name: 'Agenda',

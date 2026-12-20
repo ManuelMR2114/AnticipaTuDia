@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from 'react-router';
+import AvatarAlumno from '../../../components/ui/AvatarAlumno';
 import type { SessionResponse } from '@agenda/shared';
 import { useMisAlumnos } from '../hooks/useMisAlumnos';
 
@@ -57,7 +58,8 @@ export default function CrearTareasTutor({ sesion }: CrearTareasTutorProps) {
               key={alumno.studentId}
               className="flex items-center justify-between gap-3 rounded-xl border-[1.5px] border-borde px-5 py-3"
             >
-              <span className="text-[clamp(16px,1.2vw,24px)] font-semibold text-black">
+              <span className="flex min-w-0 items-center gap-3 text-[clamp(16px,1.2vw,24px)] font-semibold text-black">
+                <AvatarAlumno studentId={alumno.studentId} nombre={alumno.fullName} tamano="pequeno" decorativo />
                 {alumno.fullName}
               </span>
               <button

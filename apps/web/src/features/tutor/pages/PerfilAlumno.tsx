@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import AvatarAlumno from '../../../components/ui/AvatarAlumno';
 import { Link, useParams } from 'react-router';
 import type { Font, Palette, SessionResponse, TextSize } from '@agenda/shared';
 import { useMisAlumnos } from '../hooks/useMisAlumnos';
@@ -199,9 +200,15 @@ export default function PerfilAlumno({ sesion }: PerfilAlumnoProps) {
       >
         Volver a mis alumnos
       </Link>
-      <h2 className="text-titulo leading-tight font-bold break-words text-black">
-        {nombre ? `Perfil de ${nombre}` : 'Perfil del alumno'}
-      </h2>
+      <div className="flex items-center gap-[1.5vw]">
+        {/* HU-67: avatar del alumno junto a su nombre */}
+        {estudianteId && (
+          <AvatarAlumno studentId={estudianteId} nombre={nombre ?? 'el alumno'} tamano="grande" decorativo />
+        )}
+        <h2 className="text-titulo leading-tight font-bold break-words text-black">
+          {nombre ? `Perfil de ${nombre}` : 'Perfil del alumno'}
+        </h2>
+      </div>
       <h3 className="mb-[4vh] text-subtitulo italic text-black">Preferencias de accesibilidad</h3>
 
       <Preferencias key={estudianteId} token={sesion.accessToken} estudianteId={estudianteId} nombre={nombre} />

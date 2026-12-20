@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import CreditoArasaac from '../components/ui/CreditoArasaac';
 import type { Classroom, ClassroomStudent, SessionResponse } from '@agenda/shared';
 import SeleccionRol from '../features/auth/pages/SeleccionRol';
 import InicioSesionTutorFamilia, {
@@ -200,6 +201,8 @@ export default function FlujoAcceso() {
           onLoginExitoso={alEntrar}
         />
       )}
+
+      <CreditoArasaac />
     </div>
   );
 }

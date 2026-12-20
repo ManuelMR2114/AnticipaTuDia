@@ -1,5 +1,6 @@
 import type { Pictogram } from '@agenda/shared';
 import type { TareaAgenda } from './estadoAgenda';
+import BotonPictograma from '../../../components/ui/BotonPictograma';
 
 interface ComenzarTareaViewProps {
   tarea: TareaAgenda;
@@ -49,22 +50,17 @@ export function ComenzarTareaView({
           )}
         </div>
 
-        <div className="flex flex-col items-center gap-3 pt-2 w-full max-w-xs">
-          <button
-            type="button"
+        <div className="flex items-stretch justify-center gap-4 pt-2">
+          <BotonPictograma
+            accion="iniciar"
             onClick={onEmpezar}
-            className="w-full py-2.5 px-6 rounded-xl bg-[#1B365D] hover:bg-[#132744] active:scale-[0.98] text-white text-xl font-bold shadow-sm transition cursor-pointer"
-          >
-            Empezar
-          </button>
-
-          <button
-            type="button"
+            className="min-w-36 py-2.5 px-5 rounded-2xl active:scale-[0.98] text-white border-2 font-extrabold text-lg shadow-xs transition cursor-pointer bg-[#1B365D] hover:bg-[#132744] border-[#C69738] [&>img]:rounded-lg [&>img]:bg-white"
+          />
+          <BotonPictograma
+            accion="masTarde"
             onClick={onMasTarde}
-            className="w-full py-2 px-6 rounded-xl bg-white hover:bg-gray-100 active:scale-[0.98] text-gray-900 border-2 border-gray-800 text-lg font-bold transition cursor-pointer"
-          >
-            Más tarde
-          </button>
+            className="min-w-36 py-2.5 px-5 rounded-2xl active:scale-[0.98] text-gray-950 border-2 font-extrabold text-lg shadow-xs transition cursor-pointer bg-white hover:bg-gray-100 border-gray-800"
+          />
         </div>
       </main>
 

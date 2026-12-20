@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AvatarAlumno from '../../../components/ui/AvatarAlumno';
 import type { SessionResponse, Task } from '@agenda/shared';
 import { eliminarTarea, listarAgenda } from '../../../lib/api/tasks';
 import { useMisAlumnos } from '../hooks/useMisAlumnos';
@@ -55,6 +56,7 @@ export default function EliminarTareasTutor({ sesion }: EliminarTareasProps) {
   const { alumnos, cargando: cargandoAlumnos, error: errorAlumnos } = useMisAlumnos(sesion);
 
   const [alumnoId, setAlumnoId] = useState('');
+  const alumnoSeleccionado = alumnos.find((a) => a.studentId === alumnoId);
   const [dia, setDia] = useState(hoy());
 
   const [tareas, setTareas] = useState<Task[]>([]);
@@ -191,6 +193,17 @@ export default function EliminarTareasTutor({ sesion }: EliminarTareasProps) {
                 </option>
               ))}
             </select>
+          )}
+          {/* HU-67: un desplegable no puede llevar imágenes; se muestra el avatar del elegido */}
+          {alumnoSeleccionado && (
+            <div className="mt-2 flex items-center gap-3">
+              <AvatarAlumno
+                studentId={alumnoSeleccionado.studentId}
+                nombre={alumnoSeleccionado.fullName}
+                decorativo
+              />
+              <span className="font-semibold text-black">{alumnoSeleccionado.fullName}</span>
+            </div>
           )}
         </div>
 

@@ -1,5 +1,6 @@
 import type { Pictogram } from '@agenda/shared';
 import type { TareaAgenda } from './estadoAgenda';
+import BotonPictograma from '../../../components/ui/BotonPictograma';
 
 interface ConfirmarCancelarTareaViewProps {
   tarea: TareaAgenda;
@@ -47,22 +48,19 @@ export function ConfirmarCancelarTareaView({
           <h2 className="text-3xl font-extrabold text-gray-900 break-words">{tarea.titulo}</h2>
         </div>
 
-        <div className="flex flex-col items-center gap-3 pt-2 w-full max-w-xs">
-          <button
-            type="button"
+        <div className="flex items-stretch justify-center gap-4 pt-2">
+          <BotonPictograma
+            accion="si"
+            texto="Sí, cancelar"
             onClick={onConfirmarCancelar}
-            className="w-full py-2.5 px-6 rounded-xl bg-[#F2B08A] hover:bg-[#E79E74] active:scale-[0.98] text-gray-950 border-2 border-[#C9855E] text-xl font-extrabold transition cursor-pointer"
-          >
-            Sí, cancelar
-          </button>
-
-          <button
-            type="button"
+            className="min-w-36 py-2.5 px-5 rounded-2xl active:scale-[0.98] text-gray-950 border-2 font-extrabold text-lg shadow-xs transition cursor-pointer bg-[#F2B08A] hover:bg-[#E79E74] border-[#C9855E]"
+          />
+          <BotonPictograma
+            accion="no"
+            texto="No, volver"
             onClick={onVolver}
-            className="w-full py-2.5 px-6 rounded-xl bg-white hover:bg-gray-100 active:scale-[0.98] text-gray-900 border-2 border-gray-800 text-lg font-bold transition cursor-pointer"
-          >
-            No, volver
-          </button>
+            className="min-w-36 py-2.5 px-5 rounded-2xl active:scale-[0.98] text-gray-950 border-2 font-extrabold text-lg shadow-xs transition cursor-pointer bg-white hover:bg-gray-100 border-gray-800"
+          />
         </div>
       </main>
 

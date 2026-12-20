@@ -7,6 +7,10 @@ import { ConfirmarCancelarTareaView } from './ConfirmarCancelarTareaView';
 import { TareaEnCursoView, type EstadoEjecucionTarea } from './TareaEnCursoView';
 import BotonCerrarSesion from '../../auth/components/BotonCerrarSesion';
 import { leerSesion } from '../../auth/session';
+import BotonPictograma, { PictogramaNavegacion } from '../../../components/ui/BotonPictograma';
+import CreditoArasaac from '../../../components/ui/CreditoArasaac';
+import AvatarAlumno from '../../../components/ui/AvatarAlumno';
+import { ACCION_POR_DIA_SEMANA } from '../../../components/ui/pictogramasNavegacion';
 import { PantallaFelicitacion } from './PantallaFelicitacion';
 import { obtenerMensajeFelicitacionAgenda, type FelicitacionAgenda } from './mensajesFelicitacionTarea';
 
@@ -160,7 +164,7 @@ function obtenerClaseBotonDia({
 }): string {
   const baseTamano =
     tamano === 'semana'
-      ? 'px-6 py-4 rounded-2xl font-bold text-2xl whitespace-nowrap inline-flex items-center justify-center'
+      ? 'px-5 py-3 rounded-2xl font-bold text-xl whitespace-nowrap inline-flex flex-col items-center justify-center gap-1'
       : 'w-16 h-11 rounded-xl font-bold text-2xl flex items-center justify-center';
 
   if (estaSeleccionado && esHoy) {
@@ -474,12 +478,13 @@ export function VistaAgenda({
             alt="AnticipaTuDía"
             className="w-24 h-24 object-contain shrink-0"
           />
+          <PictogramaNavegacion accion="agenda" />
           <h1 className="text-5xl font-bold text-gray-900">Tareas</h1>
         </div>
 
         <div className="flex items-center gap-4 shrink-0">
           {rolSesion === 'student' ? (
-            <BotonCerrarSesion />
+            <BotonCerrarSesion conPictograma />
           ) : (
             <button
               type="button"
@@ -501,11 +506,14 @@ export function VistaAgenda({
               Salir
             </button>
           )}          
-          <img
-            src="/girl.png"
-            alt="Avatar"
-            className="w-20 h-20 rounded-2xl object-cover border-2 border-gray-800 bg-white shrink-0 shadow-xs"
-          />
+          {/* HU-67: el avatar propio del alumno (el mismo que ve su tutor) */}
+          {estudianteId && (
+            <AvatarAlumno
+              studentId={estudianteId}
+              nombre={nombreAlumno ?? 'el alumno'}
+              className="size-20! shadow-xs"
+            />
+          )}
         </div>
       </header>
 
@@ -527,18 +535,20 @@ export function VistaAgenda({
             {(['semana', 'mes'] as const).map((p) => {
               const estaActivo = periodo === p;
               return (
-                <button
+                <BotonPictograma
                   key={p}
-                  type="button"
+                  accion={p}
+                  texto={p === 'semana' ? 'Esta semana' : 'Este mes'}
+                  orientacion="horizontal"
+                  tamano="pequeno"
+                  aria-pressed={estaActivo}
                   onClick={() => manejarCambioPeriodo(p)}
-                  className={`px-4 py-2 rounded-xl font-bold text-base transition cursor-pointer border-2 ${
+                  className={`px-3 py-1.5 rounded-xl font-bold text-base transition cursor-pointer border-2 [&>img]:rounded-md [&>img]:bg-white ${
                     estaActivo
                       ? 'bg-[#1B365D] text-white border-[#1B365D]'
                       : 'bg-white text-gray-800 border-gray-400 hover:bg-gray-100'
                   }`}
-                >
-                  {p === 'semana' ? 'Esta semana' : 'Este mes'}
-                </button>
+                />
               );
             })}
           </div>
@@ -563,6 +573,10 @@ export function VistaAgenda({
                         tamano: 'semana',
                       })}`}
                     >
+                      <PictogramaNavegacion
+                        accion={ACCION_POR_DIA_SEMANA[dia.dayIndex]}
+                        className="rounded-lg bg-white"
+                      />
                       {`${dia.label} ${fechaDia.getDate()}`}
                     </button>
                   );
@@ -662,69 +676,30 @@ export function VistaAgenda({
                   </div>
 
                   <div className="flex items-center gap-2.5 shrink-0">
-                    <button
-                      type="button"
+                    <BotonPictograma
+                      accion="ver"
+                      tamano="pequeno"
                       aria-label={`Ver tarea ${tarea.titulo}`}
                       onClick={() => manejarVerTarea(tarea)}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-gray-900 bg-white/95 hover:bg-white active:scale-[0.98] text-gray-900 font-bold text-lg shadow-xs transition cursor-pointer focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
-                    >
-                      <span>Ver</span>
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="size-pic-icono shrink-0"
-                        aria-hidden="true"
-                      >
-                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-                    </button>
+                      className="w-24 py-1.5 px-2 rounded-2xl border-2 text-gray-900 font-bold text-base shadow-xs transition cursor-pointer active:scale-[0.98] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] border-gray-900 bg-white/95 hover:bg-white"
+                    />
 
-                    <button
-                      type="button"
+                    <BotonPictograma
+                      accion="editar"
+                      tamano="pequeno"
                       aria-label={`Editar tarea ${tarea.titulo}`}
                       onClick={() => manejarEditarTarea(tarea)}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-gray-900 bg-white/95 hover:bg-white active:scale-[0.98] text-gray-900 font-bold text-lg shadow-xs transition cursor-pointer focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
-                    >
-                      <span>Editar</span>
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="size-pic-icono shrink-0"
-                        aria-hidden="true"
-                      >
-                        <path d="M12 20h9" />
-                        <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
-                      </svg>
-                    </button>
+                      className="w-24 py-1.5 px-2 rounded-2xl border-2 text-gray-900 font-bold text-base shadow-xs transition cursor-pointer active:scale-[0.98] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] border-gray-900 bg-white/95 hover:bg-white"
+                    />
 
-                    <button
-                      type="button"
+                    <BotonPictograma
+                      accion="iniciar"
+                      texto="Iniciar"
+                      tamano="pequeno"
                       aria-label={`Iniciar tarea ${tarea.titulo}`}
                       onClick={() => setTareaParaComenzar(tarea)}
-                      className="w-28 py-2.5 px-3 rounded-2xl border-4 border-[#C69738] bg-[#FBE7B4] hover:bg-[#F5DC9B] active:scale-[0.98] text-gray-950 text-xl shadow-sm transition cursor-pointer flex flex-col items-center justify-center gap-1 shrink-0 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                        className="w-8 h-8 shrink-0"
-                        aria-hidden="true"
-                      >
-                        <path d="M7 5.5v13l11-6.5-11-6.5Z" />
-                      </svg>
-                      <span className="font-black leading-tight tracking-wide">Iniciar</span>
-                    </button>
+                      className="w-28 py-1.5 px-2 rounded-2xl border-4 text-gray-900 font-black text-base shadow-xs transition cursor-pointer active:scale-[0.98] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] border-[#C69738] bg-[#FBE7B4] hover:bg-[#F5DC9B]"
+                    />
                   </div>
                 </div>
               );
@@ -737,13 +712,14 @@ export function VistaAgenda({
             <div className="flex items-center gap-6">
               <div className="w-40 flex justify-end">
                 {paginaSegura > 0 && (
-                  <button
-                    type="button"
+                  <BotonPictograma
+                    accion="anterior"
+                    texto="Anteriores"
+                    orientacion="horizontal"
+                    tamano="pequeno"
                     onClick={() => setPaginaActual((p) => Math.max(0, p - 1))}
-                    className="px-5 py-2 rounded-xl bg-white border-2 border-gray-800 font-bold text-lg hover:bg-gray-100 cursor-pointer"
-                  >
-                    ← Anteriores
-                  </button>
+                    className="px-4 py-1.5 rounded-xl bg-white border-2 border-gray-800 font-bold text-lg hover:bg-gray-100 cursor-pointer"
+                  />
                 )}
               </div>
 
@@ -753,13 +729,14 @@ export function VistaAgenda({
 
               <div className="w-40 flex justify-start">
                 {paginaSegura < totalPaginas - 1 && (
-                  <button
-                    type="button"
+                  <BotonPictograma
+                    accion="siguiente"
+                    texto="Siguientes"
+                    orientacion="horizontal"
+                    tamano="pequeno"
                     onClick={() => setPaginaActual((p) => Math.min(totalPaginas - 1, p + 1))}
-                    className="px-5 py-2 rounded-xl bg-white border-2 border-gray-800 font-bold text-lg hover:bg-gray-100 cursor-pointer"
-                  >
-                    Siguientes →
-                  </button>
+                    className="px-4 py-1.5 rounded-xl bg-white border-2 border-gray-800 font-bold text-lg hover:bg-gray-100 cursor-pointer"
+                  />
                 )}
               </div>
             </div>
@@ -768,16 +745,15 @@ export function VistaAgenda({
       </main>
 
       <footer className="relative flex items-center justify-center shrink-0 h-16">
-        <button
-          type="button"
+        <BotonPictograma
+          accion="anadir"
+          texto="Añadir tarea"
+          orientacion="horizontal"
+          tamano="pequeno"
           onClick={manejarAnadirTarea}
-          className="inline-flex items-center gap-3 px-8 py-3 rounded-2xl bg-[#1B365D] hover:bg-[#132744] active:scale-[0.98] text-white text-2xl font-extrabold border-2 border-[#C69738] ring-4 ring-[#FBE7B4] shadow-lg transition cursor-pointer"
-        >
-          <span className="inline-flex items-center justify-center size-pic-icono rounded-full bg-[#FBE7B4] text-[#1B365D] text-4xl font-black leading-none">
-            +
-          </span>
-          <span>Añadir tarea</span>
-        </button>
+          className="px-8 py-2.5 rounded-2xl bg-[#1B365D] hover:bg-[#132744] active:scale-[0.98] text-white text-2xl font-extrabold border-2 border-[#C69738] ring-4 ring-[#FBE7B4] shadow-lg transition cursor-pointer [&>img]:rounded-full [&>img]:bg-[#FBE7B4] [&>img]:p-1"
+        />
+        <CreditoArasaac />
       </footer>
     </div>
   );

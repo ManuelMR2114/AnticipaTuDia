@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import PanelLateral from '../../../components/layout/PanelLateral';
 import BotonAccesibilidad from '../../accessibility/BotonAccesibilidad';
+import { PictogramaNavegacion } from '../../../components/ui/BotonPictograma';
+import type { AccionNavegacion } from '../../../components/ui/pictogramasNavegacion';
 
 interface SeleccionRolProps {
   onSeleccionarEstudiante: () => void;
@@ -16,16 +18,18 @@ interface Rol {
   descripcion: ReactNode;
   /** Clase completa (Tailwind necesita ver el nombre entero para generarla). */
   color: string;
+  pictograma: AccionNavegacion;
   onClick?: () => void;
 }
 
 const CLASE_TARJETA =
-  'anillo-foco flex h-[clamp(110px,13vh,150px)] max-w-[340px] min-w-[240px] flex-[1_1_0] items-center rounded-[28px] border border-borde px-[clamp(16px,1.9vw,38px)] text-left transition-[transform,box-shadow] duration-200 ease-[ease] hover:-translate-y-1 hover:shadow-[0_6px_14px_rgba(0,0,0,0.15)]';
+  'anillo-foco flex h-[clamp(120px,15vh,170px)] max-w-[340px] min-w-[240px] flex-[1_1_0] items-center rounded-[28px] border border-borde px-[clamp(16px,1.9vw,38px)] text-left transition-[transform,box-shadow] duration-200 ease-[ease] hover:-translate-y-1 hover:shadow-[0_6px_14px_rgba(0,0,0,0.15)]';
 
 export default function SeleccionRol({ onSeleccionarEstudiante,onSeleccionarTutor,onSeleccionarFamilia,onSeleccionarAdmin }: SeleccionRolProps) {
   const roles: Rol[] = [
     {
       id: 'estudiante',
+      pictograma: 'estudiante',
       nombre: 'Estudiante',
       descripcion: 'Accede a tu agenda',
       color: 'bg-azul-claro',
@@ -33,6 +37,7 @@ export default function SeleccionRol({ onSeleccionarEstudiante,onSeleccionarTuto
     },
     {
       id: 'tutor',
+      pictograma: 'tutor',
       nombre: 'Tutor',
       descripcion: (
         <>
@@ -45,6 +50,7 @@ export default function SeleccionRol({ onSeleccionarEstudiante,onSeleccionarTuto
     },
     {
       id: 'familia',
+      pictograma: 'familia',
       nombre: 'Familia',
       descripcion: 'Consulta y da apoyo',
       color: 'bg-salmon',
@@ -52,6 +58,7 @@ export default function SeleccionRol({ onSeleccionarEstudiante,onSeleccionarTuto
     },
     {
       id: 'admin',
+      pictograma: 'administrador',
       nombre: 'Administrador',
       descripcion: 'Gestión del Sistema',
       color: 'bg-amarillo-pastel',
@@ -84,7 +91,10 @@ export default function SeleccionRol({ onSeleccionarEstudiante,onSeleccionarTuto
                 className={`${CLASE_TARJETA} ${rol.color}`}
                 onClick={rol.onClick}
               >
-                <div className="size-[clamp(54px,3.8vw,74px)] shrink-0 rounded-2xl bg-white" />
+                <div className="flex size-[clamp(80px,6vw,120px)] shrink-0 items-center justify-center rounded-2xl bg-white">
+                  {/* HU-69: cada rol se reconoce por su pictograma */}
+                  <PictogramaNavegacion accion={rol.pictograma} className="size-[92%]!" />
+                </div>
                 <div className="min-w-0 flex-1 pl-3 text-center">
                   <h4 className="mb-1.5 text-tarjeta font-bold text-black">
                     {rol.nombre}

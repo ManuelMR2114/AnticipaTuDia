@@ -1,5 +1,6 @@
 import type { SessionResponse } from '@agenda/shared';
 import { useMisAlumnos } from '../hooks/useMisAlumnos';
+import AvatarAlumno from '../../../components/ui/AvatarAlumno';
 /* Es para el enlace para acceder a la agenda de cada alumno*/
 import { Link } from 'react-router';
 
@@ -56,8 +57,9 @@ export default function VisualizacionAlumnos({ sesion }: VisualizacionAlumnosPro
               key={alumno.studentId}
               className="flex flex-wrap items-center justify-between gap-4 rounded-xl border-[1.5px] border-borde px-5 py-4"
             >
-              {/* Nombre del alumno */}
-              <div className="min-w-0">
+              {/* HU-67: avatar y nombre del alumno */}
+              <div className="flex min-w-0 items-center gap-4">
+                <AvatarAlumno studentId={alumno.studentId} nombre={alumno.fullName} decorativo />
                 <p className="truncate text-[clamp(16px,1.2vw,24px)] font-semibold text-black">{alumno.fullName}</p>
               </div>
 

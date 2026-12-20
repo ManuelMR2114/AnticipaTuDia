@@ -45,6 +45,27 @@ describe('MisAlumnosPage', () => {
     expect(screen.getByRole('button', { name: /cerrar sesión/i })).toBeInTheDocument();
   });
 
+  it('HU-67: cada alumno de la lista lleva su avatar', () => {
+    mockUseMisAlumnos.mockReturnValue({
+      alumnos: [
+        { studentId: 'alumno-1', fullName: 'Leo', relation: 'family', pending: 0, started: 0, completed: 0 },
+        { studentId: 'alumno-2', fullName: 'Ana', relation: 'family', pending: 0, started: 0, completed: 0 },
+      ],
+      cargando: false,
+      error: '',
+    });
+
+    const { container } = renderPagina();
+
+    const avatares = [...container.querySelectorAll('li img')];
+    expect(avatares).toHaveLength(2);
+    for (const img of avatares) {
+      expect(img.getAttribute('src')).toMatch(/^\/avatares\/\d+\.png$/);
+      // El nombre ya está escrito al lado: la imagen no lo repite al lector de pantalla
+      expect(img).toHaveAttribute('alt', '');
+    }
+  });
+
   it('edge: sin alumnos vinculados muestra el estado vacío, no un error', () => {
     mockUseMisAlumnos.mockReturnValue({ alumnos: [], cargando: false, error: '' });
 

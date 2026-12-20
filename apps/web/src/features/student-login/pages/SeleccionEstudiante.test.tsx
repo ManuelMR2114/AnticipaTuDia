@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import SeleccionEstudiante from './SeleccionEstudiante';
 import { listarAlumnosAula } from '../../../lib/api/classrooms';
+import { avatarDeAlumno } from '../../../components/ui/calculoAvatar';
 
 vi.mock('../../../components/layout/PanelLateral', () => ({
   default: () => <div data-testid="panel-lateral" />,
@@ -43,6 +44,31 @@ describe('SeleccionEstudiante (pre-login)', () => {
     expect(await screen.findByText('Lucía M.')).toBeInTheDocument();
     expect(mockListar).toHaveBeenCalledWith('aula-1', expect.any(AbortSignal));
     expect(screen.queryByText(/Martín/)).not.toBeInTheDocument();
+  });
+
+  it('HU-67: cada alumno se muestra con su avatar y no con sus iniciales', async () => {
+    mockListar.mockResolvedValue(
+      new Response(
+        JSON.stringify([
+          { id: 'alumno-1', fullName: 'Lucía M.', loginMethod: 'pin' },
+          { id: 'alumno-2', fullName: 'Noa', loginMethod: 'pattern' },
+        ]),
+        { status: 200 },
+      ),
+    );
+
+    render(<SeleccionEstudiante {...props} />);
+
+    const tarjeta = await screen.findByRole('button', { name: 'Entrar como Lucía M.' });
+    expect(tarjeta.querySelector('img')).toHaveAttribute(
+      'src',
+      avatarDeAlumno('alumno-1').src,
+    );
+    expect(screen.getByRole('button', { name: 'Entrar como Noa' }).querySelector('img')).toHaveAttribute(
+      'src',
+      avatarDeAlumno('alumno-2').src,
+    );
+    expect(screen.queryByText('LM')).not.toBeInTheDocument();
   });
 
   it('edge: un aula sin alumnos muestra el estado vacío, no un error', async () => {

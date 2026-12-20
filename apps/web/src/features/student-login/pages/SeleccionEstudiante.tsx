@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import BotonPictograma, { PictogramaNavegacion } from '../../../components/ui/BotonPictograma';
 import PanelLateral from '../../../components/layout/PanelLateral';
 import BotonAccesibilidad from '../../accessibility/BotonAccesibilidad';
 import TarjetaSeleccion from '../../../components/ui/TarjetaSeleccion';
+import AvatarAlumno from '../../../components/ui/AvatarAlumno';
 import type { Classroom, ClassroomStudent } from '@agenda/shared';
 import { listarAlumnosAula } from '../../../lib/api/classrooms';
 
@@ -20,15 +22,6 @@ const COLORES_TARJETA = ['bg-rosa-palo', 'bg-azul-claro', 'bg-verde-agua', 'bg-s
 
 // Máximo de alumnos por página
 const POR_PAGINA = 4;
-
-// Dos letras del nombre: "Lucía Martín" -> "LM", "Noa" -> "N"
-const obtenerIniciales = (nombreCompleto: string): string =>
-  nombreCompleto
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((palabra) => palabra.charAt(0).toUpperCase())
-    .join('');
 
 export default function SeleccionEstudiante({
   aula,
@@ -77,22 +70,11 @@ export default function SeleccionEstudiante({
 
       <main className="relative flex w-[62%] flex-col items-center justify-start bg-crema pt-[16vh]">
         <button
-          className="anillo-foco absolute top-[7vh] left-[4.9vw] flex size-[clamp(56px,4.5vw,90px)] items-center justify-center rounded-full border-2 border-borde bg-transparent text-borde transition-[transform,background-color] duration-200 ease-[ease] hover:-translate-x-[3px] hover:bg-black/5"
+          className="anillo-foco absolute top-[7vh] left-[4.9vw] flex size-[clamp(72px,6vw,112px)] items-center justify-center rounded-full border-2 border-borde bg-transparent text-borde transition-[transform,background-color] duration-200 ease-[ease] hover:-translate-x-[3px] hover:bg-black/5"
           onClick={onVolver}
           aria-label="Volver a la selección de clase"
         >
-          <svg
-            className="size-[52%]"
-            viewBox="0 0 48 48"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M40 24H8M20 12L8 24l12 12" />
-          </svg>
+          <PictogramaNavegacion accion="volver" className="size-[80%]! rounded-full" />
         </button>
 
         <BotonAccesibilidad />
@@ -128,7 +110,15 @@ export default function SeleccionEstudiante({
               <TarjetaSeleccion
                 key={estudiante.id}
                 color={COLORES_TARJETA[(inicio + indice) % COLORES_TARJETA.length]}
-                inicial={obtenerIniciales(estudiante.fullName)}
+                imagen={
+                  // HU-67: el alumno se reconoce por su avatar (el mismo que ve su tutor)
+                  <AvatarAlumno
+                    studentId={estudiante.id}
+                    nombre={estudiante.fullName}
+                    decorativo
+                    className="size-[clamp(76px,6.5vw,112px)]!"
+                  />
+                }
                 titulo={estudiante.fullName}
                 subtitulo="Estudiante"
                 ariaLabel={`Entrar como ${estudiante.fullName}`}
@@ -141,13 +131,14 @@ export default function SeleccionEstudiante({
             <div className="mt-[4vh] flex items-center justify-center gap-6">
               <div className="flex w-40 justify-end">
                 {paginaSegura > 0 && (
-                  <button
-                    type="button"
+                  <BotonPictograma
+                    accion="anterior"
+                    texto="Anteriores"
+                    orientacion="horizontal"
+                    tamano="pequeno"
                     onClick={() => setPaginaActual((p) => Math.max(0, p - 1))}
-                    className="anillo-foco cursor-pointer rounded-xl border-2 border-gray-800 bg-white px-5 py-2 text-lg font-bold hover:bg-gray-100"
-                  >
-                    ← Anteriores
-                  </button>
+                    className="anillo-foco cursor-pointer rounded-xl border-2 border-gray-800 bg-white px-4 py-1.5 text-lg font-bold hover:bg-gray-100"
+                  />
                 )}
               </div>
 
@@ -157,13 +148,14 @@ export default function SeleccionEstudiante({
 
               <div className="flex w-40 justify-start">
                 {paginaSegura < totalPaginas - 1 && (
-                  <button
-                    type="button"
+                  <BotonPictograma
+                    accion="siguiente"
+                    texto="Siguientes"
+                    orientacion="horizontal"
+                    tamano="pequeno"
                     onClick={() => setPaginaActual((p) => Math.min(totalPaginas - 1, p + 1))}
-                    className="anillo-foco cursor-pointer rounded-xl border-2 border-gray-800 bg-white px-5 py-2 text-lg font-bold hover:bg-gray-100"
-                  >
-                    Siguientes →
-                  </button>
+                    className="anillo-foco cursor-pointer rounded-xl border-2 border-gray-800 bg-white px-4 py-1.5 text-lg font-bold hover:bg-gray-100"
+                  />
                 )}
               </div>
             </div>

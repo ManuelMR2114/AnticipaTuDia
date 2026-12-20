@@ -1,8 +1,12 @@
+import type { ReactNode } from 'react';
+
 interface TarjetaSeleccionProps {
   /** Clase completa de Tailwind (bg-...), para que Tailwind la genere */
   color: string;
   /** Texto del cuadro azul: "G" para un aula, "LM" para un alumno */
-  inicial: string;
+  inicial?: string;
+  /** HU-67: imagen que sustituye al cuadro de la inicial (el avatar del alumno). */
+  imagen?: ReactNode;
   titulo: string;
   subtitulo?: string | null;
   ariaLabel: string;
@@ -20,6 +24,7 @@ const factorTamano = (texto: string): number => {
 export default function TarjetaSeleccion({
   color,
   inicial,
+  imagen,
   titulo,
   subtitulo,
   ariaLabel,
@@ -31,9 +36,11 @@ export default function TarjetaSeleccion({
       onClick={onClick}
       aria-label={ariaLabel}
     >
-      <div className="flex size-[clamp(46px,3.2vw,64px)] shrink-0 items-center justify-center rounded-2xl border-2 border-borde bg-azul-oscuro text-avatar font-bold text-white">
-        {inicial}
-      </div>
+      {imagen ?? (
+        <div className="flex size-[clamp(46px,3.2vw,64px)] shrink-0 items-center justify-center rounded-2xl border-2 border-borde bg-azul-oscuro text-avatar font-bold text-white">
+          {inicial}
+        </div>
+      )}
 
       <div className="min-w-0 flex-1">
         <h3

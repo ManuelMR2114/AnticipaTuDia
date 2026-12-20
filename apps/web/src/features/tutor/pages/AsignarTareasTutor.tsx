@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import AvatarAlumno from '../../../components/ui/AvatarAlumno';
 import type { AssignTaskRequest, SessionResponse } from '@agenda/shared';
 import { asignarTarea } from '../../../lib/api/tasks';
 import { useMisAlumnos } from '../hooks/useMisAlumnos';
@@ -150,6 +151,7 @@ export default function AsignarTareasTutor({ sesion }: AsignarTareasProps) {
                         onChange={() => alternarAlumno(a.studentId)}
                         className="size-5 accent-azul-oscuro"
                       />
+                      <AvatarAlumno studentId={a.studentId} nombre={a.fullName} tamano="pequeno" decorativo />
                       <span className="font-semibold">{a.fullName}</span>
                     </label>
                   </li>

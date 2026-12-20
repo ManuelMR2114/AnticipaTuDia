@@ -1,4 +1,5 @@
 import PanelLateral from '../../../components/layout/PanelLateral';
+import { PictogramaNavegacion } from '../../../components/ui/BotonPictograma';
 import BotonAccesibilidad from '../../accessibility/BotonAccesibilidad';
 import { useState, useEffect } from 'react';
 import type { SessionResponse, Pictogram } from '@agenda/shared';
@@ -176,22 +177,11 @@ export default function InicioSesionPictogramas({
       <main className="relative flex h-dvh w-[62%] flex-col overflow-hidden bg-crema">
         {/* Botón Volver */}
         <button
-          className="anillo-foco absolute top-[6.3vh] left-[4vw] flex size-[clamp(56px,4.5vw,90px)] items-center justify-center rounded-full border-2 border-borde bg-transparent text-borde transition-[transform,background-color] duration-200 ease-[ease] hover:-translate-x-[3px] hover:bg-black/5"
+          className="anillo-foco absolute top-[6.3vh] left-[4vw] flex size-[clamp(72px,6vw,112px)] items-center justify-center rounded-full border-2 border-borde bg-transparent text-borde transition-[transform,background-color] duration-200 ease-[ease] hover:-translate-x-[3px] hover:bg-black/5"
           onClick={onVolver}
           aria-label="Volver a la selección de rol"
         >
-          <svg
-            className="size-[52%]"
-            viewBox="0 0 48 48"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M40 24H8M20 12L8 24l12 12" />
-          </svg>
+          <PictogramaNavegacion accion="volver" className="size-[80%]! rounded-full" />
         </button>
 
         <BotonAccesibilidad />
@@ -255,9 +245,7 @@ export default function InicioSesionPictogramas({
                     disabled={seleccion.length === 0 || verificando}
                     className="anillo-foco inline-flex min-h-[48px] items-center gap-3 rounded-xl border-2 border-azul-oscuro bg-transparent px-6 py-3 text-boton font-bold text-azul-oscuro transition-colors hover:bg-azul-oscuro/10 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-[1.3em] shrink-0" aria-hidden="true">
-                      <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6" />
-                    </svg>
+                    <PictogramaNavegacion accion="borrar" tamano="pequeno" className="rounded-md bg-white" />
                     Borrar selección
                   </button>
                 )}

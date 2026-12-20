@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Icono, type IconoRefuerzo } from '../../../components/ui/IconoRefuerzo';
+import { PictogramaNavegacion } from '../../../components/ui/BotonPictograma';
 
 interface PantallaFelicitacionProps {
   titulo: string;
@@ -65,6 +66,8 @@ export function PantallaFelicitacion({
           onClick={onContinuar}
           className="anillo-foco mt-4 inline-flex items-center justify-center gap-3 rounded-2xl border-2 border-emerald-700 bg-emerald-700 px-10 py-5 text-3xl font-bold text-white shadow-sm hover:bg-emerald-800"
         >
+          {/* HU-69: el pictograma de «continuar» delante del texto */}
+          <PictogramaNavegacion accion="continuar" className="rounded-lg bg-white" />
           {textoBoton}
           <Icono icono={iconoBoton} />
         </button>
