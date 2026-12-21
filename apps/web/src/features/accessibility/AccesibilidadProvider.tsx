@@ -103,11 +103,11 @@ export default function AccesibilidadProvider({ children }: { children: ReactNod
   // HU-60: aplica las preferencias que el tutor ha guardado para el alumno.
   // La paleta «intensa» es el alto contraste de la app.
   const aplicarPreferencias = useCallback((p: AccessibilityPreferences): void => {
-    setAlumno({
+    setAlumno((previas) => ({
       tamanoTexto: p.textSize,
-      altoContraste: p.palette === 'intensa',
+      altoContraste: previas?.altoContraste ?? false,
       fuente: p.font,
-    });
+    }));
   }, []);
 
   // Al cerrar la sesión del alumno (o entrar otro usuario) se vuelve a las del dispositivo
