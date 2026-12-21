@@ -118,7 +118,8 @@ export default function GestionRolesAdmin({ sesion }: GestionRolesProps) {
       </div>
 
        {/* Error y éxito */}
-        <div className="mb-[2vh] flex w-full max-w-[520px] min-h-[clamp(56px,7vh,84px)] items-center">
+        {(error || exito) && (
+        <div className="mb-[2vh] flex w-full max-w-[520px] items-center">
           {error && (
             <div
               role="alert"
@@ -138,6 +139,7 @@ export default function GestionRolesAdmin({ sesion }: GestionRolesProps) {
           )}
 
         </div>
+        )}
 
       {/* Lista con solo los usuarios activos */}
       <ListaUsuarios
