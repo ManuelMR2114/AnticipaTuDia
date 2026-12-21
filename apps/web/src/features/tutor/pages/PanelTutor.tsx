@@ -111,7 +111,7 @@ export default function PanelTutor() {
         <img
           src="/logo-app-sin-fondo.png"
           alt="Logo AnticipaTuDía"
-          className="-ml-[58px] mb-8 block h-auto w-[240px] max-w-none"
+          className="mb-8 block h-auto w-[240px] max-w-none self-center"
         />
 
         <p className="mb-3 text-tarjeta-detalle font-bold tracking-wider text-white/70 uppercase">
