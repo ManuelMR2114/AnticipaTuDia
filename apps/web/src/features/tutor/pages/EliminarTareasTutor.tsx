@@ -91,8 +91,9 @@ export default function EliminarTareasTutor({ sesion }: EliminarTareasProps) {
         }
         const datos = (await response.json()) as Task[];
         if (cancelada) return;
-        // Las tareas personales del alumno no las puede borrar el adulto
-        setTareas(datos.filter((t) => t.origin === 'assigned'));
+        // Las tareas personales del alumno no las puede borrar el adulto, ni las
+        // que creó otro adulto: cada uno solo borra las suyas.
+        setTareas(datos.filter((t) => t.origin === 'assigned' && t.createdBy === sesion.user.id));
         setErrorCarga('');
       })
       .catch(() => {
@@ -108,7 +109,7 @@ export default function EliminarTareasTutor({ sesion }: EliminarTareasProps) {
     return () => {
       cancelada = true;
     };
-  }, [sesion.accessToken, alumnoId, dia, version]);
+  }, [sesion.accessToken, sesion.user.id, alumnoId, dia, version]);
 
   const cargando = Boolean(alumnoId && dia) && consultaCargada !== `${alumnoId}|${dia}|${version}`;
 

@@ -96,6 +96,7 @@ describe('tareaDesdeApi', () => {
     const tarea = tareaDesdeApi({
       id: 't-1',
       studentId: 'alumno-1',
+      createdBy: 'tutor-1',
       title: 'Desayunar',
       description: null,
       dueAt: '2026-12-01T09:00:00.000Z',
@@ -141,6 +142,7 @@ describe('tareaDesdeApi', () => {
     const tarea = tareaDesdeApi({
       id: 't-3',
       studentId: 'alumno-1',
+      createdBy: 'tutor-1',
       title: 'Tarde',
       description: null,
       dueAt: '2026-11-12T23:30:00Z', // 00:30 del día 13 en Madrid
@@ -167,6 +169,7 @@ describe('tareaDesdeApi', () => {
       {
         id: 't-2',
         studentId: 'alumno-1',
+        createdBy: 'alumno-1',
         title: 'Sin fecha',
         description: null,
         dueAt: null,

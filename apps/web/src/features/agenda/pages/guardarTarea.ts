@@ -31,7 +31,7 @@ export async function mensajeErrorTarea(response: Response, generico: string): P
 }
 
 /** Pasos del formulario -> contrato de la API. Los pasos sin título se descartan. */
-function aPasos(subtareas: SubtareaDraft[]): SubtaskInput[] {
+export function aPasos(subtareas: SubtareaDraft[]): SubtaskInput[] {
   return subtareas
     .filter((s) => s.titulo.trim() !== '')
     .map((s) => {

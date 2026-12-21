@@ -33,6 +33,8 @@ export interface SubtaskInput {
 export interface Task {
   id: string;
   studentId: string;
+  /** Quién creó la tarea: solo esa persona puede modificarla o borrarla. */
+  createdBy: string;
   title: string;
   description: string | null;
   /** Inicio de la tarea. */

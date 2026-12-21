@@ -49,6 +49,8 @@ export interface TareaAgenda {
   subtareas?: SubtareaDraft[];
   /** Estado en la API (solo en tareas que vienen de ella). */
   estado?: TaskStatus;
+  /** Quién la creó (solo en tareas de la API): solo esa persona puede modificarla o borrarla. */
+  createdBy?: string;
 }
 
 export interface DatosTareaFormulario {
@@ -101,6 +103,7 @@ export function tareaDesdeApi(task: Task, hoy: Date = new Date()): TareaAgenda {
         estado: s.status,
       })),
     estado: task.status,
+    createdBy: task.createdBy,
   };
 }
 

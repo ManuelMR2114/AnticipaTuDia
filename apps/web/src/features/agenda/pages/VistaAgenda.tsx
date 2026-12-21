@@ -36,6 +36,8 @@ interface VistaAgendaProps {
   nombreAlumno?: string;
   tareas: TareaAgenda[];
   onVolver: () => void;
+  /** Solo el alumno inicia tareas: para el adulto la fila solo tiene «Ver». */
+  puedeIniciar?: boolean;
   /** El alumno confirma que empieza la tarea (botón «Empezar», HU-18). */
   onIniciarTarea: (tareaId: string) => void;
   /** El alumno avanza al paso siguiente: el actual queda hecho (HU-19). */
@@ -45,7 +47,6 @@ interface VistaAgendaProps {
   /** Aviso de error de la última acción (iniciar o terminar). */
   aviso?: string;
   onVerDetalleTarea?: (tarea: TareaAgenda) => void;
-  onEditarTarea?: (tarea: TareaAgenda) => void;
   onAnadirTarea?: () => void;
   onCambiarPeriodo?: (periodo: 'hoy' | 'semana' | 'mes') => void;
   onSeleccionarDia?: (valor: string | number) => void;
@@ -203,12 +204,12 @@ function PictogramaMiniatura({ pic }: { pic?: PictogramaItem }) {
 export function VistaAgenda({
   nombreAlumno,
   tareas,
+  puedeIniciar = false,
   onIniciarTarea,
   onCompletarPaso,
   onCompletarTarea,
   aviso,
   onVerDetalleTarea,
-  onEditarTarea,
   onAnadirTarea,
   onCambiarPeriodo,
   onSeleccionarDia,
@@ -319,17 +320,6 @@ export function VistaAgenda({
         tareaExistente: tarea,
         subtareasExistentes: tarea.subtareas ?? [],
         soloLectura: true,
-      },
-    });
-  };
-
-  const manejarEditarTarea = (tarea: TareaAgenda) => {
-    onEditarTarea?.(tarea);
-    navigate(rutaModificarTarea(estudianteId ?? ''), {
-      state: {
-        nombreAlumno: nombreAlumno ?? state.nombreAlumno,
-        tareaExistente: tarea,
-        subtareasExistentes: tarea.subtareas ?? [],
       },
     });
   };
@@ -684,22 +674,16 @@ export function VistaAgenda({
                       className="w-24 py-1.5 px-2 rounded-2xl border-2 text-gray-900 font-bold text-base shadow-xs transition cursor-pointer active:scale-[0.98] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] border-gray-900 bg-white/95 hover:bg-white"
                     />
 
-                    <BotonPictograma
-                      accion="editar"
-                      tamano="pequeno"
-                      aria-label={`Editar tarea ${tarea.titulo}`}
-                      onClick={() => manejarEditarTarea(tarea)}
-                      className="w-24 py-1.5 px-2 rounded-2xl border-2 text-gray-900 font-bold text-base shadow-xs transition cursor-pointer active:scale-[0.98] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] border-gray-900 bg-white/95 hover:bg-white"
-                    />
-
-                    <BotonPictograma
-                      accion="iniciar"
-                      texto="Iniciar"
-                      tamano="pequeno"
-                      aria-label={`Iniciar tarea ${tarea.titulo}`}
-                      onClick={() => setTareaParaComenzar(tarea)}
-                      className="w-28 py-1.5 px-2 rounded-2xl border-4 text-gray-900 font-black text-base shadow-xs transition cursor-pointer active:scale-[0.98] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] border-[#C69738] bg-[#FBE7B4] hover:bg-[#F5DC9B]"
-                    />
+                    {puedeIniciar && (
+                      <BotonPictograma
+                        accion="iniciar"
+                        texto="Iniciar"
+                        tamano="pequeno"
+                        aria-label={`Iniciar tarea ${tarea.titulo}`}
+                        onClick={() => setTareaParaComenzar(tarea)}
+                        className="w-28 py-1.5 px-2 rounded-2xl border-4 text-gray-900 font-black text-base shadow-xs transition cursor-pointer active:scale-[0.98] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] border-[#C69738] bg-[#FBE7B4] hover:bg-[#F5DC9B]"
+                      />
+                    )}
                   </div>
                 </div>
               );
