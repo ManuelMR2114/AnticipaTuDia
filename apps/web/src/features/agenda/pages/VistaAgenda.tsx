@@ -166,7 +166,7 @@ function obtenerClaseBotonDia({
   const baseTamano =
     tamano === 'semana'
       ? 'px-5 py-3 rounded-2xl font-bold text-xl whitespace-nowrap inline-flex flex-col items-center justify-center gap-1'
-      : 'w-16 h-11 rounded-xl font-bold text-2xl flex items-center justify-center';
+      : 'w-16 min-h-11 rounded-xl font-bold text-2xl flex items-center justify-center';
 
   if (estaSeleccionado && esHoy) {
     return `${baseTamano} bg-azul-oscuro text-white border-4 border-acento ring-2 ring-amarillo-pastel`;
@@ -479,7 +479,7 @@ export function VistaAgenda({
             <button
               type="button"
               onClick={() => navigate(rutaSalir)}
-              className="anillo-foco inline-flex items-center gap-3 rounded-xl border-[1.5px] border-azul-oscuro bg-transparent px-5 py-2.5 text-[clamp(14px,1vw,18px)] font-semibold text-azul-oscuro transition-colors hover:bg-azul-oscuro hover:text-white"
+              className="anillo-foco inline-flex items-center gap-3 rounded-xl border-[1.5px] border-azul-oscuro bg-transparent px-5 py-2.5 text-[length:calc(clamp(14px,1vw,18px)*var(--escala-texto))] font-semibold text-azul-oscuro transition-colors hover:bg-azul-oscuro hover:text-white"
             >
               <svg
                 className="size-[1.2em]"
@@ -597,7 +597,7 @@ export function VistaAgenda({
                         <div
                           key={`vacio-${indiceSemana}-${indiceColumna}`}
                           aria-hidden="true"
-                          className="w-16 h-11 rounded-xl invisible pointer-events-none"
+                          className="w-16 min-h-11 rounded-xl invisible pointer-events-none"
                         />
                       );
                     }
@@ -691,7 +691,7 @@ export function VistaAgenda({
           )}
         </div>
 
-        <div className="h-14 shrink-0 flex items-center justify-center">
+        <div className="min-h-14 shrink-0 flex items-center justify-center">
           {!modoSelectorDias && totalPaginas > 1 && (
             <div className="flex items-center gap-6">
               <div className="w-40 flex justify-end">
@@ -728,7 +728,7 @@ export function VistaAgenda({
         </div>
       </main>
 
-      <footer className="relative flex items-center justify-center shrink-0 h-16">
+      <footer className="relative flex items-center justify-center shrink-0 min-h-16">
         <BotonPictograma
           accion="anadir"
           texto="Añadir tarea"

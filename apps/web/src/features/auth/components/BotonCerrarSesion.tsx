@@ -41,7 +41,7 @@ export default function BotonCerrarSesion({
     <button
       type="button"
       onClick={cerrarSesion}
-      className={`anillo-foco inline-flex items-center gap-3 rounded-xl border-[1.5px] bg-transparent px-5 py-2.5 text-[clamp(14px,1vw,18px)] font-semibold transition-colors ${VARIANTES[variante]} ${className}`}
+      className={`anillo-foco inline-flex items-center gap-3 rounded-xl border-[1.5px] bg-transparent px-5 py-2.5 text-[length:calc(clamp(14px,1vw,18px)*var(--escala-texto))] font-semibold transition-colors ${VARIANTES[variante]} ${className}`}
     >
       {conPictograma ? (
         <PictogramaNavegacion accion="salir" tamano="pequeno" className="rounded-md bg-white" />

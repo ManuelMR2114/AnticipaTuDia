@@ -402,7 +402,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
               alt="AnticipaTuDía"
               className="w-20 h-20 object-contain shrink-0"
             />
-            <h1 className="text-[42px] font-bold text-gray-900">
+            <h1 className="text-[length:calc(42px*var(--escala-texto))] font-bold text-gray-900">
               {soloLectura
                 ? 'Ver subtarea'
                 : esEdicionSub
@@ -598,14 +598,14 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
 
   return (
     <div className="min-h-screen h-screen w-screen overflow-hidden bg-fondo flex flex-col justify-between px-6 py-3 select-none">
-      <header className="flex items-center justify-between w-full shrink-0 h-20">
+      <header className="flex items-center justify-between w-full shrink-0 min-h-20">
         <div className="flex items-center gap-5">
           <img
             src="/logo-app-sin-fondo.png"
             alt="AnticipaTuDía"
             className="w-16 h-16 object-contain shrink-0"
           />
-          <h1 className="text-[40px] font-bold text-gray-900">
+          <h1 className="text-[length:calc(40px*var(--escala-texto))] font-bold text-gray-900">
             {soloLectura ? 'Ver tarea' : 'Modificar tarea'}
           </h1>
         </div>
@@ -806,7 +806,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
           className="min-h-0 flex flex-col justify-between gap-2.5 pl-1"
         >
           <div className="w-full flex items-center justify-between shrink-0">
-            <h2 className="text-[28px] font-bold text-gray-900">Subtareas</h2>
+            <h2 className="text-[length:calc(28px*var(--escala-texto))] font-bold text-gray-900">Subtareas</h2>
             {!soloLectura && (
               <button
                 type="button"
@@ -866,7 +866,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
                           type="button"
                           onClick={() => moverSubtareaArriba(indiceGlobal)}
                           aria-label={`Subir ${indiceGlobal + 1} ${subtarea.titulo}`}
-                          className="anillo-foco w-12 h-10 rounded-xl border-2 border-borde bg-white/95 hover:bg-white flex items-center justify-center font-extrabold text-2xl text-gray-900 shadow-2xs transition cursor-pointer"
+                          className="anillo-foco w-12 min-h-10 rounded-xl border-2 border-borde bg-white/95 hover:bg-white flex items-center justify-center font-extrabold text-2xl text-gray-900 shadow-2xs transition cursor-pointer"
                         >
                           ↑
                         </button>
@@ -876,7 +876,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
                           type="button"
                           onClick={() => moverSubtareaAbajo(indiceGlobal)}
                           aria-label={`Bajar ${indiceGlobal + 1} ${subtarea.titulo}`}
-                          className="anillo-foco w-12 h-10 rounded-xl border-2 border-borde bg-white/95 hover:bg-white flex items-center justify-center font-extrabold text-2xl text-gray-900 shadow-2xs transition cursor-pointer"
+                          className="anillo-foco w-12 min-h-10 rounded-xl border-2 border-borde bg-white/95 hover:bg-white flex items-center justify-center font-extrabold text-2xl text-gray-900 shadow-2xs transition cursor-pointer"
                         >
                           ↓
                         </button>
@@ -911,7 +911,7 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
             )}
           </div>
 
-          <div className="h-10 shrink-0 flex items-center justify-center">
+          <div className="min-h-10 shrink-0 flex items-center justify-center">
             {totalPaginasSubtareas > 1 && (
               <div className="flex items-center gap-6">
                 <div className="w-40 flex justify-end">

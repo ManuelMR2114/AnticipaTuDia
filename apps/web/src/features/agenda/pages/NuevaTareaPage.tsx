@@ -384,7 +384,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
               alt="AnticipaTuDía"
               className="w-20 h-20 object-contain shrink-0"
             />
-            <h1 className="text-[42px] font-bold text-gray-900">
+            <h1 className="text-[length:calc(42px*var(--escala-texto))] font-bold text-gray-900">
               {esEdicionSub ? 'Detalle de subtarea' : 'Nueva subtarea'}
             </h1>
           </div>
@@ -571,7 +571,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
             alt="AnticipaTuDía"
             className="w-20 h-20 object-contain shrink-0"
           />
-          <h1 className="text-[42px] font-bold text-gray-900">
+          <h1 className="text-[length:calc(42px*var(--escala-texto))] font-bold text-gray-900">
             {esGuardada
               ? esModificarTarea
                 ? 'Modificar tarea guardada'
@@ -789,7 +789,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
           className="min-h-0 flex flex-col justify-between gap-2.5 pl-1"
         >
           <div className="w-full flex items-center justify-between shrink-0">
-            <h2 className="text-[28px] font-bold text-gray-900">Subtareas</h2>
+            <h2 className="text-[length:calc(28px*var(--escala-texto))] font-bold text-gray-900">Subtareas</h2>
             <button
               type="button"
               onClick={abrirPantallaCrearSubtarea}
@@ -845,7 +845,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
                           type="button"
                           onClick={() => moverSubtareaArriba(indiceGlobal)}
                           aria-label={`Subir ${indiceGlobal + 1} ${subtarea.titulo}`}
-                          className="anillo-foco w-12 h-10 rounded-xl border-2 border-borde bg-white/95 hover:bg-white flex items-center justify-center font-extrabold text-2xl text-gray-900 shadow-2xs transition cursor-pointer"
+                          className="anillo-foco w-12 min-h-10 rounded-xl border-2 border-borde bg-white/95 hover:bg-white flex items-center justify-center font-extrabold text-2xl text-gray-900 shadow-2xs transition cursor-pointer"
                         >
                           ↑
                         </button>
@@ -890,7 +890,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
             )}
           </div>
 
-          <div className="h-10 shrink-0 flex items-center justify-center">
+          <div className="min-h-10 shrink-0 flex items-center justify-center">
             {totalPaginasSubtareas > 1 && (
               <div className="flex items-center gap-6">
                 <div className="w-40 flex justify-end">
@@ -928,7 +928,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
         </section>
       </form>
 
-      <footer className="flex items-center justify-end shrink-0 h-16">
+      <footer className="flex items-center justify-end shrink-0 min-h-16">
         <div className="flex items-center gap-4">
           <button
             type="button"
