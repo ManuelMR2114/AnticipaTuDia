@@ -124,8 +124,10 @@ export default function InicioSesionPictogramas({
             const siguienteFallo = fallosSecuencia + 1;
             setFallosSecuencia(siguienteFallo);
             espera.registrarFallo();
-            setError('Secuencia incorrecta');
             const ayuda = await obtenerMensajeAyudaLogin('pictogramas', siguienteFallo);
+            // El aviso y el mensaje de ayuda se muestran a la vez: antes el aviso rojo
+            // asomaba un instante mientras se cargaba la ayuda.
+            setError('Secuencia incorrecta');
             setAyudaLogin(ayuda);
 
         } else if (response.status === 429) {

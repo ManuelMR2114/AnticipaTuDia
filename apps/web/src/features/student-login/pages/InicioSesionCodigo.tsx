@@ -68,8 +68,10 @@ export default function InicioSesionCodigo({
           const siguienteFallo = fallosCodigo + 1;
           setFallosCodigo(siguienteFallo);
           espera.registrarFallo();
-          setError('Código incorrecto. Inténtalo de nuevo.');
           const ayuda = await obtenerMensajeAyudaLogin('codigo', siguienteFallo);
+          // El aviso y el mensaje de ayuda se muestran a la vez: antes el aviso rojo
+          // asomaba un instante mientras se cargaba la ayuda.
+          setError('Código incorrecto. Inténtalo de nuevo.');
           setAyudaLogin(ayuda);
 
         } else if (respuesta.status === 429) {

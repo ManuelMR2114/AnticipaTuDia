@@ -122,8 +122,10 @@ export default function InicioSesionPatron({
           const siguienteFallo = fallosPatron + 1;
           setFallosPatron(siguienteFallo);
           espera.registrarFallo();
-          setError('Patrón incorrecto. Inténtalo de nuevo.');
           const ayuda = await obtenerMensajeAyudaLogin('patron', siguienteFallo);
+          // El aviso y el mensaje de ayuda se muestran a la vez: antes el aviso rojo
+          // asomaba un instante mientras se cargaba la ayuda.
+          setError('Patrón incorrecto. Inténtalo de nuevo.');
           setAyudaLogin(ayuda);
 
         } else if (respuesta.status === 429) {
