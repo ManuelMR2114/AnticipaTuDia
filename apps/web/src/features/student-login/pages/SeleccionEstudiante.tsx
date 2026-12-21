@@ -81,9 +81,22 @@ export default function SeleccionEstudiante({
 
         <div className="w-full px-[2.5vw] text-center">
           <h2 className="mb-[5vh] text-titulo font-bold text-black">¿Quien eres?</h2>
-          <p className="mb-[5vh] text-subtitulo font-normal text-[#111] italic">
+          <p className="mb-[1.5vh] text-subtitulo font-normal text-[#111] italic">
             Busca tu nombre y toca tu tarjeta
           </p>
+
+          {/* Hueco reservado siempre para el aviso: así, cuando aparece, las tarjetas no se mueven
+              y el alumno las sigue encontrando en el mismo sitio */}
+          <div className="mx-auto mb-[2vh] flex min-h-[calc(var(--text-subtitulo)*2.75+20px)] w-full max-w-[820px] items-center justify-center">
+            {aviso && (
+              <p
+                role="alert"
+                className="w-full rounded-xl border-2 border-amber-500 bg-amber-100 px-4 py-2 text-subtitulo font-semibold leading-snug text-amber-950"
+              >
+                {aviso}
+              </p>
+            )}
+          </div>
 
           {/* Estados: cargando / error / sin alumnos */}
           {cargando && (
@@ -94,11 +107,6 @@ export default function SeleccionEstudiante({
           {error && (
             <p role="alert" className="text-subtitulo text-[#111]">
               {error}
-            </p>
-          )}
-          {aviso && (
-            <p role="alert" className="mb-[4vh] text-subtitulo font-semibold text-[#111]">
-              {aviso}
             </p>
           )}
           {!cargando && !error && estudiantes.length === 0 && (
