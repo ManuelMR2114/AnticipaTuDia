@@ -85,35 +85,28 @@ export function usePreferenciasAlumno(token: string, studentId: string) {
     };
   }, [token, studentId]);
 
-  const cambiar = <C extends keyof Opciones>(campo: C, valor: Opciones[C]): void => {
-    setPreferencias((previas) => previas && { ...previas, [campo]: valor });
+  const guardar = (parche: UpdateAccessibilityPreferencesRequest): void => {
     setErrorGuardado('');
     setEstado('guardando');
     pendientes.current += 1;
 
     cola.current = cola.current.then(async () => {
       const r = await resolver(
-        guardarPreferencias(token, studentId, { [campo]: valor }),
+        guardarPreferencias(token, studentId, parche),
         studentId,
-        'No se pudo guardar el cambio',
+        'No se pudieron guardar los cambios',
       );
       pendientes.current -= 1;
 
       if ('datos' in r) {
         guardadas.current = r.datos;
+        setPreferencias(r.datos);
       } else {
-        const anterior = guardadas.current;
         setErrorGuardado(r.mensaje);
-        // Si entretanto se ha elegido otra opción, esa se respeta
-        setPreferencias((previas) =>
-          previas && anterior && previas[campo] === valor
-            ? { ...previas, [campo]: anterior[campo] }
-            : previas,
-        );
       }
       if (pendientes.current === 0) setEstado('guardado');
     });
   };
 
-  return { preferencias, errorCarga, errorGuardado, estado, cambiar };
+  return { preferencias, errorCarga, errorGuardado, estado, guardar };
 }

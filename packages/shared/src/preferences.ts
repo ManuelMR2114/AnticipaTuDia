@@ -2,7 +2,17 @@
 export const TEXT_SIZES = ['normal', 'grande', 'muy-grande'] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];
 
-export const FONTS = ['sansation', 'noto-sans-negrita', 'noto-sans'] as const;
+export const FONTS = [
+  'sansation',
+  'noto-sans-negrita',
+  'noto-sans',
+  'opendyslexic',
+  'atkinson-hyperlegible',
+  'lexend',
+  'comic-sans',
+  'andika',
+  'nunito',
+] as const;
 export type Font = (typeof FONTS)[number];
 
 // 'suave' es la paleta normal de la app; 'intensa', la del alto contraste.

@@ -1,5 +1,6 @@
-/* Tipografía: Sansation (pesos 300, 400 y 700, con cursivas) y Noto Sans (400 y 700) */
-@import url('https://fonts.googleapis.com/css2?family=Sansation:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Noto+Sans:wght@400;700&display=swap');
+/* Tipografía: Sansation (pesos 300, 400 y 700, con cursivas) y Noto Sans (400 y 700),
+   opendyslexic, atkinson-hyperlegible, lexend, comic-sans, andika, nunito*/
+@import url('https://fonts.googleapis.com/css2?family=Sansation:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Noto+Sans:wght@400;700&family=Lexend:wght@400;600;700&family=Atkinson+Hyperlegible:wght@400;700&family=Andika:wght@400;700&family=Nunito:wght@400;600;700&display=swap');
 @import "tailwindcss";
 
 /* Paleta, tipografía y tamaños fluidos del proyecto.
@@ -107,6 +108,26 @@
 
   :root[data-fuente='noto-sans-negrita'] body {
     font-weight: 700;
+  }
+
+  :root[data-fuente='lexend'] {
+    --font-sans: 'Lexend', sans-serif;
+  }
+
+  :root[data-fuente='atkinson-hyperlegible'] {
+    --font-sans: 'Atkinson Hyperlegible', sans-serif;
+  }
+
+  :root[data-fuente='andika'] {
+    --font-sans: 'Andika', sans-serif;
+  }
+
+  :root[data-fuente='nunito'] {
+    --font-sans: 'Nunito', sans-serif;
+  }
+
+  :root[data-fuente='comic-sans'] {
+    --font-sans: 'Comic Sans MS', 'Comic Sans', cursive;
   }
 
   /* Alto contraste: fondo blanco, azul casi negro y colores de tarjeta más intensos.

@@ -1,7 +1,14 @@
-import type { ReactNode } from 'react';
-import AvatarAlumno from '../../../components/ui/AvatarAlumno';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
-import type { Font, Palette, SessionResponse, TextSize } from '@agenda/shared';
+import type {
+  AccessibilityPreferences,
+  Font,
+  Palette,
+  SessionResponse,
+  TextSize,
+  UpdateAccessibilityPreferencesRequest,
+} from '@agenda/shared';
+import AvatarAlumno from '../../../components/ui/AvatarAlumno';
 import { useMisAlumnos } from '../hooks/useMisAlumnos';
 import { usePreferenciasAlumno } from '../hooks/usePreferenciasAlumno';
 
@@ -38,7 +45,70 @@ const FUENTES: Opcion<Font>[] = [
     etiqueta: 'Noto Sans',
     muestra: <span className="font-[Noto_Sans,sans-serif] text-[1.8rem] font-normal">aA</span>,
   },
+  {
+    valor: 'opendyslexic',
+    etiqueta: 'OpenDyslexic',
+    muestra: <span className="font-[Opendyslexic,sans-serif] text-[1.8rem] font-normal">aA</span>,
+  },
+  {
+    valor: 'lexend',
+    etiqueta: 'Lexend',
+    muestra: <span className="font-[Lexend,sans-serif] text-[1.8rem] font-normal">aA</span>,
+  },
+  {
+    valor: 'atkinson-hyperlegible',
+    etiqueta: 'Atkinson Hyperlegible',
+    muestra: (
+      <span className="font-['Atkinson_Hyperlegible',sans-serif] text-[1.8rem] font-normal">
+        aA
+      </span>
+    ),
+  },
+  {
+    valor: 'comic-sans',
+    etiqueta: 'Comic Sans',
+    muestra: (
+      <span className="font-['Comic_Sans_MS','Comic_Sans',cursive] text-[1.8rem] font-normal">
+        aA
+      </span>
+    ),
+  },
+  {
+    valor: 'andika',
+    etiqueta: 'Andika',
+    muestra: (
+      <span className="font-['Andika',sans-serif] text-[1.8rem] font-normal">
+        aA
+      </span>
+    ),
+  },
+  {
+    valor: 'nunito',
+    etiqueta: 'Nunito',
+    muestra: (
+      <span className="font-['Nunito',sans-serif] text-[1.8rem] font-normal">
+        aA
+      </span>
+    ),
+  },
 ];
+
+const FAMILIA_FUENTE: Record<Font, string> = {
+  sansation: 'Sansation, sans-serif',
+  'noto-sans-negrita': '"Noto Sans", sans-serif',
+  'noto-sans': '"Noto Sans", sans-serif',
+  opendyslexic: 'Opendyslexic, sans-serif',
+  'atkinson-hyperlegible': '"Atkinson Hyperlegible", sans-serif',
+  lexend: 'Lexend, sans-serif',
+  'comic-sans': '"Comic Sans MS", "Comic Sans", cursive',
+  andika: 'Andika, sans-serif',
+  nunito: 'Nunito, sans-serif',
+};
+
+const PESO_FUENTE: Partial<Record<Font, number>> = {
+  sansation: 700,
+  'noto-sans-negrita': 700,
+};
 
 // factor de escala de cada tamaño; debe coincidir con --escala-texto de index.css
 const ESCALA_TAMANO: Record<TextSize, number> = {
@@ -123,64 +193,161 @@ function GrupoOpciones<T extends string>({
   );
 }
 
+function TarjetaMuestra({
+  titulo,
+  nombre,
+  textSize,
+  font,
+  destacada = false,
+}: {
+  titulo: string;
+  nombre?: string;
+  textSize: TextSize;
+  font: Font;
+  destacada?: boolean;
+}) {
+  return (
+    <div
+      className={`rounded-2xl border bg-white p-4 ${
+        destacada ? 'border-azul-oscuro ring-2 ring-azul-oscuro/25' : 'border-borde'
+      }`}
+    >
+      <p className="mb-2 text-nav font-bold text-black">{titulo}</p>
+      <div
+        className="leading-snug text-black break-words"
+        style={{
+          fontSize: `${ESCALA_TAMANO[textSize]}rem`,
+          fontFamily: FAMILIA_FUENTE[font],
+          fontWeight: PESO_FUENTE[font] ?? 400,
+        }}
+      >
+        <p>Así verá {nombre ?? 'el alumno'} sus tareas: «Lavarse los dientes».</p>
+        <p className="mt-2 tracking-wide">ABCDEFGHIJKLMNOPQRSTUVWXYZ</p>
+        <p className="tracking-wide">abcdefghijklmnopqrstuvwxyz</p>
+        <p className="mt-1 tracking-wide">0123456789 · ¿¡?!.,:;()-</p>
+      </div>
+    </div>
+  );
+}
+
 const claseError = 'rounded-xl border border-red-400 bg-red-100 p-3 font-medium text-red-700';
 
-function Preferencias({ token, estudianteId, nombre }: { token: string; estudianteId: string, nombre?: string; }) {
-  const { preferencias, errorCarga, errorGuardado, estado, cambiar } = usePreferenciasAlumno(
+function Preferencias({
+  token,
+  estudianteId,
+  nombre,
+}: {
+  token: string;
+  estudianteId: string;
+  nombre?: string;
+}) {
+  const { preferencias, errorCarga, errorGuardado, estado, guardar } = usePreferenciasAlumno(
     token,
     estudianteId,
   );
+  const [borrador, setBorrador] = useState<AccessibilityPreferences | null>(null);
+
+  useEffect(() => {
+    if (preferencias) {
+      setBorrador(preferencias);
+    }
+  }, [preferencias]);
 
   if (errorCarga) return <p role="alert" className={claseError}>{errorCarga}</p>;
-  if (!preferencias) {
+  if (!preferencias || !borrador) {
     return <p role="status" className="text-subtitulo italic text-black">Cargando preferencias...</p>;
   }
 
-  return (
-    <div className="flex flex-col gap-8">
-      <GrupoOpciones
-        titulo="Tamaño de la letra"
-        nombre="tamano-letra"
-        opciones={TAMANOS}
-        valor={preferencias.textSize}
-        onCambiar={(valor) => cambiar('textSize', valor)}
-        claseTarjeta="size-20 bg-white"
-      />
+  const hayCambios =
+    borrador.textSize !== preferencias.textSize ||
+    borrador.font !== preferencias.font ||
+    borrador.palette !== preferencias.palette;
 
-      {/* Enseñamos al tutor cómo verá el texto el alumno con el tamaño elegido */}
-      <div aria-live="polite" className="rounded-2xl border border-borde bg-white p-4">
-        <p className="mb-2 text-nav font-bold text-black">Vista previa</p>
-        <p
-          style={{ fontSize: `${ESCALA_TAMANO[preferencias.textSize]}rem` }}
-          className="leading-snug text-black"
-        >
-          Así verá {nombre ?? 'el alumno'} sus tareas: «Lavarse los dientes».
+  const guardarCambios = () => {
+    const parche: UpdateAccessibilityPreferencesRequest = {};
+    if (borrador.textSize !== preferencias.textSize) parche.textSize = borrador.textSize;
+    if (borrador.font !== preferencias.font) parche.font = borrador.font;
+    if (borrador.palette !== preferencias.palette) parche.palette = borrador.palette;
+    if (Object.keys(parche).length > 0) {
+      guardar(parche);
+    }
+  };
+
+  return (
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_380px]">
+      <div className="flex flex-col gap-8">
+        <GrupoOpciones
+          titulo="Tamaño de la letra"
+          nombre="tamano-letra"
+          opciones={TAMANOS}
+          valor={borrador.textSize}
+          onCambiar={(textSize) => setBorrador((prev) => prev && { ...prev, textSize })}
+          claseTarjeta="size-20 bg-white"
+        />
+
+        <GrupoOpciones
+          titulo="Tipo de letra"
+          nombre="tipo-letra"
+          opciones={FUENTES}
+          valor={borrador.font}
+          onCambiar={(font) => setBorrador((prev) => prev && { ...prev, font })}
+          claseTarjeta="size-20 bg-white"
+        />
+
+        <GrupoOpciones
+          titulo="Colores"
+          nombre="colores"
+          opciones={PALETAS}
+          valor={borrador.palette}
+          onCambiar={(palette) => setBorrador((prev) => prev && { ...prev, palette })}
+          claseTarjeta="h-20 px-4"
+        />
+
+        <div className="flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={guardarCambios}
+            disabled={!hayCambios || estado === 'guardando'}
+            className="cursor-pointer rounded-xl bg-azul-oscuro px-6 py-3 text-nav font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Guardar cambios
+          </button>
+
+          {hayCambios && (
+            <button
+              type="button"
+              onClick={() => setBorrador(preferencias)}
+              className="cursor-pointer rounded-xl border border-borde bg-white px-4 py-3 text-nav font-semibold text-black"
+            >
+              Descartar
+            </button>
+          )}
+        </div>
+
+        {errorGuardado && <p role="alert" className={claseError}>{errorGuardado}</p>}
+        {/* Siempre montado para que los lectores de pantalla anuncien el cambio */}
+        <p role="status" className="min-h-[1.5em] text-nav font-semibold text-azul-oscuro">
+          {!errorGuardado && estado === 'guardando' && 'Guardando...'}
+          {!errorGuardado && estado === 'guardado' && !hayCambios && 'Cambios guardados'}
         </p>
       </div>
 
-      <GrupoOpciones
-        titulo="Tipo de letra"
-        nombre="tipo-letra"
-        opciones={FUENTES}
-        valor={preferencias.font}
-        onCambiar={(valor) => cambiar('font', valor)}
-        claseTarjeta="size-20 bg-white"
-      />
-      <GrupoOpciones
-        titulo="Colores"
-        nombre="colores"
-        opciones={PALETAS}
-        valor={preferencias.palette}
-        onCambiar={(valor) => cambiar('palette', valor)}
-        claseTarjeta="h-20 px-4"
-      />
+      <aside aria-live="polite" className="flex flex-col gap-4 lg:sticky lg:top-6">
+        <TarjetaMuestra
+          titulo="Preferencias actuales"
+          nombre={nombre}
+          textSize={preferencias.textSize}
+          font={preferencias.font}
+        />
 
-      {errorGuardado && <p role="alert" className={claseError}>{errorGuardado}</p>}
-      {/* Siempre montado para que los lectores de pantalla anuncien el cambio */}
-      <p role="status" className="min-h-[1.5em] text-nav font-semibold text-azul-oscuro">
-        {!errorGuardado && estado === 'guardando' && 'Guardando...'}
-        {!errorGuardado && estado === 'guardado' && 'Cambios guardados'}
-      </p>
+        <TarjetaMuestra
+          titulo={hayCambios ? 'Vista previa (sin guardar)' : 'Vista previa'}
+          nombre={nombre}
+          textSize={borrador.textSize}
+          font={borrador.font}
+          destacada={hayCambios}
+        />
+      </aside>
     </div>
   );
 }
@@ -212,7 +379,6 @@ export default function PerfilAlumno({ sesion }: PerfilAlumnoProps) {
       <h3 className="mb-[4vh] text-subtitulo italic text-black">Preferencias de accesibilidad</h3>
 
       <Preferencias key={estudianteId} token={sesion.accessToken} estudianteId={estudianteId} nombre={nombre} />
-    
     </div>
   );
 }
