@@ -355,6 +355,18 @@ export function VistaAgenda({
     });
   };
 
+  // Una tarea que se quedó a medias se retoma en el primer paso sin hacer, sin volver a «Empezar»
+  const continuarTarea = (tarea: TareaAgenda) => {
+    const pasos = tarea.subtareas ?? [];
+    const pendiente = pasos.findIndex((p) => p.estado !== 'completed');
+    setEstadoEjecucion({
+      indiceSubtarea: pendiente === -1 ? Math.max(0, pasos.length - 1) : pendiente,
+      segundos: 0,
+      pausada: false,
+    });
+    setTareaEnCurso(tarea);
+  };
+
   const limpiarFlujoEjecucion = () => {
     setTareaParaComenzar(null);
     setTareaEnCurso(null);
@@ -648,16 +660,18 @@ export function VistaAgenda({
               const picTarea = tarea.pictogramaId
                 ? pictogramasPorId[tarea.pictogramaId]
                 : undefined;
+              // Las terminadas se quedan en su sitio (el alumno ve la secuencia de su día), marcadas como hechas
+              const hecha = tarea.estado === 'completed';
 
               return (
                 <div
                   key={tarea.id}
-                  className={`flex-1 min-h-0 flex items-center justify-between gap-3 px-6 py-3 rounded-2xl border-2 text-left shadow-sm transition ${colorClase}`}
+                  className={`flex-1 min-h-0 flex items-center justify-between gap-3 px-6 py-3 rounded-2xl border-2 text-left shadow-sm transition ${colorClase} ${hecha ? 'opacity-60' : ''}`}
                 >
                   <div className="min-w-0 flex items-center gap-4 pr-2">
                     <PictogramaMiniatura pic={picTarea} />
                     <div className="min-w-0">
-                      <p className="text-2xl font-bold text-gray-900 truncate">{tarea.titulo}</p>
+                      <p className={`text-2xl font-bold text-gray-900 truncate ${hecha ? 'line-through' : ''}`}>{tarea.titulo}</p>
                       <p className="text-lg font-medium text-gray-800 truncate">{tarea.diaTiempo}</p>
                       {tarea.descripcion && (
                         <p className="text-base text-gray-700 truncate">{tarea.descripcion}</p>
@@ -674,15 +688,36 @@ export function VistaAgenda({
                       className="anillo-foco w-24 py-1.5 px-2 rounded-2xl border-2 text-gray-900 font-bold text-base shadow-xs transition cursor-pointer active:scale-[0.98] border-gray-900 bg-white/95 hover:bg-white"
                     />
 
-                    {puedeIniciar && (
-                      <BotonPictograma
-                        accion="iniciar"
-                        texto="Iniciar"
-                        tamano="pequeno"
-                        aria-label={`Iniciar tarea ${tarea.titulo}`}
-                        onClick={() => setTareaParaComenzar(tarea)}
-                        className="anillo-foco w-28 py-1.5 px-2 rounded-2xl border-4 text-gray-900 font-black text-base shadow-xs transition cursor-pointer active:scale-[0.98] border-acento bg-amarillo-pastel hover:opacity-90"
-                      />
+                    {hecha ? (
+                      <p
+                        role="status"
+                        aria-label={`Tarea ${tarea.titulo} hecha`}
+                        className="w-28 py-1.5 px-2 rounded-2xl border-4 border-green-700 bg-white text-green-800 font-black text-base flex flex-col items-center gap-1"
+                      >
+                        <span className="relative">
+                          <PictogramaNavegacion accion="terminar" tamano="pequeno" />
+                          <span
+                            aria-hidden="true"
+                            className="absolute -top-2 -right-2 flex size-7 items-center justify-center rounded-full bg-green-700 text-white"
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="size-4">
+                              <path d="M5 13l4 4L19 7" />
+                            </svg>
+                          </span>
+                        </span>
+                        <span className="leading-tight">Hecha</span>
+                      </p>
+                    ) : (
+                      puedeIniciar && (
+                        <BotonPictograma
+                          accion={tarea.estado === 'started' ? 'continuar' : 'iniciar'}
+                          texto={tarea.estado === 'started' ? 'Continuar' : 'Iniciar'}
+                          tamano="pequeno"
+                          aria-label={`${tarea.estado === 'started' ? 'Continuar' : 'Iniciar'} tarea ${tarea.titulo}`}
+                          onClick={() => (tarea.estado === 'started' ? continuarTarea(tarea) : setTareaParaComenzar(tarea))}
+                          className="anillo-foco w-28 py-1.5 px-2 rounded-2xl border-4 text-gray-900 font-black text-base shadow-xs transition cursor-pointer active:scale-[0.98] border-acento bg-amarillo-pastel hover:opacity-90"
+                        />
+                      )
                     )}
                   </div>
                 </div>

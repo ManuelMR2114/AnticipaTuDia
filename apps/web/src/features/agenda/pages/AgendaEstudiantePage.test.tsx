@@ -94,9 +94,12 @@ describe('AgendaEstudiantePage: terminar una tarea con pasos', () => {
     expect(orden(completarTarea)[0]).toBeGreaterThan(Math.max(...orden(marcarSubtarea)));
   });
 
-  it('una tarea que se quedó empezada se puede terminar sin volver a iniciarla', async () => {
+  it('una tarea que se quedó empezada se continúa y se termina sin volver a iniciarla', async () => {
     renderAgenda('student', 'started');
-    await recorrerTarea();
+    expect(screen.queryByRole('button', { name: 'Iniciar tarea Desayunar' })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuar tarea Desayunar' }));
+    fireEvent.click(screen.getByRole('button', { name: /Siguiente/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar' }));
 
     await waitFor(() => expect(completarTarea).toHaveBeenCalledExactlyOnceWith('tok', 't-1'));
     expect(iniciarTarea).not.toHaveBeenCalled();
@@ -123,7 +126,20 @@ describe('AgendaEstudiantePage: terminar una tarea con pasos', () => {
     expect(iniciarTarea).not.toHaveBeenCalled();
   });
 
-  it('el alumno ve siempre «Ver» e «Iniciar» y nunca «Editar» en la fila', async () => {
+  it('una tarea terminada sigue en la agenda marcada como hecha y no se puede volver a iniciar', async () => {
+    renderAgenda('student', 'completed');
+
+    expect(await screen.findByRole('status', { name: 'Tarea Desayunar hecha' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ver tarea Desayunar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Iniciar tarea|Continuar tarea/ })).not.toBeInTheDocument();
+  });
+
+  it('el adulto también ve qué tareas están hechas', async () => {
+    renderAgenda('tutor', 'completed');
+    expect(await screen.findByRole('status', { name: 'Tarea Desayunar hecha' })).toBeInTheDocument();
+  });
+
+  it('el alumno ve «Ver» e «Iniciar» en las pendientes y nunca «Editar» en la fila', async () => {
     renderAgenda('student');
 
     expect(await screen.findByRole('button', { name: 'Ver tarea Desayunar' })).toBeInTheDocument();
