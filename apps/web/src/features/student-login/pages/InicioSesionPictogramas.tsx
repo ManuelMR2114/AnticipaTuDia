@@ -237,6 +237,13 @@ export default function InicioSesionPictogramas({
             </div>
           )}
 
+          {/* Sin pictogramas (fallo de carga o alumno sin configurar) el error va aquí */}
+          {!cargando_pictogramas && pictogramas.length === 0 && error && (
+            <div role="alert" className="w-full max-w-[620px] rounded-xl border border-red-400 bg-red-100 px-3 py-2 text-[clamp(14px,1vw,18px)] font-semibold leading-snug text-red-700">
+              {error}
+            </div>
+          )}
+
           {/* Verificación de selección y mensajes (debajo de los pictogramas, en flujo normal, sin pop-up) */}
           {!cargando_pictogramas && pictogramas.length > 0 && (
             <div className="mt-[1.4vh] flex w-full max-w-[620px] shrink-0 flex-col gap-2">

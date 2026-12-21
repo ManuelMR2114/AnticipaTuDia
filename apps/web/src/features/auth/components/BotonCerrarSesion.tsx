@@ -3,7 +3,6 @@ import { borrarSesion, leerSesion } from '../session';
 import { cerrarSesionApi } from '../../../lib/api/auth';
 import { olvidarAlumnoRecordado } from '../alumnoRecordado';
 import { PictogramaNavegacion } from '../../../components/ui/BotonPictograma';
-import { aplicarTema } from '../../../lib/tema';
 
 //boton de cerrar sesion, se borra el token y se vuelve a la pantalla de inicio 
 
@@ -33,7 +32,6 @@ export default function BotonCerrarSesion({
     if (token) void cerrarSesionApi(token).catch(() => {});
     borrarSesion();
     olvidarAlumnoRecordado();
-    aplicarTema('suave');
     navigate('/', { replace: true });
   };
 

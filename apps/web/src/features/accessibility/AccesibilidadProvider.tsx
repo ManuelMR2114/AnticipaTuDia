@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { FONTS, type AccessibilityPreferences, type Font } from '@agenda/shared';
+import { FONTS, type AccessibilityPreferences, type Font, type Palette } from '@agenda/shared';
 import { ContextoAccesibilidad, type TamanoTexto } from './useAccesibilidad';
 
 
@@ -59,6 +59,8 @@ export default function AccesibilidadProvider({ children }: { children: ReactNod
   // sesión: nunca se guardan en el navegador, porque la tableta la comparten
   // varios alumnos y el personal.
   const [alumno, setAlumno] = useState<Preferencias | null>(null);
+  // HU-63: paleta de colores del alumno (data-tema). Sin alumno, la de por defecto.
+  const [paletaAlumno, setPaletaAlumno] = useState<Palette | null>(null);
 
   const preferencias = alumno ?? dispositivo;
 
@@ -71,6 +73,10 @@ export default function AccesibilidadProvider({ children }: { children: ReactNod
     raiz.dataset.contraste = preferencias.altoContraste ? 'alto' : 'normal';
     raiz.dataset.fuente = preferencias.fuente;
   }, [preferencias]);
+
+  useEffect(() => {
+    document.documentElement.dataset.tema = paletaAlumno ?? 'suave';
+  }, [paletaAlumno]);
 
   // Solo se guarda lo del dispositivo, nunca lo del alumno
   useEffect(() => {
@@ -103,15 +109,19 @@ export default function AccesibilidadProvider({ children }: { children: ReactNod
   // HU-60: aplica las preferencias que el tutor ha guardado para el alumno.
   // La paleta «intensa» es el alto contraste de la app.
   const aplicarPreferencias = useCallback((p: AccessibilityPreferences): void => {
-    setAlumno((previas) => ({
+    setAlumno({
       tamanoTexto: p.textSize,
-      altoContraste: previas?.altoContraste ?? false,
+      altoContraste: p.palette === 'intensa',
       fuente: p.font,
-    }));
+    });
+    setPaletaAlumno(p.palette);
   }, []);
 
   // Al cerrar la sesión del alumno (o entrar otro usuario) se vuelve a las del dispositivo
-  const restablecerPreferencias = useCallback((): void => setAlumno(null), []);
+  const restablecerPreferencias = useCallback((): void => {
+    setAlumno(null);
+    setPaletaAlumno(null);
+  }, []);
 
 
   return (

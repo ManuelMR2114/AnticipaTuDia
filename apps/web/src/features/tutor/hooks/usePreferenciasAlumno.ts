@@ -8,6 +8,8 @@ import {
 } from '@agenda/shared';
 import { guardarPreferencias, leerPreferencias } from '../../../lib/api/preferences';
 
+type Opciones = Required<UpdateAccessibilityPreferencesRequest>;
+
 type Resultado =
   | { ok: true; datos: AccessibilityPreferences }
   | { ok: false; mensaje: string };
@@ -90,33 +92,41 @@ export function usePreferenciasAlumno(token: string, studentId: string) {
     };
   }, [token, studentId]);
 
-  const guardar = (parche: UpdateAccessibilityPreferencesRequest): void => {
+  // Cada cambio se ve al momento y se guarda solo, enviando únicamente ese campo (PA-60.4)
+  const cambiar = <C extends keyof Opciones>(campo: C, valor: Opciones[C]): void => {
     if (!studentId) return;
     const objetivoId = studentId;
 
+    setPreferencias((previas) => previas && { ...previas, [campo]: valor });
     setErrorGuardado('');
     setEstado('guardando');
     pendientes.current += 1;
 
     cola.current = cola.current.then(async () => {
       const r = await resolver(
-        guardarPreferencias(token, objetivoId, parche),
+        guardarPreferencias(token, objetivoId, { [campo]: valor }),
         objetivoId,
-        'No se pudieron guardar los cambios',
+        'No se pudo guardar el cambio',
       );
       pendientes.current -= 1;
 
       if (alumnoActivo.current === objetivoId) {
         if (r.ok) {
           guardadas.current = r.datos;
-          setPreferencias(r.datos);
         } else {
+          const anterior = guardadas.current;
           setErrorGuardado(r.mensaje);
+          // Si entretanto se ha elegido otra opción, esa se respeta
+          setPreferencias((previas) =>
+            previas && anterior && previas[campo] === valor
+              ? { ...previas, [campo]: anterior[campo] }
+              : previas,
+          );
         }
         if (pendientes.current === 0) setEstado('guardado');
       }
     });
   };
 
-  return { preferencias, errorCarga, errorGuardado, estado, guardar };
+  return { preferencias, errorCarga, errorGuardado, estado, cambiar };
 }

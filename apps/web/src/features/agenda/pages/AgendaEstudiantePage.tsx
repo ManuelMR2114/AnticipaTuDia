@@ -11,8 +11,6 @@ import {
 } from './estadoAgenda';
 import { mensajeErrorTarea } from './guardarTarea';
 import { completarTarea, iniciarTarea, listarAgenda, marcarSubtarea } from '../../../lib/api/tasks';
-import { usePreferenciasAlumno } from '../../tutor/hooks/usePreferenciasAlumno';
-import { aplicarTema, leerTemaCacheAlumno } from '../../../lib/tema';
 
 interface AgendaEstudiantePageProps {
   sesion: SessionResponse;
@@ -24,18 +22,6 @@ export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePagePro
   const location = useLocation();
   const state = leerEstadoAgenda(location.state);
   const esAlumno = sesion.user.role === 'student';
-
-  const { preferencias } = usePreferenciasAlumno(sesion.accessToken, estudianteId ?? '');
-
-  useEffect(() => {
-    if (!estudianteId) return;
-    aplicarTema(leerTemaCacheAlumno(estudianteId), estudianteId);
-  }, [estudianteId]);
-
-  useEffect(() => {
-    if (!estudianteId || !preferencias?.palette) return;
-    aplicarTema(preferencias.palette, estudianteId);
-  }, [estudianteId, preferencias?.palette]);
 
   const [tareas, setTareas] = useState<TareaAgenda[]>([]);
   const [cargando, setCargando] = useState(true);

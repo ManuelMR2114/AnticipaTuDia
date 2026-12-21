@@ -1,13 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
-import type {
-  AccessibilityPreferences,
-  Font,
-  Palette,
-  SessionResponse,
-  TextSize,
-  UpdateAccessibilityPreferencesRequest,
-} from '@agenda/shared';
+import type { Font, Palette, SessionResponse, TextSize } from '@agenda/shared';
 import AvatarAlumno from '../../../components/ui/AvatarAlumno';
 import { useMisAlumnos } from '../hooks/useMisAlumnos';
 import { usePreferenciasAlumno } from '../hooks/usePreferenciasAlumno';
@@ -130,8 +123,13 @@ const muestraPaleta = (colores: string[], borde: string) => (
 const PALETAS: Opcion<Palette>[] = [
   {
     valor: 'suave',
-    etiqueta: 'Clásico (suave)',
+    etiqueta: 'Colores suaves',
     muestra: muestraPaleta(['#9bbad8', '#95c4b4', '#f3b18f'], 'border-[1.5px] border-[#1a1a1a]'),
+  },
+  {
+    valor: 'intensa',
+    etiqueta: 'Colores intensos',
+    muestra: muestraPaleta(['#7fb0e0', '#6fd0b0', '#ff9d6e'], ''),
   },
   {
     valor: 'bosque',
@@ -202,20 +200,14 @@ function TarjetaMuestra({
   nombre,
   textSize,
   font,
-  destacada = false,
 }: {
   titulo: string;
   nombre?: string;
   textSize: TextSize;
   font: Font;
-  destacada?: boolean;
 }) {
   return (
-    <div
-      className={`rounded-2xl border bg-white p-4 ${
-        destacada ? 'border-azul-oscuro ring-2 ring-azul-oscuro/25' : 'border-borde'
-      }`}
-    >
+    <div className="rounded-2xl border border-borde bg-white p-4">
       <p className="mb-2 text-nav font-bold text-black">{titulo}</p>
       <div
         className="leading-snug text-black break-words"
@@ -245,37 +237,15 @@ function Preferencias({
   estudianteId: string;
   nombre?: string;
 }) {
-  const { preferencias, errorCarga, errorGuardado, estado, guardar } = usePreferenciasAlumno(
+  const { preferencias, errorCarga, errorGuardado, estado, cambiar } = usePreferenciasAlumno(
     token,
     estudianteId,
   );
-  const [borrador, setBorrador] = useState<AccessibilityPreferences | null>(null);
-
-  useEffect(() => {
-    if (preferencias) {
-      setBorrador(preferencias);
-    }
-  }, [preferencias]);
 
   if (errorCarga) return <p role="alert" className={claseError}>{errorCarga}</p>;
-  if (!preferencias || !borrador) {
+  if (!preferencias) {
     return <p role="status" className="text-subtitulo italic text-black">Cargando preferencias...</p>;
   }
-
-  const hayCambios =
-    borrador.textSize !== preferencias.textSize ||
-    borrador.font !== preferencias.font ||
-    borrador.palette !== preferencias.palette;
-
-  const guardarCambios = () => {
-    const parche: UpdateAccessibilityPreferencesRequest = {};
-    if (borrador.textSize !== preferencias.textSize) parche.textSize = borrador.textSize;
-    if (borrador.font !== preferencias.font) parche.font = borrador.font;
-    if (borrador.palette !== preferencias.palette) parche.palette = borrador.palette;
-    if (Object.keys(parche).length > 0) {
-      guardar(parche);
-    }
-  };
 
   return (
     <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_380px]">
@@ -284,8 +254,8 @@ function Preferencias({
           titulo="Tamaño de la letra"
           nombre="tamano-letra"
           opciones={TAMANOS}
-          valor={borrador.textSize}
-          onCambiar={(textSize) => setBorrador((prev) => prev && { ...prev, textSize })}
+          valor={preferencias.textSize}
+          onCambiar={(valor) => cambiar('textSize', valor)}
           claseTarjeta="size-20 bg-white"
         />
 
@@ -293,8 +263,8 @@ function Preferencias({
           titulo="Tipo de letra"
           nombre="tipo-letra"
           opciones={FUENTES}
-          valor={borrador.font}
-          onCambiar={(font) => setBorrador((prev) => prev && { ...prev, font })}
+          valor={preferencias.font}
+          onCambiar={(valor) => cambiar('font', valor)}
           claseTarjeta="size-20 bg-white"
         />
 
@@ -302,53 +272,26 @@ function Preferencias({
           titulo="Colores"
           nombre="colores"
           opciones={PALETAS}
-          valor={borrador.palette}
-          onCambiar={(palette) => setBorrador((prev) => prev && { ...prev, palette })}
+          valor={preferencias.palette}
+          onCambiar={(valor) => cambiar('palette', valor)}
           claseTarjeta="h-20 px-4"
         />
 
-        <div className="flex flex-wrap items-center gap-4">
-          <button
-            type="button"
-            onClick={guardarCambios}
-            disabled={!hayCambios || estado === 'guardando'}
-            className="cursor-pointer rounded-xl bg-azul-oscuro px-6 py-3 text-nav font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Guardar cambios
-          </button>
-
-          {hayCambios && (
-            <button
-              type="button"
-              onClick={() => setBorrador(preferencias)}
-              className="cursor-pointer rounded-xl border border-borde bg-white px-4 py-3 text-nav font-semibold text-black"
-            >
-              Descartar
-            </button>
-          )}
-        </div>
-
         {errorGuardado && <p role="alert" className={claseError}>{errorGuardado}</p>}
+        {/* Siempre montado para que los lectores de pantalla anuncien el cambio */}
         <p role="status" className="min-h-[1.5em] text-nav font-semibold text-azul-oscuro">
           {!errorGuardado && estado === 'guardando' && 'Guardando...'}
-          {!errorGuardado && estado === 'guardado' && !hayCambios && 'Cambios guardados'}
+          {!errorGuardado && estado === 'guardado' && 'Cambios guardados'}
         </p>
       </div>
 
+      {/* Enseñamos al tutor cómo verá el texto el alumno con lo elegido */}
       <aside aria-live="polite" className="flex flex-col gap-4 lg:sticky lg:top-6">
         <TarjetaMuestra
-          titulo="Preferencias actuales"
+          titulo="Vista previa"
           nombre={nombre}
           textSize={preferencias.textSize}
           font={preferencias.font}
-        />
-
-        <TarjetaMuestra
-          titulo={hayCambios ? 'Vista previa (sin guardar)' : 'Vista previa'}
-          nombre={nombre}
-          textSize={borrador.textSize}
-          font={borrador.font}
-          destacada={hayCambios}
         />
       </aside>
     </div>

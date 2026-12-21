@@ -1,10 +1,7 @@
-import { useEffect } from 'react';
 import type { SessionResponse } from '@agenda/shared';
 import { useMisAlumnos } from '../hooks/useMisAlumnos';
 import AvatarAlumno from '../../../components/ui/AvatarAlumno';
 import { Link } from 'react-router';
-import { aplicarTema } from '../../../lib/tema';
-import { useAccesibilidad } from '../../accessibility/useAccesibilidad';
 
 interface VisualizacionAlumnosProps {
   // Sesión del tutor
@@ -14,13 +11,6 @@ interface VisualizacionAlumnosProps {
 const claseBoton = 'anillo-foco inline-flex shrink-0 items-center justify-center whitespace-nowrap h-[clamp(36px,4vh,52px)] rounded-xl border-[1.5px] border-azul-oscuro bg-azul-oscuro px-5 text-[clamp(14px,1vw,20px)] font-semibold text-white disabled:opacity-50';
 
 export default function VisualizacionAlumnos({ sesion }: VisualizacionAlumnosProps) {
-  const { restablecerPreferencias } = useAccesibilidad();
-
-  useEffect(() => {
-    aplicarTema('suave');
-    restablecerPreferencias();
-  }, [restablecerPreferencias]);
-
   // Alumnos del tutor
   const { alumnos, cargando, error } = useMisAlumnos(sesion);
 
