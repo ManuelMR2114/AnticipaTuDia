@@ -7,7 +7,11 @@ import { loginAlumno } from '../../../lib/api/auth';
 import { listarPictogramasAlumno } from '../../../lib/api/pictograms';
 import { useEsperaIntentos } from '../intentos';
 import { MensajeRefuerzo } from '../../../components/ui/MensajeRefuerzo';
+import { Bloque, EsqueletoCarga } from '../../../components/ui/Esqueleto';
 import { obtenerMensajeAyudaLogin, type AyudaLoginEstudiante, } from '../mensajesAyudaLogin';
+
+// Lo que la API devuelve siempre en el login (los del alumno + señuelos): el esqueleto pinta los mismos huecos.
+const PICTOGRAMAS_EN_PANTALLA = 9;
 
 // El maximo de pictogramas que el alumno puede tener configurados. Si tiene más, se bloquea para que no pueda poner más.
 const MAX_PICTOGRAMAS = 3;
@@ -43,14 +47,20 @@ export default function InicioSesionPictogramas({
  // Usamos useEffect para que la primera vez que se carga la pantalla, se cargen los pictogramas.
 
   useEffect(() => {
+    // La API devuelve los pictogramas en orden aleatorio en cada petición. En desarrollo,
+    // StrictMode ejecuta este efecto dos veces: sin descartar la respuesta antigua se pintaba
+    // un orden y, medio segundo después, otro distinto. Solo vale la respuesta del efecto vigente.
+    let cancelado = false;
+
     const cargarPictogramas = async () => {
 
-      // Mientras se cargan los pictogramas, mostramos el mensaje "Cargando pictogramas..." y bloqueamos los botones.
+      // Mientras se cargan los pictogramas, mostramos el esqueleto de la cuadrícula.
       setCargando_pictogramas(true);
       setError('');
 
       try {
           const response = await listarPictogramasAlumno(estudiante.id);
+          if (cancelado) return;
 
           // Si la API falla, avisamos y salimos
           if (!response.ok) {
@@ -61,6 +71,7 @@ export default function InicioSesionPictogramas({
           }
           // Obtenemos los pictogramas de la respuesta
           const data: Pictogram[] = await response.json();
+          if (cancelado) return;
 
           // Si el alumno no tiene pictogramas no puede entrar
           if (data.length === 0) {
@@ -68,20 +79,24 @@ export default function InicioSesionPictogramas({
             setError('Este alumno no tiene pictogramas configurados');
             return;
           }
-          // La API ya los devuelve ordenados por sort_order
+          // La API ya los devuelve mezclados con los señuelos y en orden aleatorio
           setPictogramas(data);
 
         } catch {
 
-          setError('No se pudo conectar con el servidor');
+          if (!cancelado) setError('No se pudo conectar con el servidor');
 
         } finally {
           // Da igual lo que pase, dejamos de mostrar "Cargando" poniendo a false
-          setCargando_pictogramas(false);
+          if (!cancelado) setCargando_pictogramas(false);
         }
 
     };
     cargarPictogramas();
+
+    return () => {
+      cancelado = true;
+    };
   }, [estudiante.id]);
 
 
@@ -176,10 +191,11 @@ export default function InicioSesionPictogramas({
       <PanelLateral />
 
       {/* Zona derecha */}
-      <main className="relative flex min-h-dvh w-[62%] flex-col overflow-y-auto bg-crema">
+      {/* pt: el contenido se centra en el hueco que queda bajo los botones de volver y accesibilidad */}
+      <main className="relative flex w-[62%] flex-col justify-center bg-crema pt-[clamp(100px,16vh,190px)] pb-[1.5vh]">
         {/* Botón Volver */}
         <button
-          className="anillo-foco absolute top-[6.3vh] left-[4vw] flex size-[clamp(72px,6vw,112px)] items-center justify-center rounded-full border-2 border-borde bg-transparent text-borde transition-[transform,background-color] duration-200 ease-[ease] hover:-translate-x-[3px] hover:bg-black/5"
+          className="anillo-foco absolute top-[5.6vh] left-[2.8vw] flex size-[clamp(72px,6vw,112px)] items-center justify-center rounded-full border-2 border-borde bg-transparent text-borde transition-[transform,background-color] duration-200 ease-[ease] hover:-translate-x-[3px] hover:bg-black/5"
           onClick={onVolver}
           aria-label="Volver a la selección de rol"
         >
@@ -188,10 +204,10 @@ export default function InicioSesionPictogramas({
 
         <BotonAccesibilidad />
 
-        {/* Bloque central: pl alinea con el HIFI y pt lo baja un poco respecto al centro, como en el HIFI */}
-        <div className="flex flex-col pl-[9.2vw] pt-[5.2vh] pb-[2.5vh]">
+        {/* Bloque central: centrado en vertical y con el mismo margen que los demás métodos de acceso */}
+        <div className="flex flex-col pl-[9vw]">
           {/* Cabecera: text-titulo y text-subtitulo escalan con el botón de accesibilidad */}
-          <div className="mb-[2.4vh] text-left">
+          <div className="mb-[4vh] text-left">
             <h2 className="mb-[0.6vh] text-titulo font-bold leading-tight text-black">
               Confirma que eres tú
             </h2>
@@ -202,7 +218,20 @@ export default function InicioSesionPictogramas({
 
           {/* Pictogramas */}
           {cargando_pictogramas ? (
-            <p className="text-subtitulo italic text-black">Cargando pictogramas...</p>
+            // Esqueleto con la misma cuadrícula y medidas que los pictogramas reales, para que nada salte al cargar
+            <EsqueletoCarga texto="Cargando pictogramas...">
+              <div className="grid w-full max-w-[620px] grid-cols-3 gap-x-[2.2vw] gap-y-[0.7vh]">
+                {Array.from({ length: PICTOGRAMAS_EN_PANTALLA }, (_, i) => (
+                  <div key={i} className="flex flex-col items-center">
+                    {/* Hueco del número de orden */}
+                    <div className="mb-[0.2vh] h-[2.2vh]" />
+                    <Bloque className="aspect-square w-[clamp(60px,min(7.6vw,10.5vh),108px)] shrink-0 rounded-xl" />
+                  </div>
+                ))}
+              </div>
+              {/* Mismo margen que deja debajo la zona de mensajes, para que el título no se mueva al cargar */}
+              <div className="mt-[1.4vh]" />
+            </EsqueletoCarga>
           ) : pictogramas.length === 0 ? null : (
             <div className="grid w-full max-w-[620px] grid-cols-3 gap-x-[2.2vw] gap-y-[0.7vh]">
               {pictogramas.map((pic) => {
@@ -225,7 +254,7 @@ export default function InicioSesionPictogramas({
                       disabled={verificando || espera.bloqueado || bloqueadoPorLimite}
                       aria-pressed={indice !== -1}
                       aria-label={orden ? `${pic.name}, elegido en posición ${orden}` : pic.name}
-                      className="anillo-foco flex aspect-square w-[clamp(74px,7.6vw,108px)] shrink-0 items-center justify-center rounded-xl border border-borde bg-white/60 p-[8%] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="anillo-foco flex aspect-square w-[clamp(60px,min(7.6vw,10.5vh),108px)] shrink-0 items-center justify-center rounded-xl border border-borde bg-white/60 p-[8%] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {pic.imageUrl ? (
                         <img src={pic.imageUrl} alt="" className="size-full object-contain" />
@@ -249,24 +278,27 @@ export default function InicioSesionPictogramas({
           {/* Verificación de selección y mensajes (debajo de los pictogramas, en flujo normal, sin pop-up) */}
           {!cargando_pictogramas && pictogramas.length > 0 && (
             <div className="mt-[1.4vh] flex w-full max-w-[620px] shrink-0 flex-col gap-2">
-              <div className="flex min-h-[42px] flex-col justify-center gap-2">
-                {seleccion.length > 0 && !verificando && (
-                  <button
-                    type="button"
-                    onClick={borrarSeleccion}
-                    disabled={seleccion.length === 0 || verificando}
-                    className="anillo-foco inline-flex min-h-[42px] w-fit items-center gap-3 rounded-xl border-2 border-azul-oscuro bg-transparent px-5 py-2 text-boton font-bold text-azul-oscuro transition-colors hover:bg-azul-oscuro/10 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <PictogramaNavegacion accion="borrar" tamano="pequeno" className="rounded-md bg-white" />
-                    Borrar selección
-                  </button>
+              {/* Solo ocupa sitio cuando hay algo que mostrar: así el mensaje de ayuda cabe sin scroll */}
+              {(seleccion.length > 0 || verificando) && (
+                <div className="flex min-h-[42px] flex-col justify-center gap-2">
+                  {seleccion.length > 0 && !verificando && (
+                    <button
+                      type="button"
+                      onClick={borrarSeleccion}
+                      disabled={seleccion.length === 0 || verificando}
+                      className="anillo-foco inline-flex min-h-[42px] w-fit items-center gap-3 rounded-xl border-2 border-azul-oscuro bg-transparent px-5 py-2 text-boton font-bold text-azul-oscuro transition-colors hover:bg-azul-oscuro/10 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <PictogramaNavegacion accion="borrar" tamano="pequeno" className="rounded-md bg-white" />
+                      Borrar selección
+                    </button>
+                  )}
+                  {verificando && (
+                    <p role="status" className="anillo-foco inline-flex min-h-[42px] w-fit items-center gap-3 rounded-xl border-2 border-azul-oscuro bg-transparent px-5 py-2 text-boton font-bold text-azul-oscuro transition-colors hover:bg-azul-oscuro/10 disabled:cursor-not-allowed disabled:opacity-40">
+                      Comprobando secuencia...
+                    </p>
+                  )}
+                </div>
                 )}
-                {verificando && (
-                  <p role="status" className="anillo-foco inline-flex min-h-[42px] w-fit items-center gap-3 rounded-xl border-2 border-azul-oscuro bg-transparent px-5 py-2 text-boton font-bold text-azul-oscuro transition-colors hover:bg-azul-oscuro/10 disabled:cursor-not-allowed disabled:opacity-40">
-                    Comprobando secuencia...
-                  </p>
-                )}
-              </div>
 
               {/* Error y aviso de espera */}
               <div className="flex w-full flex-col items-center gap-2">
@@ -277,7 +309,7 @@ export default function InicioSesionPictogramas({
                   </div>
                 )}
                 {ayudaLogin ? (
-                  <div className="w-full origin-top scale-[0.82] sm:scale-[0.88]">
+                  <div className="w-full [zoom:0.82] sm:[zoom:0.88]">
                     <MensajeRefuerzo
                       variante="ayuda"
                       titulo={ayudaLogin.titulo}
