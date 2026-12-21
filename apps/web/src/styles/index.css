@@ -134,6 +134,10 @@
   --font-sans: 'Noto Sans', sans-serif;
 }
 
+:root[data-fuente='opendyslexic'] {
+  --font-sans: 'OpenDyslexic', sans-serif;
+}
+
 :root[data-fuente='lexend'] {
   --font-sans: 'Lexend', sans-serif;
 }

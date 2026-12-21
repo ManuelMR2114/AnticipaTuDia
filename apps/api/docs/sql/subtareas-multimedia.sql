@@ -105,6 +105,8 @@ $function$;
 
 -- 4. get_agenda: devuelve el enlace de cada paso -----------------------------
 -- Igual que la actual; solo se añaden 'media_url' y 'media_type' a cada paso.
+-- Incluye 'created_by' (cambio nº 2 de CAMBIOS-BD.md): sin él, al relanzar este
+-- script nadie vería «Editar» y el panel de eliminar del tutor saldría vacío.
 
 create or replace function public.get_agenda(
   p_student_id uuid default null::uuid,
@@ -120,7 +122,7 @@ as $function$
   from (
     select t.due_at, t.created_at,
       jsonb_build_object(
-        'id', t.id, 'student_id', t.student_id, 'title', t.title,
+        'id', t.id, 'student_id', t.student_id, 'created_by', t.created_by, 'title', t.title,
         'description', t.description, 'due_at', t.due_at, 'ends_at', t.ends_at, 'origin', t.origin,
         'status', t.status, 'started_at', t.started_at,
         'completed_at', t.completed_at, 'pictogram_id', t.pictogram_id,

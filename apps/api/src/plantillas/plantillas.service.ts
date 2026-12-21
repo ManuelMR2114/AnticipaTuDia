@@ -88,7 +88,7 @@ export class TaskTemplatesService {
             .order('updated_at', { ascending: false });
         if (error) throw dbFailure(error, this.logger, 'task_templates/select');
 
-        return ((data ?? []) as TemplateRow[]).map(aPlantilla);
+        return (await this.sinPictogramasBorrados((data ?? []) as TemplateRow[])).map(aPlantilla);
     }
 
     async findOne(token: string, id: string): Promise<TaskTemplate> {
@@ -100,7 +100,34 @@ export class TaskTemplatesService {
         if (error) throw dbFailure(error, this.logger, 'task_templates/select-one');
         if (!data) throw new NotFoundException(MENSAJE_NO_EXISTE);
 
-        return aPlantilla(data);
+        const [fila] = await this.sinPictogramasBorrados([data]);
+        return aPlantilla(fila);
+    }
+
+    /**
+     * Los pictogramas de los pasos van dentro del JSON steps, sin clave foránea:
+     * si se borra uno del catálogo, la plantilla se quedaría apuntando a él y al
+     * asignarla create_task fallaría. Se quitan al leerla (el paso se queda sin
+     * pictograma), igual que hace on delete set null con el de la tarea.
+     */
+    private async sinPictogramasBorrados(filas: TemplateRow[]): Promise<TemplateRow[]> {
+        const ids = [
+            ...new Set(filas.flatMap((f) => (f.steps ?? []).map((s) => s.pictogram_id).filter((id): id is string => !!id))),
+        ];
+        if (ids.length === 0) return filas;
+
+        // Con el cliente admin: solo se comprueba qué ids existen en el catálogo
+        const { data, error } = await this.supabase.admin.from('pictograms').select('id').in('id', ids);
+        if (error) throw dbFailure(error, this.logger, 'pictograms/exists');
+
+        const existen = new Set(((data ?? []) as { id: string }[]).map((p) => p.id));
+        if (existen.size === ids.length) return filas;
+        return filas.map((f) => ({
+            ...f,
+            steps: (f.steps ?? []).map((s) =>
+                s.pictogram_id && !existen.has(s.pictogram_id) ? { ...s, pictogram_id: null } : s,
+            ),
+        }));
     }
 
     async create(token: string, dto: CreateTaskTemplateDto): Promise<TaskTemplate> {

@@ -26,6 +26,12 @@ export function validarMultimedia(url: string | undefined, tipo: SubtaskMediaTyp
     return 'El enlace no es válido. Cópialo entero, empezando por https://';
   }
   if (direccion.protocol !== 'https:') return 'El enlace tiene que empezar por https://';
+  // Como @IsUrl de la API: el servidor tiene que ser un dominio completo (ejemplo.org), no «localhost» ni «miservidor»
+  const partes = direccion.hostname.split('.');
+  const esIpv4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(direccion.hostname);
+  if (!esIpv4 && (partes.length < 2 || partes.some((p) => p === '') || !/^[a-z]{2,63}$/i.test(partes[partes.length - 1]))) {
+    return 'El enlace no es válido. Cópialo entero, empezando por https://';
+  }
   return null;
 }
 

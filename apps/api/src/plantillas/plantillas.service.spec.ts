@@ -26,7 +26,10 @@ const FILA = {
  * Cliente de Supabase simulado. Cada método encadena y la consulta es "thenable",
  * como la de supabase-js: el await de cualquier cadena devuelve `resultado`.
  */
-function preparar(resultado: { data: unknown; error?: { code: string; message: string } | null }) {
+function preparar(
+    resultado: { data: unknown; error?: { code: string; message: string } | null },
+    pictogramasExistentes: string[] = [PIC],
+) {
     const consulta: Record<string, ReturnType<typeof vi.fn>> & { then?: unknown } = {};
     for (const metodo of ['select', 'order', 'eq', 'insert', 'update', 'delete', 'maybeSingle', 'single']) {
         consulta[metodo] = vi.fn(() => consulta);
@@ -37,8 +40,14 @@ function preparar(resultado: { data: unknown; error?: { code: string; message: s
         Promise.resolve({ data: resultado.data, error: resultado.error ?? null }).then(resolver);
     const from = vi.fn(() => consulta);
     const crearCliente = vi.fn(() => ({ from }));
-    const servicio = new TaskTemplatesService({ createUserClient: crearCliente } as unknown as SupabaseService);
-    return { servicio, consulta, from, crearCliente };
+    // Catálogo de pictogramas (cliente admin): responde con los ids que existen
+    const enCatalogo = vi.fn(async (_columna: string, ids: string[]) => ({
+        data: ids.filter((id) => pictogramasExistentes.includes(id)).map((id) => ({ id })),
+        error: null,
+    }));
+    const admin = { from: vi.fn(() => ({ select: vi.fn(() => ({ in: enCatalogo })) })) };
+    const servicio = new TaskTemplatesService({ createUserClient: crearCliente, admin } as unknown as SupabaseService);
+    return { servicio, consulta, from, crearCliente, enCatalogo };
 }
 
 describe('TaskTemplatesService', () => {
@@ -148,5 +157,22 @@ describe('TaskTemplatesService', () => {
         await expect(servicio.create(TOKEN, { title: 'X', pictogramId: PIC })).rejects.toBeInstanceOf(
             BadRequestException,
         );
+    });
+
+    it('edge: un pictograma de un paso que ya no existe se quita al leer la tarea guardada', async () => {
+        const { servicio, enCatalogo } = preparar({ data: [FILA] }, []);
+
+        const [plantilla] = await servicio.list(TOKEN);
+
+        expect(enCatalogo).toHaveBeenCalledWith('id', [PIC]);
+        expect(plantilla.steps[0]).toEqual({ title: 'Poner pasta' });
+        // El de la tarea tiene clave foránea (on delete set null): no se toca
+        expect(plantilla.pictogramId).toBe(PIC);
+    });
+
+    it('edge: sin pictogramas en los pasos no consulta el catálogo', async () => {
+        const { servicio, enCatalogo } = preparar({ data: [{ ...FILA, steps: [] }] });
+        await servicio.findOne(TOKEN, ID);
+        expect(enCatalogo).not.toHaveBeenCalled();
     });
 });

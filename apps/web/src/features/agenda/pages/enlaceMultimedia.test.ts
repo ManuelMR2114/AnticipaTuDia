@@ -17,6 +17,13 @@ describe('validarMultimedia', () => {
     expect(validarMultimedia('ejemplo.org/foto.png', 'image')).toMatch(/no es válido/);
     expect(validarMultimedia(`https://a.org/${'x'.repeat(2100)}`, 'image')).toMatch(/largo/);
   });
+
+  it('edge: rechaza lo que la API rechazaría (servidor sin dominio completo; una IP sí vale)', () => {
+    expect(validarMultimedia('https://miservidor/foto.jpg', 'image')).toMatch(/no es válido/);
+    expect(validarMultimedia('https://localhost/foto.jpg', 'image')).toMatch(/no es válido/);
+    expect(validarMultimedia('https://192.168.1.10/foto.jpg', 'image')).toBeNull();
+    expect(validarMultimedia('https://www.youtube.com/watch?v=abc', 'video')).toBeNull();
+  });
 });
 
 describe('enlaceYoutubeIncrustado', () => {
