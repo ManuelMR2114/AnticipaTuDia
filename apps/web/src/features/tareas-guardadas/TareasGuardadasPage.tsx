@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import type { Pictogram, SessionResponse, TaskTemplate } from '@agenda/shared';
 import BotonPictograma from '../../components/ui/BotonPictograma';
@@ -10,7 +10,8 @@ import { destinoTrasLogin } from '../auth/destino';
 import { RUTA_NUEVA_TAREA_GUARDADA, rutaEditarTareaGuardada } from './tareasGuardadas';
 import { useTareasGuardadas } from './useTareasGuardadas';
 
-// Sin scroll: la lista se pagina con flechas, como el resto de la app.
+// Sin scroll: la lista se pagina con flechas, como el resto de la app. Caben tantas
+// filas como permita la altura de la pantalla (y el tamaño de letra); 5 como mucho.
 const POR_PAGINA = 5;
 
 const claseBoton =
@@ -38,6 +39,8 @@ export default function TareasGuardadasPage({ sesion }: TareasGuardadasPageProps
   const { tareas, cargando, error, recargar } = useTareasGuardadas(sesion);
 
   const [pagina, setPagina] = useState(0);
+  const [porPagina, setPorPagina] = useState(POR_PAGINA);
+  const listaRef = useRef<HTMLUListElement>(null);
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null);
   const [borrandoId, setBorrandoId] = useState<string | null>(null);
   const [errorAccion, setErrorAccion] = useState('');
@@ -65,12 +68,32 @@ export default function TareasGuardadasPage({ sesion }: TareasGuardadasPageProps
     };
   }, []);
 
-  const totalPaginas = Math.max(1, Math.ceil(tareas.length / POR_PAGINA));
+  const totalPaginas = Math.max(1, Math.ceil(tareas.length / porPagina));
   const paginaSegura = Math.min(pagina, totalPaginas - 1);
   const visibles = useMemo(
-    () => tareas.slice(paginaSegura * POR_PAGINA, (paginaSegura + 1) * POR_PAGINA),
-    [tareas, paginaSegura],
+    () => tareas.slice(paginaSegura * porPagina, (paginaSegura + 1) * porPagina),
+    [tareas, paginaSegura, porPagina],
   );
+
+  // Cuántas filas caben en el hueco que queda entre la cabecera y el botón «Crear»:
+  // se mide antes de pintar (y al cambiar el tamaño de la ventana o de la letra),
+  // así ninguna fila queda tapada por el botón ni por la paginación.
+  useLayoutEffect(() => {
+    const lista = listaRef.current;
+    if (!lista) return;
+    const medir = () => {
+      const fila = lista.querySelector('li');
+      if (!fila || lista.clientHeight === 0) return;
+      const hueco = parseFloat(getComputedStyle(lista).rowGap) || 0;
+      const caben = Math.floor((lista.clientHeight + hueco) / (fila.getBoundingClientRect().height + hueco));
+      setPorPagina(Math.min(POR_PAGINA, Math.max(1, caben)));
+    };
+    medir();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observador = new ResizeObserver(medir);
+    observador.observe(lista);
+    return () => observador.disconnect();
+  }, [cargando, tareas.length]);
 
   const borrar = async (tarea: TaskTemplate) => {
     setErrorAccion('');
@@ -128,12 +151,13 @@ export default function TareasGuardadasPage({ sesion }: TareasGuardadasPageProps
 
         {cargando ? (
           // Esqueleto con la forma de una página de la lista: pictograma, título, pasos y botones
+          <div className="flex-1 min-h-0 overflow-hidden">
           <EsqueletoCarga texto="Cargando tareas guardadas…">
-            <ul className="flex flex-col gap-3">
+            <ul className="flex max-h-full flex-col gap-3 overflow-hidden">
               {ANCHOS_TEXTO.slice(0, POR_PAGINA).map((ancho) => (
                 <li
                   key={ancho}
-                  className="flex items-center justify-between gap-3 px-6 py-3 rounded-2xl border-2 border-[#4A779D]/30 bg-[#6D9DC5]/15"
+                  className="flex items-center justify-between gap-3 px-6 py-2.5 rounded-2xl border-2 border-[#4A779D]/30 bg-[#6D9DC5]/15"
                 >
                   <div className="min-w-0 flex flex-1 items-center gap-4">
                     <Bloque className="size-pic-lista shrink-0 rounded-xl" />
@@ -147,13 +171,14 @@ export default function TareasGuardadasPage({ sesion }: TareasGuardadasPageProps
                     </div>
                   </div>
                   <div className="flex items-center gap-2.5 shrink-0">
-                    <Bloque className="h-[calc(var(--spacing-pic-lista)+2.5rem)] w-[76px] rounded-2xl" />
-                    <Bloque className="h-[calc(var(--spacing-pic-lista)+2.5rem)] w-[76px] rounded-2xl" />
+                    <Bloque className="h-[calc(var(--spacing-pic-lista)+1rem)] w-[clamp(110px,9vw,140px)] rounded-2xl" />
+                    <Bloque className="h-[calc(var(--spacing-pic-lista)+1rem)] w-[clamp(110px,9vw,140px)] rounded-2xl" />
                   </div>
                 </li>
               ))}
             </ul>
           </EsqueletoCarga>
+          </div>
         ) : error ? (
           <p role="alert" className="rounded-xl border border-red-400 bg-red-100 p-3 text-lg font-medium text-red-700">
             {error}
@@ -165,7 +190,7 @@ export default function TareasGuardadasPage({ sesion }: TareasGuardadasPageProps
             </p>
           </div>
         ) : (
-          <ul className="flex-1 min-h-0 flex flex-col gap-3" aria-label="Tareas guardadas">
+          <ul ref={listaRef} className="flex-1 min-h-0 overflow-hidden flex flex-col gap-3" aria-label="Tareas guardadas">
             {visibles.map((tarea) => {
               const pic = tarea.pictogramId ? pictogramas[tarea.pictogramId] : undefined;
               const confirmando = confirmandoId === tarea.id;
@@ -173,7 +198,7 @@ export default function TareasGuardadasPage({ sesion }: TareasGuardadasPageProps
               return (
                 <li
                   key={tarea.id}
-                  className="flex items-center justify-between gap-3 px-6 py-3 rounded-2xl border-2 border-[#4A779D] bg-[#6D9DC5]/40 shadow-sm"
+                  className="shrink-0 flex items-center justify-between gap-3 px-6 py-2.5 rounded-2xl border-2 border-[#4A779D] bg-[#6D9DC5]/40 shadow-sm"
                 >
                   <div className="min-w-0 flex items-center gap-4">
                     {pic?.imageUrl && (
@@ -202,6 +227,7 @@ export default function TareasGuardadasPage({ sesion }: TareasGuardadasPageProps
                       <BotonPictograma
                         accion="si"
                         tamano="pequeno"
+                        orientacion="horizontal"
                         aria-label={`Sí, borrar ${tarea.title}`}
                         disabled={borrando}
                         onClick={() => void borrar(tarea)}
@@ -210,6 +236,7 @@ export default function TareasGuardadasPage({ sesion }: TareasGuardadasPageProps
                       <BotonPictograma
                         accion="no"
                         tamano="pequeno"
+                        orientacion="horizontal"
                         aria-label={`No borrar ${tarea.title}`}
                         disabled={borrando}
                         onClick={() => setConfirmandoId(null)}
@@ -221,6 +248,7 @@ export default function TareasGuardadasPage({ sesion }: TareasGuardadasPageProps
                       <BotonPictograma
                         accion="editar"
                         tamano="pequeno"
+                        orientacion="horizontal"
                         aria-label={`Editar ${tarea.title}`}
                         onClick={() =>
                           navigate(rutaEditarTareaGuardada(tarea.id), { state: { tareaGuardada: tarea } })
@@ -230,6 +258,7 @@ export default function TareasGuardadasPage({ sesion }: TareasGuardadasPageProps
                       <BotonPictograma
                         accion="borrar"
                         tamano="pequeno"
+                        orientacion="horizontal"
                         aria-label={`Borrar ${tarea.title}`}
                         onClick={() => {
                           setErrorAccion('');
