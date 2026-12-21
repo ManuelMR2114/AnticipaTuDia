@@ -34,6 +34,7 @@ interface SubtaskRow {
 interface TaskRow {
     id: string;
     student_id: string;
+    created_by: string;
     title: string;
     description: string | null;
     due_at: string | null;
@@ -48,7 +49,7 @@ interface TaskRow {
 
 /** Misma forma que devuelve la función SQL get_agenda, para que todo el API sea uniforme. */
 const TASK_COLUMNS =
-    'id, student_id, title, description, due_at, ends_at, origin, status, started_at, completed_at, ' +
+    'id, student_id, created_by, title, description, due_at, ends_at, origin, status, started_at, completed_at, ' +
     'pictogram_id, subtasks(id, position, title, description, pictogram_id, media_url, media_type, status)';
 
 const toSubtask = (fila: SubtaskRow): Subtask => ({
@@ -75,6 +76,7 @@ const toSubtaskParam = (paso: SubtaskInput) => ({
 const toTask = (fila: TaskRow): Task => ({
     id: fila.id,
     studentId: fila.student_id,
+    createdBy: fila.created_by,
     title: fila.title,
     description: fila.description,
     dueAt: fila.due_at,

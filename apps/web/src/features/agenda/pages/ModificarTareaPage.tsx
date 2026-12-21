@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import type { SessionResponse, SubtaskMediaType } from '@agenda/shared';
 import type { Pictogram } from '@agenda/shared';
+import BotonPictograma from '../../../components/ui/BotonPictograma';
 import { filtrarPictogramas, listarPictogramas } from '../../../lib/api/pictograms';
 import type { TareaAgenda } from './VistaAgenda';
 import {
@@ -117,9 +118,13 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
   const navigate = useNavigate();
   const location = useLocation();
   const state = leerEstadoAgenda(location.state);
-  const soloLectura = Boolean(state.soloLectura);
-
   const tareaOriginal = state.tareaExistente;
+
+  // Cada uno solo modifica las tareas que creó él: las demás solo se pueden ver.
+  const puedeEditar = !tareaOriginal || tareaOriginal.createdBy === sesion.user.id;
+  // Se abre en lectura desde "Ver"; el botón "Editar" del pie la activa en esta misma pantalla.
+  const [soloLectura, setSoloLectura] = useState(Boolean(state.soloLectura) || !puedeEditar);
+
   const iniciales = useMemo(
     () => parsearDatosInicialesTarea(tareaOriginal, state?.fechaInicial),
     [tareaOriginal, state?.fechaInicial],
@@ -961,6 +966,12 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
               Borrar
             </button>
           )}
+          {/* Al alumno no se le explica nada: ve la tarea y ya. El aviso es para el adulto. */}
+          {soloLectura && !puedeEditar && sesion.user.role !== 'student' && (
+            <p role="status" className="text-lg font-medium text-gray-800">
+              Esta tarea la creó otra persona; solo ella puede cambiarla.
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-4 shrink-0">
@@ -971,6 +982,17 @@ export default function ModificarTareaPage({ sesion }: ModificarTareaPageProps) 
           >
             {soloLectura ? 'Volver' : 'Cancelar'}
           </button>
+
+          {soloLectura && puedeEditar && (
+            <BotonPictograma
+              accion="editar"
+              tamano="pequeno"
+              orientacion="horizontal"
+              aria-label="Editar tarea"
+              onClick={() => setSoloLectura(false)}
+              className="px-7 py-2 rounded-2xl border-2 border-[#1B365D] bg-[#1B365D] hover:bg-[#132744] text-white text-2xl font-bold shadow-md transition cursor-pointer shrink-0 [&>img]:rounded-full [&>img]:bg-[#FBE7B4] [&>img]:p-1"
+            />
+          )}
 
           {!soloLectura && (
             <button

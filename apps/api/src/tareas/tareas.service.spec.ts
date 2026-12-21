@@ -10,11 +10,13 @@ import { TasksService } from './tareas.service.js';
 const TOKEN = 'token-del-usuario';
 const TASK_ID = '11111111-1111-4111-8111-111111111111';
 const STUDENT_ID = '22222222-2222-4222-8222-222222222222';
+const CREATOR_ID = '33333333-3333-4333-8333-333333333333';
 
 // Una tarea tal como la devuelve Supabase (snake_case, subtareas desordenadas)
 const FILA = {
     id: TASK_ID,
     student_id: STUDENT_ID,
+    created_by: CREATOR_ID,
     title: 'Hacer deberes',
     description: null,
     due_at: '2026-11-12T10:00:00+00:00',
@@ -66,6 +68,7 @@ describe('TasksService', () => {
         expect(agenda[0]).toMatchObject({
             id: TASK_ID,
             studentId: STUDENT_ID,
+            createdBy: CREATOR_ID,
             dueAt: '2026-11-12T10:00:00+00:00',
             endsAt: '2026-11-12T11:00:00+00:00',
             startedAt: null,

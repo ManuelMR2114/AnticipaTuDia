@@ -30,6 +30,10 @@ const EliminarTareasTutor = lazy(() => import('../features/tutor/pages/EliminarT
 const VisualizaAlumnosTutor = lazy(() => import('../features/tutor/pages/VisualizacionAlumnos'));
 const PerfilAlumnoTutor = lazy(() => import('../features/tutor/pages/PerfilAlumno'));
 
+// Tareas guardadas: la biblioteca de tareas de cada adulto (no del alumno ni del admin).
+const TareasGuardadasPage = lazy(() => import('../features/tareas-guardadas/TareasGuardadasPage'));
+const ROLES_TAREAS_GUARDADAS = ['tutor', 'teacher', 'specialist', 'family'] as const;
+
 
 function ConSesion({ children }: { children: (sesion: SessionResponse) => ReactNode }) {
   const sesion = leerSesion();
@@ -140,6 +144,24 @@ export default function AppRouter() {
                 {(sesion) => <NuevaTareaPage sesion={sesion} volverA="/tutor/tareas/crear" />}
               </ConSesion>
             }
+          />
+        </Route>
+
+        <Route
+          path="/tareas-guardadas"
+          element={<RutaProtegida roles={[...ROLES_TAREAS_GUARDADAS]} />}
+        >
+          <Route
+            index
+            element={<ConSesion>{(sesion) => <TareasGuardadasPage sesion={sesion} />}</ConSesion>}
+          />
+          <Route
+            path="nueva"
+            element={<ConSesion>{(sesion) => <NuevaTareaPage sesion={sesion} modo="guardada" />}</ConSesion>}
+          />
+          <Route
+            path=":tareaGuardadaId/editar"
+            element={<ConSesion>{(sesion) => <NuevaTareaPage sesion={sesion} modo="guardada" />}</ConSesion>}
           />
         </Route>
 

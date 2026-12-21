@@ -6,3 +6,4 @@ export * from './pictograms.js';
 export * from './tasks.js';
 export * from './links.js';
 export * from './preferences.js';
+export * from './templates.js';

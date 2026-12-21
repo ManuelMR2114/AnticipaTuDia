@@ -161,6 +161,7 @@ export default function AgendaEstudiantePage({ sesion }: AgendaEstudiantePagePro
           state: { nombreAlumno: state.nombreAlumno },
         })
       }
+      puedeIniciar={esAlumno}
       onIniciarTarea={alIniciar}
       onCompletarPaso={alCompletarPaso}
       onCompletarTarea={alCompletar}

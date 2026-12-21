@@ -13,6 +13,7 @@ import { UsersModule } from './users/users.module.js';
 import { TasksModule } from './tareas/tareas.module.js';
 import { StudentLinksModule } from './vinculos/vinculos.module.js';
 import { PreferencesModule } from './preferencias/preferencias.module.js';
+import { TaskTemplatesModule } from './plantillas/plantillas.module.js';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { PreferencesModule } from './preferencias/preferencias.module.js';
     TasksModule,
     StudentLinksModule,
     PreferencesModule,
+    TaskTemplatesModule,
   ],
   controllers: [AppController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

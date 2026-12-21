@@ -25,6 +25,7 @@ function tareaApi(status: TaskStatus): Task {
   return {
     id: 't-1',
     studentId: 'al',
+    createdBy: 'al',
     title: 'Desayunar',
     description: null,
     dueAt: new Date().toISOString(),
@@ -113,13 +114,20 @@ describe('AgendaEstudiantePage: terminar una tarea con pasos', () => {
     expect(screen.queryByText(/Has completado/)).not.toBeInTheDocument();
   });
 
-  it('para un profesional es una vista previa: no guarda nada', async () => {
+  it('el adulto solo tiene «Ver» en la fila: no puede iniciar ni editar desde ahí', async () => {
     renderAgenda('tutor');
-    await recorrerTarea();
 
-    expect(await screen.findByText(/Has completado "Desayunar"/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Ver tarea Desayunar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Iniciar tarea Desayunar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Editar tarea Desayunar' })).not.toBeInTheDocument();
     expect(iniciarTarea).not.toHaveBeenCalled();
-    expect(marcarSubtarea).not.toHaveBeenCalled();
-    expect(completarTarea).not.toHaveBeenCalled();
+  });
+
+  it('el alumno ve siempre «Ver» e «Iniciar» y nunca «Editar» en la fila', async () => {
+    renderAgenda('student');
+
+    expect(await screen.findByRole('button', { name: 'Ver tarea Desayunar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Iniciar tarea Desayunar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Editar tarea Desayunar' })).not.toBeInTheDocument();
   });
 });

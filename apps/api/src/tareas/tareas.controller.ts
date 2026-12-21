@@ -63,7 +63,7 @@ export class TasksController {
 
     /** HU-11: asignar la misma tarea a varios alumnos. (Antes que las rutas con :id.) */
     @Post('assign')
-    @Roles('tutor', 'teacher', 'specialist')
+    @Roles('tutor', 'teacher', 'specialist', 'family')
     assign(
         @AccessToken() token: string,
         @Body() dto: AssignTaskDto,
@@ -73,7 +73,7 @@ export class TasksController {
 
     /** HU-13, 14 (alumno), HU-11, 16 (profesional) y HU-17 (con subtareas). */
     @Post()
-    @Roles('student', 'tutor', 'teacher', 'specialist')
+    @Roles('student', 'tutor', 'teacher', 'specialist', 'family')
     create(
         @AccessToken() token: string,
         @Req() req: AuthedRequest,
@@ -105,7 +105,7 @@ export class TasksController {
 
     /** HU-15: modificar una tarea. */
     @Patch(':id')
-    @Roles('student', 'tutor', 'teacher', 'specialist')
+    @Roles('student', 'tutor', 'teacher', 'specialist', 'family')
     update(
         @AccessToken() token: string,
         @Param('id', ParseUUIDPipe) id: string,
@@ -118,7 +118,7 @@ export class TasksController {
      * HU-12: eliminar una tarea. Solo el profesional que la asignó.
      */
     @Delete(':id')
-    @Roles('tutor', 'teacher', 'specialist', 'student')
+    @Roles('tutor', 'teacher', 'specialist', 'family', 'student')
     @HttpCode(204)
     remove(
         @AccessToken() token: string,
@@ -129,7 +129,7 @@ export class TasksController {
 
     /** HU-17: estructurar la tarea en una secuencia de subtareas. */
     @Put(':id/subtasks')
-    @Roles('student', 'tutor', 'teacher', 'specialist')
+    @Roles('student', 'tutor', 'teacher', 'specialist', 'family')
     setSubtasks(
         @AccessToken() token: string,
         @Param('id', ParseUUIDPipe) id: string,

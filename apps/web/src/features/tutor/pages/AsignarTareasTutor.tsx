@@ -3,7 +3,7 @@ import AvatarAlumno from '../../../components/ui/AvatarAlumno';
 import type { AssignTaskRequest, SessionResponse } from '@agenda/shared';
 import { asignarTarea } from '../../../lib/api/tasks';
 import { useMisAlumnos } from '../hooks/useMisAlumnos';
-import { TAREAS_CATALOGO } from '../hooks/tareasCatalogo';
+import { useTareasGuardadas } from '../../tareas-guardadas/useTareasGuardadas';
 
 interface AsignarTareasProps {
   // Sesión del tutor: su token se usa para llamar a POST /tasks/assign (HU-11)
@@ -36,12 +36,19 @@ function mensajeError(status: number): string {
 
 export default function AsignarTareasTutor({ sesion }: AsignarTareasProps) {
   const { alumnos, cargando, error: errorCarga } = useMisAlumnos(sesion);
+  // Las tareas que se pueden elegir son las tareas guardadas del tutor
+  const {
+    tareas: tareasGuardadas,
+    cargando: cargandoGuardadas,
+    error: errorGuardadas,
+  } = useTareasGuardadas(sesion);
 
   const [seleccionados, setSeleccionados] = useState<string[]>([]);
   const [tareaId, setTareaId] = useState('');
   const [tituloOtra, setTituloOtra] = useState('');
   const [fecha, setFecha] = useState(hoy());
   const [hora, setHora] = useState('09:00');
+  const [horaFin, setHoraFin] = useState('10:00');
 
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
@@ -64,18 +71,23 @@ export default function AsignarTareasTutor({ sesion }: AsignarTareasProps) {
     if (tareaId === OTRA && !tituloOtra.trim()) return setError('Escribe el nombre de la tarea');
     if (!fecha) return setError('Elige el día de la tarea');
     if (!hora) return setError('Elige la hora de la tarea');
+    if (!horaFin) return setError('Elige la hora de fin de la tarea');
+    if (horaFin <= hora) return setError('La hora de fin debe ser posterior a la de inicio');
 
-    const catalogo = TAREAS_CATALOGO.find((t) => t.id === tareaId);
-    const titulo = tareaId === OTRA ? tituloOtra.trim() : catalogo?.titulo;
+    const guardada = tareasGuardadas.find((t) => t.id === tareaId);
+    const titulo = tareaId === OTRA ? tituloOtra.trim() : guardada?.title;
     if (!titulo) return setError('Elige una tarea');
 
+    // El contenido sale de la tarea guardada; alumnos, día y hora los pone el tutor aquí.
     const cuerpo: AssignTaskRequest = {
       studentIds: seleccionados,
       title: titulo,
       // La hora se interpreta en la zona horaria del navegador y viaja en ISO 8601
       dueAt: new Date(`${fecha}T${hora}`).toISOString(),
-      ...(catalogo?.descripcion ? { description: catalogo.descripcion } : {}),
-      ...(catalogo?.pasos?.length ? { subtasks: catalogo.pasos.map((title) => ({ title })) } : {}),
+      endsAt: new Date(`${fecha}T${horaFin}`).toISOString(),
+      ...(guardada?.description ? { description: guardada.description } : {}),
+      ...(guardada?.pictogramId ? { pictogramId: guardada.pictogramId } : {}),
+      ...(guardada?.steps.length ? { subtasks: guardada.steps } : {}),
     };
 
     setError('');
@@ -161,39 +173,35 @@ export default function AsignarTareasTutor({ sesion }: AsignarTareasProps) {
           )}
         </fieldset>
 
-        {/* 2. Tarea: se elige de la lista */}
+        {/* 2. Tarea: se elige de las tareas guardadas (o se escribe otra) */}
         <fieldset disabled={enviando}>
           <legend className={claseLabel}>Tarea</legend>
-          <ul className="grid grid-cols-1 gap-[1.4vh] sm:grid-cols-2">
-            {TAREAS_CATALOGO.map((t) => (
-              <li key={t.id}>
-                <label className={claseOpcion}>
-                  <input
-                    type="radio"
-                    name="tarea"
-                    value={t.id}
-                    checked={tareaId === t.id}
-                    onChange={() => setTareaId(t.id)}
-                    className="size-5 accent-azul-oscuro"
-                  />
-                  <span className="font-semibold">{t.titulo}</span>
-                </label>
-              </li>
+          {errorGuardadas && (
+            <div role="alert" className="mb-[1.4vh] rounded-xl border border-red-400 bg-red-100 p-3 text-sm font-medium text-red-700">
+              {errorGuardadas}
+            </div>
+          )}
+          <label htmlFor="elegir-tarea" className="sr-only">Elegir tarea</label>
+          <select
+            id="elegir-tarea"
+            value={tareaId}
+            onChange={(e) => setTareaId(e.target.value)}
+            disabled={cargandoGuardadas}
+            className={claseInput}
+          >
+            <option value="">{cargandoGuardadas ? 'Cargando tareas guardadas…' : 'Elegir tarea…'}</option>
+            {tareasGuardadas.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.title}
+              </option>
             ))}
-            <li>
-              <label className={claseOpcion}>
-                <input
-                  type="radio"
-                  name="tarea"
-                  value={OTRA}
-                  checked={tareaId === OTRA}
-                  onChange={() => setTareaId(OTRA)}
-                  className="size-5 accent-azul-oscuro"
-                />
-                <span className="font-semibold">Otra tarea…</span>
-              </label>
-            </li>
-          </ul>
+            <option value={OTRA}>Otra tarea…</option>
+          </select>
+          {!cargandoGuardadas && !errorGuardadas && tareasGuardadas.length === 0 && (
+            <p className="mt-[1.2vh] text-[clamp(14px,1vw,20px)] italic text-black">
+              Todavía no tienes tareas guardadas: créalas en «Tareas guardadas».
+            </p>
+          )}
 
           {tareaId === OTRA && (
             <div className="mt-[2vh]">
@@ -212,7 +220,7 @@ export default function AsignarTareasTutor({ sesion }: AsignarTareasProps) {
         </fieldset>
 
         {/* 3. Día y hora libres */}
-        <div className="grid grid-cols-1 gap-[3vw] sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-[3vw] sm:grid-cols-3">
           <div>
             <label htmlFor="fecha" className={claseLabel}>Día</label>
             <input
@@ -227,12 +235,24 @@ export default function AsignarTareasTutor({ sesion }: AsignarTareasProps) {
           </div>
 
           <div>
-            <label htmlFor="hora" className={claseLabel}>Hora</label>
+            <label htmlFor="hora" className={claseLabel}>Hora inicio</label>
             <input
               id="hora"
               type="time"
               value={hora}
               onChange={(e) => setHora(e.target.value)}
+              className={claseInput}
+              disabled={enviando}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="hora-fin" className={claseLabel}>Hora fin</label>
+            <input
+              id="hora-fin"
+              type="time"
+              value={horaFin}
+              onChange={(e) => setHoraFin(e.target.value)}
               className={claseInput}
               disabled={enviando}
             />

@@ -30,15 +30,25 @@ const tarea = {
   diaTiempo: '2099-12-01 · 09:00 - 11:30',
   fechaIso: '2099-12-01',
   subtareas: [{ id: 's-1', titulo: 'Servir la leche' }],
+  createdBy: 'tutor-1',
 };
 
-function renderModificar() {
+// Tarea que creó otra persona (p. ej. el familiar): el tutor solo puede verla.
+const tareaAjena = { ...tarea, createdBy: 'familiar-1' };
+
+function renderModificar(opciones: { tarea?: typeof tarea; soloLectura?: boolean } = {}) {
+  const { tarea: tareaMostrada = tarea, soloLectura } = opciones;
   return render(
     <MemoryRouter
       initialEntries={[
         {
           pathname: '/agenda/alumno-1/modificar-tarea',
-          state: { nombreAlumno: 'Leo', tareaExistente: tarea, subtareasExistentes: tarea.subtareas },
+          state: {
+            nombreAlumno: 'Leo',
+            tareaExistente: tareaMostrada,
+            subtareasExistentes: tareaMostrada.subtareas,
+            ...(soloLectura ? { soloLectura } : {}),
+          },
         },
       ]}
     >
@@ -101,5 +111,37 @@ describe('ModificarTareaPage', () => {
 
     expect(await screen.findByText('La tarea ya está completada')).toBeInTheDocument();
     expect(screen.queryByText('Agenda destino')).not.toBeInTheDocument();
+  });
+
+  describe('cada uno solo modifica lo que creó él', () => {
+    it('tarea propia en lectura: «Editar» activa la edición en la misma pantalla', () => {
+      renderModificar({ soloLectura: true });
+
+      // En lectura no hay guardar ni borrar.
+      expect(screen.queryByRole('button', { name: 'Guardar cambios' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Borrar' })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Editar tarea' }));
+
+      expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'Borrar' }).length).toBeGreaterThan(0);
+      expect(screen.queryByRole('button', { name: 'Editar tarea' })).not.toBeInTheDocument();
+    });
+
+    it('tarea ajena: se puede ver pero no hay «Editar», guardar ni borrar, y se explica por qué', () => {
+      renderModificar({ tarea: tareaAjena, soloLectura: true });
+
+      expect(screen.queryByRole('button', { name: 'Editar tarea' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Guardar cambios' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Borrar' })).not.toBeInTheDocument();
+      expect(screen.getByText(/la creó otra persona/)).toBeInTheDocument();
+    });
+
+    it('edge: una tarea ajena abierta sin modo lectura se fuerza a solo lectura', () => {
+      renderModificar({ tarea: tareaAjena });
+
+      expect(screen.queryByRole('button', { name: 'Guardar cambios' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Borrar' })).not.toBeInTheDocument();
+    });
   });
 });

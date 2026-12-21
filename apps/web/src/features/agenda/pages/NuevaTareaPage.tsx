@@ -13,6 +13,13 @@ import {
 import { guardarTarea } from './guardarTarea';
 import { CamposMultimediaPaso } from './CamposMultimediaPaso';
 import { validarMultimedia } from './enlaceMultimedia';
+import { guardarTareaGuardada } from '../../tareas-guardadas/guardarTareaGuardada';
+import {
+  borradorDesdePasos,
+  leerTareaGuardadaDeEstado,
+  RUTA_TAREAS_GUARDADAS,
+} from '../../tareas-guardadas/tareasGuardadas';
+import { useTareasGuardadas } from '../../tareas-guardadas/useTareasGuardadas';
 
 export type { SubtareaDraft } from './estadoAgenda';
 
@@ -61,16 +68,37 @@ interface NuevaTareaPageProps {
    * panel). Sin ella, se vuelve a la agenda del alumno, como hasta ahora.
    */
   volverA?: string;
+  /**
+   * 'tarea' (por defecto): tarea de un alumno, con fecha y horas.
+   * 'guardada': tarea guardada del adulto: solo el contenido, sin fecha ni horas.
+   * Para modificar una, llega en location.state.tareaGuardada.
+   */
+  modo?: 'tarea' | 'guardada';
 }
 
-export default function NuevaTareaPage({ sesion, volverA }: NuevaTareaPageProps) {
+export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: NuevaTareaPageProps) {
   const { estudianteId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const state = leerEstadoAgenda(location.state);
+  const esGuardada = modo === 'guardada';
+  const tareaGuardadaEditada = esGuardada ? leerTareaGuardadaDeEstado(location.state) : undefined;
 
   const tareaExistente = state?.tareaExistente ?? null;
-  const esModificarTarea = tareaExistente !== null;
+  const esModificarTarea = esGuardada ? tareaGuardadaEditada !== undefined : tareaExistente !== null;
+
+  // Editar una tarea guardada sin sus datos (p. ej. al recargar la página): se vuelve a la lista
+  // en vez de mostrar un formulario vacío que crearía otra nueva.
+  const { tareaGuardadaId } = useParams();
+  const faltaTareaGuardada = esGuardada && tareaGuardadaId !== undefined && !tareaGuardadaEditada;
+  useEffect(() => {
+    if (faltaTareaGuardada) navigate(RUTA_TAREAS_GUARDADAS, { replace: true });
+  }, [faltaTareaGuardada, navigate]);
+
+  // Opción "usar una tarea guardada": solo para adultos que crean una tarea nueva en la agenda.
+  const puedeUsarGuardadas = !esGuardada && !esModificarTarea && sesion.user.role !== 'student';
+  const { tareas: tareasGuardadas } = useTareasGuardadas(sesion, puedeUsarGuardadas);
+  const [tareaGuardadaElegida, setTareaGuardadaElegida] = useState('');
 
   const [pantalla, setPantalla] = useState<'tarea' | 'subtarea'>('tarea');
   const [subtareaEditandoId, setSubtareaEditandoId] = useState<string | null>(null);
@@ -103,9 +131,9 @@ export default function NuevaTareaPage({ sesion, volverA }: NuevaTareaPageProps)
   }, [catalogoPictogramas]);
 
   // Campos de la tarea principal (mitad izquierda)
-  const [titulo, setTitulo] = useState(tareaExistente?.titulo ?? '');
+  const [titulo, setTitulo] = useState(tareaGuardadaEditada?.title ?? tareaExistente?.titulo ?? '');
   const [pictogramaTareaId, setPictogramaTareaId] = useState<string | null>(
-    tareaExistente?.pictogramaId ?? null,
+    tareaGuardadaEditada?.pictogramId ?? tareaExistente?.pictogramaId ?? null,
   );
   const [busquedaPictogramaTarea, setBusquedaPictogramaTarea] = useState('');
   const [desplegableTareaAbierto, setDesplegableTareaAbierto] = useState(false);
@@ -113,11 +141,13 @@ export default function NuevaTareaPage({ sesion, volverA }: NuevaTareaPageProps)
   const [fecha, setFecha] = useState<string>(state?.fechaInicial || obtenerFechaHoyIso());
   const [horaInicio, setHoraInicio] = useState('09:00');
   const [horaFin, setHoraFin] = useState('10:00');
-  const [descripcion, setDescripcion] = useState('');
+  const [descripcion, setDescripcion] = useState(tareaGuardadaEditada?.description ?? '');
 
   // Subtareas (mitad derecha)
-  const [subtareas, setSubtareas] = useState<SubtareaDraft[]>(
-    state?.subtareasExistentes ?? [],
+  const [subtareas, setSubtareas] = useState<SubtareaDraft[]>(() =>
+    tareaGuardadaEditada
+      ? borradorDesdePasos(tareaGuardadaEditada.steps)
+      : (state?.subtareasExistentes ?? []),
   );
   const [paginaSubtareas, setPaginaSubtareas] = useState(0);
 
@@ -273,10 +303,49 @@ export default function NuevaTareaPage({ sesion, volverA }: NuevaTareaPageProps)
     });
   };
 
+  /** Rellena el contenido (nombre, pictograma, descripción y pasos) con una tarea guardada. */
+  const usarTareaGuardada = (id: string) => {
+    setTareaGuardadaElegida(id);
+    const elegida = tareasGuardadas.find((t) => t.id === id);
+    if (!elegida) return;
+    setTitulo(elegida.title);
+    setPictogramaTareaId(elegida.pictogramId);
+    setBusquedaPictogramaTarea('');
+    setDescripcion(elegida.description ?? '');
+    setSubtareas(borradorDesdePasos(elegida.steps));
+    setPaginaSubtareas(0);
+    setErrorForm(null);
+  };
+
   const guardarTareaCompleta = async (e: FormEvent) => {
     e.preventDefault();
     if (guardando) return;
     const tituloLimpio = titulo.trim();
+
+    // Tarea guardada: solo el contenido, sin fecha ni horas.
+    if (esGuardada) {
+      if (!tituloLimpio) {
+        setErrorForm('Escribe un nombre para la tarea.');
+        return;
+      }
+      setGuardando(true);
+      const errorGuardada = await guardarTareaGuardada(sesion, tareaGuardadaEditada, {
+        titulo: tituloLimpio,
+        descripcion,
+        pictogramaId: pictogramaTareaId,
+        subtareas,
+      });
+      setGuardando(false);
+      if (errorGuardada) {
+        setErrorForm(errorGuardada);
+        return;
+      }
+      navigate(RUTA_TAREAS_GUARDADAS, {
+        state: { mensaje: `Se ha guardado «${tituloLimpio}».` },
+      });
+      return;
+    }
+
     const errorValidacion = validarTarea(
       { titulo: tituloLimpio, fecha, horaInicio, horaFin },
       aFechaIso(new Date()),
@@ -523,10 +592,38 @@ export default function NuevaTareaPage({ sesion, volverA }: NuevaTareaPageProps)
             className="w-20 h-20 object-contain shrink-0"
           />
           <h1 className="text-[42px] font-bold text-gray-900">
-            {esModificarTarea ? 'Modificar tarea' : 'Nueva tarea'}
+            {esGuardada
+              ? esModificarTarea
+                ? 'Modificar tarea guardada'
+                : 'Nueva tarea guardada'
+              : esModificarTarea
+                ? 'Modificar tarea'
+                : 'Nueva tarea'}
             {volverA && state.nombreAlumno ? ` para ${state.nombreAlumno}` : ''}
           </h1>
         </div>
+
+        {/* Opción b: el adulto rellena el contenido con una de sus tareas guardadas */}
+        {puedeUsarGuardadas && tareasGuardadas.length > 0 && (
+          <div className="flex items-center gap-3">
+            <label htmlFor="usar-tarea-guardada" className="text-xl font-bold text-gray-900">
+              Usar una tarea guardada
+            </label>
+            <select
+              id="usar-tarea-guardada"
+              value={tareaGuardadaElegida}
+              onChange={(e) => usarTareaGuardada(e.target.value)}
+              className="min-h-12 max-w-[320px] rounded-xl border-2 border-gray-800 bg-white px-3 text-lg font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+            >
+              <option value="">Elegir tarea…</option>
+              {tareasGuardadas.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </header>
 
       <form
@@ -574,7 +671,8 @@ export default function NuevaTareaPage({ sesion, volverA }: NuevaTareaPageProps)
                     id="buscar-pictograma-tarea"
                     type="text"
                     autoComplete="off"
-                    value={busquedaPictogramaTarea}
+                    // Con un pictograma ya elegido (p. ej. de una tarea guardada) se muestra su nombre
+                    value={busquedaPictogramaTarea || pictogramaTareaSeleccionado?.name || ''}
                     onFocus={() => setDesplegableTareaAbierto(true)}
                     onChange={(e) => {
                       setBusquedaPictogramaTarea(e.target.value);
@@ -630,6 +728,9 @@ export default function NuevaTareaPage({ sesion, volverA }: NuevaTareaPageProps)
             </div>
           </div>
 
+          {/* Una tarea guardada no tiene fecha ni horas: se ponen al usarla */}
+          {!esGuardada && (
+          <>
           <div>
             <label
               htmlFor="fecha-tarea"
@@ -679,6 +780,8 @@ export default function NuevaTareaPage({ sesion, volverA }: NuevaTareaPageProps)
               />
             </div>
           </div>
+          </>
+          )}
 
           <div className="flex-1 min-h-0 flex flex-col">
             <label
