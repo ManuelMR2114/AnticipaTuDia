@@ -19,6 +19,7 @@ import {
   RUTA_TAREAS_GUARDADAS,
 } from '../../tareas-guardadas/tareasGuardadas';
 import { useTareasGuardadas } from '../../tareas-guardadas/useTareasGuardadas';
+import { cerrarAlSalir, mantenerFocoEnBuscador } from '../../../components/ui/desplegable';
 
 export type { SubtareaDraft } from './estadoAgenda';
 
@@ -433,7 +434,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
             />
           </div>
 
-          <div className="relative">
+          <div className="relative" {...cerrarAlSalir(() => setDesplegableSubtareaAbierto(false))}>
             <label
               htmlFor="buscar-pictograma-subtarea"
               className="block text-2xl font-bold text-gray-900 mb-2"
@@ -449,6 +450,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
                   autoComplete="off"
                   value={busquedaPictogramaSubtarea}
                   onFocus={() => setDesplegableSubtareaAbierto(true)}
+                  onClick={() => setDesplegableSubtareaAbierto(true)}
                   onChange={(e) => {
                     setBusquedaPictogramaSubtarea(e.target.value);
                     setPictogramaSubtareaId(null);
@@ -474,7 +476,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
             </div>
 
             {desplegableSubtareaAbierto && (
-              <div className="absolute z-30 mt-1.5 w-full max-h-56 overflow-y-auto rounded-2xl border-2 border-borde bg-white p-2 shadow-xl flex flex-col gap-1.5">
+              <div {...mantenerFocoEnBuscador} className="absolute z-30 mt-1.5 w-full max-h-56 overflow-y-auto rounded-2xl border-2 border-borde bg-white p-2 shadow-xl flex flex-col gap-1.5">
                 {resultadosSubtarea.length === 0 ? (
                   <p className="px-3 py-2 text-lg text-gray-600">No hay pictogramas que coincidan.</p>
                 ) : (
@@ -636,7 +638,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
               />
             </div>
 
-            <div className="relative">
+            <div className="relative" {...cerrarAlSalir(() => setDesplegableTareaAbierto(false))}>
               <label
                 htmlFor="buscar-pictograma-tarea"
                 className="block text-xl font-bold text-gray-900 mb-1"
@@ -652,6 +654,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
                     autoComplete="off"
                     value={busquedaPictogramaTarea || pictogramaTareaSeleccionado?.name || ''}
                     onFocus={() => setDesplegableTareaAbierto(true)}
+                    onClick={() => setDesplegableTareaAbierto(true)}
                     onChange={(e) => {
                       setBusquedaPictogramaTarea(e.target.value);
                       setPictogramaTareaId(null);
@@ -677,7 +680,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
               </div>
 
               {desplegableTareaAbierto && (
-                <div className="absolute z-30 mt-1.5 w-full max-h-52 overflow-y-auto rounded-2xl border-2 border-borde bg-white p-2 shadow-xl flex flex-col gap-1">
+                <div {...mantenerFocoEnBuscador} className="absolute z-30 mt-1.5 w-full max-h-52 overflow-y-auto rounded-2xl border-2 border-borde bg-white p-2 shadow-xl flex flex-col gap-1">
                   {resultadosTarea.length === 0 ? (
                     <p className="px-3 py-1.5 text-base text-gray-600">Sin coincidencias.</p>
                   ) : (
