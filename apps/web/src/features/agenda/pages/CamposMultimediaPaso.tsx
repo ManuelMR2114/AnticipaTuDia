@@ -10,8 +10,6 @@ interface CamposMultimediaPasoProps {
   deshabilitado?: boolean;
 }
 
-// Enlace opcional de un paso a una foto, un vídeo o un audio. En una sola fila para que
-// la pantalla de la subtarea siga cabiendo sin scroll.
 export function CamposMultimediaPaso({
   url,
   tipo,
@@ -36,7 +34,7 @@ export function CamposMultimediaPaso({
             onCambiarTipo(valor === '' ? undefined : valor);
             if (valor === '') onCambiarUrl('');
           }}
-          className="shrink-0 rounded-2xl border-2 border-gray-800 bg-white px-3 py-3 text-xl text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+          className="anillo-foco shrink-0 rounded-2xl border-2 border-borde bg-white px-3 py-3 text-xl text-gray-900 focus:outline-none focus:ring-4 focus:ring-amarillo-pastel"
         >
           <option value="">Sin contenido</option>
           {SUBTASK_MEDIA_TYPES.map((t) => (
@@ -58,7 +56,7 @@ export function CamposMultimediaPaso({
           disabled={deshabilitado || !tipo}
           onChange={(e) => onCambiarUrl(e.target.value)}
           placeholder={tipo ? 'Pega el enlace (https://...)' : 'Elige primero el tipo'}
-          className="min-w-0 flex-1 rounded-2xl border-2 border-gray-800 bg-white px-4 py-3 text-xl text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4] disabled:bg-gray-100 disabled:text-gray-500"
+          className="anillo-foco min-w-0 flex-1 rounded-2xl border-2 border-borde bg-white px-4 py-3 text-xl text-gray-900 focus:outline-none focus:ring-4 focus:ring-amarillo-pastel disabled:bg-gray-100 disabled:text-gray-500"
         />
       </div>
     </fieldset>

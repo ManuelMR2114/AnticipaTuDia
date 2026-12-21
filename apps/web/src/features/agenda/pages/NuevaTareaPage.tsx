@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import type { SessionResponse, SubtaskMediaType } from '@agenda/shared';
-import type { Pictogram } from '@agenda/shared';
+import type { SessionResponse, SubtaskMediaType, Pictogram } from '@agenda/shared';
 import { filtrarPictogramas, listarPictogramas } from '../../../lib/api/pictograms';
 import {
   aFechaIso,
@@ -24,9 +23,9 @@ import { useTareasGuardadas } from '../../tareas-guardadas/useTareasGuardadas';
 export type { SubtareaDraft } from './estadoAgenda';
 
 const COLORES_SUBTAREA = [
-  'bg-[#6D9DC5] border-[#4A779D]', // Azul
-  'bg-[#95C2B2] border-[#6A9988]', // Verde agua
-  'bg-[#F2B08A] border-[#C9855E]', // Salmón
+  'bg-tarjeta-1 border-tarjeta-1-borde',
+  'bg-tarjeta-2 border-tarjeta-2-borde',
+  'bg-tarjeta-3 border-tarjeta-3-borde',
 ];
 
 const SUBTAREAS_POR_PAGINA = 5;
@@ -47,14 +46,14 @@ function PictogramaThumb({ pic, size = 'sm' }: { pic?: Pictogram; size?: 'sm' | 
       <img
         src={pic.imageUrl}
         alt={pic.name}
-        className={`${dims} rounded-xl object-contain bg-white border-2 border-gray-800 p-1 shrink-0`}
+        className={`${dims} rounded-xl object-contain bg-white border-2 border-borde p-1 shrink-0`}
       />
     );
   }
   return (
     <span
       title={pic.name}
-      className={`${dims} rounded-xl bg-white border-2 border-gray-800 flex items-center justify-center text-sm font-extrabold text-gray-900 px-1 truncate shrink-0`}
+      className={`${dims} rounded-xl bg-white border-2 border-borde flex items-center justify-center text-sm font-extrabold text-gray-900 px-1 truncate shrink-0`}
     >
       {pic.name}
     </span>
@@ -63,16 +62,7 @@ function PictogramaThumb({ pic, size = 'sm' }: { pic?: Pictogram; size?: 'sm' | 
 
 interface NuevaTareaPageProps {
   sesion: SessionResponse;
-  /**
-   * Ruta a la que volver tras guardar (HU-65: el tutor crea tareas desde su
-   * panel). Sin ella, se vuelve a la agenda del alumno, como hasta ahora.
-   */
   volverA?: string;
-  /**
-   * 'tarea' (por defecto): tarea de un alumno, con fecha y horas.
-   * 'guardada': tarea guardada del adulto: solo el contenido, sin fecha ni horas.
-   * Para modificar una, llega en location.state.tareaGuardada.
-   */
   modo?: 'tarea' | 'guardada';
 }
 
@@ -87,15 +77,12 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
   const tareaExistente = state?.tareaExistente ?? null;
   const esModificarTarea = esGuardada ? tareaGuardadaEditada !== undefined : tareaExistente !== null;
 
-  // Editar una tarea guardada sin sus datos (p. ej. al recargar la página): se vuelve a la lista
-  // en vez de mostrar un formulario vacío que crearía otra nueva.
   const { tareaGuardadaId } = useParams();
   const faltaTareaGuardada = esGuardada && tareaGuardadaId !== undefined && !tareaGuardadaEditada;
   useEffect(() => {
     if (faltaTareaGuardada) navigate(RUTA_TAREAS_GUARDADAS, { replace: true });
   }, [faltaTareaGuardada, navigate]);
 
-  // Opción "usar una tarea guardada": solo para adultos que crean una tarea nueva en la agenda.
   const puedeUsarGuardadas = !esGuardada && !esModificarTarea && sesion.user.role !== 'student';
   const { tareas: tareasGuardadas } = useTareasGuardadas(sesion, puedeUsarGuardadas);
   const [tareaGuardadaElegida, setTareaGuardadaElegida] = useState('');
@@ -103,7 +90,6 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
   const [pantalla, setPantalla] = useState<'tarea' | 'subtarea'>('tarea');
   const [subtareaEditandoId, setSubtareaEditandoId] = useState<string | null>(null);
 
-  // Catálogo de pictogramas desde API
   const [catalogoPictogramas, setCatalogoPictogramas] = useState<Pictogram[]>([]);
 
   useEffect(() => {
@@ -130,7 +116,6 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
     return mapa;
   }, [catalogoPictogramas]);
 
-  // Campos de la tarea principal (mitad izquierda)
   const [titulo, setTitulo] = useState(tareaGuardadaEditada?.title ?? tareaExistente?.titulo ?? '');
   const [pictogramaTareaId, setPictogramaTareaId] = useState<string | null>(
     tareaGuardadaEditada?.pictogramId ?? tareaExistente?.pictogramaId ?? null,
@@ -143,7 +128,6 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
   const [horaFin, setHoraFin] = useState('10:00');
   const [descripcion, setDescripcion] = useState(tareaGuardadaEditada?.description ?? '');
 
-  // Subtareas (mitad derecha)
   const [subtareas, setSubtareas] = useState<SubtareaDraft[]>(() =>
     tareaGuardadaEditada
       ? borradorDesdePasos(tareaGuardadaEditada.steps)
@@ -151,7 +135,6 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
   );
   const [paginaSubtareas, setPaginaSubtareas] = useState(0);
 
-  // Campos de la pantalla de crear/ver subtarea
   const [tituloSubtarea, setTituloSubtarea] = useState('');
   const [descripcionSubtarea, setDescripcionSubtarea] = useState('');
   const [multimediaUrlSubtarea, setMultimediaUrlSubtarea] = useState('');
@@ -303,7 +286,6 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
     });
   };
 
-  /** Rellena el contenido (nombre, pictograma, descripción y pasos) con una tarea guardada. */
   const usarTareaGuardada = (id: string) => {
     setTareaGuardadaElegida(id);
     const elegida = tareasGuardadas.find((t) => t.id === id);
@@ -322,7 +304,6 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
     if (guardando) return;
     const tituloLimpio = titulo.trim();
 
-    // Tarea guardada: solo el contenido, sin fecha ni horas.
     if (esGuardada) {
       if (!tituloLimpio) {
         setErrorForm('Escribe un nombre para la tarea.');
@@ -378,7 +359,6 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
       return;
     }
 
-    // La agenda vuelve a pedir las tareas a la API: ya incluye la recién guardada.
     navigate(rutaAgenda(estudianteId ?? ''), {
       state: { nombreAlumno: state.nombreAlumno },
     });
@@ -396,7 +376,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
     const esEdicionSub = subtareaEditandoId !== null;
 
     return (
-      <div className="h-screen w-screen overflow-hidden bg-[#F7F4E9] flex flex-col justify-between px-6 py-4 select-none">
+      <div className="h-screen w-screen overflow-hidden bg-fondo flex flex-col justify-between px-6 py-4 select-none">
         <header className="flex items-center justify-between w-full shrink-0 h-24">
           <div className="flex items-center gap-5">
             <img
@@ -431,7 +411,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
                 if (errorForm) setErrorForm(null);
               }}
               placeholder="Ej: Coger el cepillo de dientes"
-              className="w-full rounded-2xl border-2 border-gray-800 bg-white px-4 py-3 text-2xl text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+              className="anillo-foco w-full rounded-2xl border-2 border-borde bg-white px-4 py-3 text-2xl text-gray-900 focus:outline-none focus:ring-4 focus:ring-amarillo-pastel"
             />
           </div>
 
@@ -449,7 +429,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
               value={descripcionSubtarea}
               onChange={(e) => setDescripcionSubtarea(e.target.value)}
               placeholder="Pasos o ayuda visual para esta subtarea..."
-              className="w-full rounded-2xl border-2 border-gray-800 bg-white px-4 py-2.5 text-xl text-gray-900 resize-none focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+              className="anillo-foco w-full rounded-2xl border-2 border-borde bg-white px-4 py-2.5 text-xl text-gray-900 resize-none focus:outline-none focus:ring-4 focus:ring-amarillo-pastel"
             />
           </div>
 
@@ -475,7 +455,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
                     setDesplegableSubtareaAbierto(true);
                   }}
                   placeholder="Escribe para buscar (ej: pan)..."
-                  className="w-full rounded-2xl border-2 border-gray-800 bg-white px-4 py-3 text-xl text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+                  className="anillo-foco w-full rounded-2xl border-2 border-borde bg-white px-4 py-3 text-xl text-gray-900 focus:outline-none focus:ring-4 focus:ring-amarillo-pastel"
                 />
                 {pictogramaSubtareaId && (
                   <button
@@ -494,7 +474,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
             </div>
 
             {desplegableSubtareaAbierto && (
-              <div className="absolute z-30 mt-1.5 w-full max-h-56 overflow-y-auto rounded-2xl border-2 border-gray-900 bg-white p-2 shadow-xl flex flex-col gap-1.5">
+              <div className="absolute z-30 mt-1.5 w-full max-h-56 overflow-y-auto rounded-2xl border-2 border-borde bg-white p-2 shadow-xl flex flex-col gap-1.5">
                 {resultadosSubtarea.length === 0 ? (
                   <p className="px-3 py-2 text-lg text-gray-600">No hay pictogramas que coincidan.</p>
                 ) : (
@@ -511,8 +491,8 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
                         }}
                         className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left font-bold text-lg transition cursor-pointer ${
                           seleccionada
-                            ? 'bg-[#1B365D] text-white'
-                            : 'hover:bg-[#F7F4E9] text-gray-900'
+                            ? 'bg-azul-oscuro text-white'
+                            : 'hover:bg-fondo text-gray-900'
                         }`}
                       >
                         <PictogramaThumb pic={pic} size="sm" />
@@ -547,7 +527,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
                 <button
                   type="button"
                   onClick={borrarSubtareaActual}
-                  className="px-6 py-3 rounded-2xl border-2 border-red-700 bg-red-600 hover:bg-red-700 text-white text-2xl font-bold shadow-sm transition cursor-pointer"
+                  className="anillo-foco px-6 py-3 rounded-2xl border-2 border-red-700 bg-red-600 hover:bg-red-700 text-white text-2xl font-bold shadow-sm transition cursor-pointer"
                 >
                   Borrar
                 </button>
@@ -562,14 +542,14 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
                   setErrorForm(null);
                   setPantalla('tarea');
                 }}
-                className="px-6 py-3 rounded-2xl border-2 border-[#1B365D] bg-white hover:bg-[#F7F4E9] text-[#1B365D] text-2xl font-bold transition cursor-pointer"
+                className="anillo-foco px-6 py-3 rounded-2xl border-2 border-azul-oscuro bg-white hover:bg-fondo text-azul-oscuro text-2xl font-bold transition cursor-pointer"
               >
                 Cancelar
               </button>
 
               <button
                 type="submit"
-                className="px-7 py-3 rounded-2xl border-2 border-[#1B365D] bg-[#1B365D] hover:bg-[#132744] text-white text-2xl font-bold shadow-sm transition cursor-pointer"
+                className="anillo-foco px-7 py-3 rounded-2xl border-2 border-azul-oscuro bg-azul-oscuro hover:opacity-95 text-white text-2xl font-bold shadow-sm transition cursor-pointer"
               >
                 {esEdicionSub ? 'Guardar cambios' : 'Añadir subtarea'}
               </button>
@@ -583,7 +563,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
   }
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#F7F4E9] flex flex-col justify-between px-6 py-3.5 select-none">
+    <div className="h-screen w-screen overflow-hidden bg-fondo flex flex-col justify-between px-6 py-3.5 select-none">
       <header className="flex items-center justify-between w-full shrink-0 h-24">
         <div className="flex items-center gap-5">
           <img
@@ -603,7 +583,6 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
           </h1>
         </div>
 
-        {/* Opción b: el adulto rellena el contenido con una de sus tareas guardadas */}
         {puedeUsarGuardadas && tareasGuardadas.length > 0 && (
           <div className="flex items-center gap-3">
             <label htmlFor="usar-tarea-guardada" className="text-xl font-bold text-gray-900">
@@ -613,7 +592,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
               id="usar-tarea-guardada"
               value={tareaGuardadaElegida}
               onChange={(e) => usarTareaGuardada(e.target.value)}
-              className="min-h-12 max-w-[320px] rounded-xl border-2 border-gray-800 bg-white px-3 text-lg font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+              className="anillo-foco min-h-12 max-w-[320px] rounded-xl border-2 border-borde bg-white px-3 text-lg font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-amarillo-pastel"
             >
               <option value="">Elegir tarea…</option>
               {tareasGuardadas.map((t) => (
@@ -653,7 +632,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
                   if (errorForm) setErrorForm(null);
                 }}
                 placeholder="Ej: Preparar mochila"
-                className="w-full rounded-xl border-2 border-gray-800 bg-white px-3.5 py-2 text-xl text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+                className="anillo-foco w-full rounded-xl border-2 border-borde bg-white px-3.5 py-2 text-xl text-gray-900 focus:outline-none focus:ring-4 focus:ring-amarillo-pastel"
               />
             </div>
 
@@ -671,7 +650,6 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
                     id="buscar-pictograma-tarea"
                     type="text"
                     autoComplete="off"
-                    // Con un pictograma ya elegido (p. ej. de una tarea guardada) se muestra su nombre
                     value={busquedaPictogramaTarea || pictogramaTareaSeleccionado?.name || ''}
                     onFocus={() => setDesplegableTareaAbierto(true)}
                     onChange={(e) => {
@@ -680,7 +658,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
                       setDesplegableTareaAbierto(true);
                     }}
                     placeholder="Buscar pictograma..."
-                    className="w-full rounded-xl border-2 border-gray-800 bg-white px-3 py-2 text-lg font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+                    className="anillo-foco w-full rounded-xl border-2 border-borde bg-white px-3 py-2 text-lg font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-amarillo-pastel"
                   />
                   {pictogramaTareaId && (
                     <button
@@ -699,7 +677,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
               </div>
 
               {desplegableTareaAbierto && (
-                <div className="absolute z-30 mt-1.5 w-full max-h-52 overflow-y-auto rounded-2xl border-2 border-gray-900 bg-white p-2 shadow-xl flex flex-col gap-1">
+                <div className="absolute z-30 mt-1.5 w-full max-h-52 overflow-y-auto rounded-2xl border-2 border-borde bg-white p-2 shadow-xl flex flex-col gap-1">
                   {resultadosTarea.length === 0 ? (
                     <p className="px-3 py-1.5 text-base text-gray-600">Sin coincidencias.</p>
                   ) : (
@@ -714,8 +692,8 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
                         }}
                         className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-left font-bold text-base transition cursor-pointer ${
                           pictogramaTareaId === pic.id
-                            ? 'bg-[#1B365D] text-white'
-                            : 'hover:bg-[#F7F4E9] text-gray-900'
+                            ? 'bg-azul-oscuro text-white'
+                            : 'hover:bg-fondo text-gray-900'
                         }`}
                       >
                         <PictogramaThumb pic={pic} size="sm" />
@@ -728,59 +706,58 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
             </div>
           </div>
 
-          {/* Una tarea guardada no tiene fecha ni horas: se ponen al usarla */}
           {!esGuardada && (
-          <>
-          <div>
-            <label
-              htmlFor="fecha-tarea"
-              className="block text-xl font-bold text-gray-900 mb-1"
-            >
-              Fecha
-            </label>
-            <input
-              id="fecha-tarea"
-              type="date"
-              value={fecha}
-              onChange={(e) => setFecha(e.target.value)}
-              className="w-full min-h-12 rounded-xl border-2 border-gray-800 bg-white px-3 text-lg font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
-            />
-          </div>
+            <>
+              <div>
+                <label
+                  htmlFor="fecha-tarea"
+                  className="block text-xl font-bold text-gray-900 mb-1"
+                >
+                  Fecha
+                </label>
+                <input
+                  id="fecha-tarea"
+                  type="date"
+                  value={fecha}
+                  onChange={(e) => setFecha(e.target.value)}
+                  className="anillo-foco w-full min-h-12 rounded-xl border-2 border-borde bg-white px-3 text-lg font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-amarillo-pastel"
+                />
+              </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label
-                htmlFor="hora-inicio"
-                className="block text-xl font-bold text-gray-900 mb-1"
-              >
-                Hora inicio
-              </label>
-              <input
-                id="hora-inicio"
-                type="time"
-                value={horaInicio}
-                onChange={(e) => setHoraInicio(e.target.value)}
-                className="w-full rounded-xl border-2 border-gray-800 bg-white px-3.5 py-2 text-xl font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
-              />
-            </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="hora-inicio"
+                    className="block text-xl font-bold text-gray-900 mb-1"
+                  >
+                    Hora inicio
+                  </label>
+                  <input
+                    id="hora-inicio"
+                    type="time"
+                    value={horaInicio}
+                    onChange={(e) => setHoraInicio(e.target.value)}
+                    className="anillo-foco w-full rounded-xl border-2 border-borde bg-white px-3.5 py-2 text-xl font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-amarillo-pastel"
+                  />
+                </div>
 
-            <div>
-              <label
-                htmlFor="hora-fin"
-                className="block text-xl font-bold text-gray-900 mb-1"
-              >
-                Hora fin
-              </label>
-              <input
-                id="hora-fin"
-                type="time"
-                value={horaFin}
-                onChange={(e) => setHoraFin(e.target.value)}
-                className="w-full rounded-xl border-2 border-gray-800 bg-white px-3.5 py-2 text-xl font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
-              />
-            </div>
-          </div>
-          </>
+                <div>
+                  <label
+                    htmlFor="hora-fin"
+                    className="block text-xl font-bold text-gray-900 mb-1"
+                  >
+                    Hora fin
+                  </label>
+                  <input
+                    id="hora-fin"
+                    type="time"
+                    value={horaFin}
+                    onChange={(e) => setHoraFin(e.target.value)}
+                    className="anillo-foco w-full rounded-xl border-2 border-borde bg-white px-3.5 py-2 text-xl font-bold text-gray-900 focus:outline-none focus:ring-4 focus:ring-amarillo-pastel"
+                  />
+                </div>
+              </div>
+            </>
           )}
 
           <div className="flex-1 min-h-0 flex flex-col">
@@ -796,7 +773,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
               placeholder="Añade detalles o apoyos si hace falta..."
-              className="flex-1 min-h-[68px] w-full rounded-xl border-2 border-gray-800 bg-white px-3.5 py-2 text-lg text-gray-900 resize-none focus:outline-none focus:ring-4 focus:ring-[#FBE7B4]"
+              className="anillo-foco flex-1 min-h-[68px] w-full rounded-xl border-2 border-borde bg-white px-3.5 py-2 text-lg text-gray-900 resize-none focus:outline-none focus:ring-4 focus:ring-amarillo-pastel"
             />
           </div>
 
@@ -816,7 +793,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
             <button
               type="button"
               onClick={abrirPantallaCrearSubtarea}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1B365D] hover:bg-[#132744] text-white font-bold text-lg shadow-sm transition cursor-pointer"
+              className="anillo-foco inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-azul-oscuro hover:opacity-95 text-white font-bold text-lg shadow-sm transition cursor-pointer"
             >
               <span className="text-2xl leading-none font-black">+</span>
               <span>Añadir subtarea</span>
@@ -868,7 +845,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
                           type="button"
                           onClick={() => moverSubtareaArriba(indiceGlobal)}
                           aria-label={`Subir ${indiceGlobal + 1} ${subtarea.titulo}`}
-                          className="w-12 h-10 rounded-xl border-2 border-gray-900 bg-white/95 hover:bg-white flex items-center justify-center font-extrabold text-2xl text-gray-900 shadow-2xs transition cursor-pointer"
+                          className="anillo-foco w-12 h-10 rounded-xl border-2 border-borde bg-white/95 hover:bg-white flex items-center justify-center font-extrabold text-2xl text-gray-900 shadow-2xs transition cursor-pointer"
                         >
                           ↑
                         </button>
@@ -878,7 +855,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
                           type="button"
                           onClick={() => moverSubtareaAbajo(indiceGlobal)}
                           aria-label={`Bajar ${indiceGlobal + 1} ${subtarea.titulo}`}
-                          className="w-12 h-10 rounded-xl border-2 border-gray-900 bg-white/95 hover:bg-white flex items-center justify-center font-extrabold text-2xl text-gray-900 shadow-2xs transition cursor-pointer"
+                          className="anillo-foco w-12 h-10 rounded-xl border-2 border-borde bg-white/95 hover:bg-white flex items-center justify-center font-extrabold text-2xl text-gray-900 shadow-2xs transition cursor-pointer"
                         >
                           ↓
                         </button>
@@ -888,7 +865,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
                         type="button"
                         onClick={() => abrirPantallaVerSubtarea(subtarea)}
                         aria-label={`Ver ${indiceGlobal + 1} ${subtarea.titulo}`}
-                        className="min-h-12 px-3.5 rounded-xl border-2 border-gray-900 bg-white/95 hover:bg-white flex items-center gap-1.5 font-bold text-lg text-gray-900 shadow-2xs transition cursor-pointer"
+                        className="anillo-foco min-h-12 px-3.5 rounded-xl border-2 border-borde bg-white/95 hover:bg-white flex items-center gap-1.5 font-bold text-lg text-gray-900 shadow-2xs transition cursor-pointer"
                       >
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
@@ -921,7 +898,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
                     <button
                       type="button"
                       onClick={() => setPaginaSubtareas((p) => Math.max(0, p - 1))}
-                      className="px-4 py-1.5 rounded-xl bg-white border-2 border-gray-800 font-bold text-lg hover:bg-gray-100 cursor-pointer"
+                      className="anillo-foco px-4 py-1.5 rounded-xl bg-white border-2 border-borde font-bold text-lg hover:bg-gray-100 cursor-pointer"
                     >
                       ← Anteriores
                     </button>
@@ -939,7 +916,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
                       onClick={() =>
                         setPaginaSubtareas((p) => Math.min(totalPaginasSubtareas - 1, p + 1))
                       }
-                      className="px-4 py-1.5 rounded-xl bg-white border-2 border-gray-800 font-bold text-lg hover:bg-gray-100 cursor-pointer"
+                      className="anillo-foco px-4 py-1.5 rounded-xl bg-white border-2 border-borde font-bold text-lg hover:bg-gray-100 cursor-pointer"
                     >
                       Siguientes →
                     </button>
@@ -956,7 +933,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="px-6 py-3 rounded-2xl border-2 border-[#1B365D] bg-white hover:bg-[#F7F4E9] text-[#1B365D] text-2xl font-bold transition cursor-pointer"
+            className="anillo-foco px-6 py-3 rounded-2xl border-2 border-azul-oscuro bg-white hover:bg-fondo text-azul-oscuro text-2xl font-bold transition cursor-pointer"
           >
             Cancelar
           </button>
@@ -965,7 +942,7 @@ export default function NuevaTareaPage({ sesion, volverA, modo = 'tarea' }: Nuev
             type="submit"
             form="form-nueva-tarea"
             disabled={guardando}
-            className="px-7 py-3 rounded-2xl border-2 border-[#1B365D] bg-[#1B365D] hover:bg-[#132744] text-white text-2xl font-bold shadow-md transition cursor-pointer"
+            className="anillo-foco px-7 py-3 rounded-2xl border-2 border-azul-oscuro bg-azul-oscuro hover:opacity-95 text-white text-2xl font-bold shadow-md transition cursor-pointer"
           >
             {guardando ? 'Guardando…' : esModificarTarea ? 'Guardar cambios' : 'Guardar tarea'}
           </button>

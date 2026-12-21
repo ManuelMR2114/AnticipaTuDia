@@ -5,7 +5,7 @@ import BotonPictograma from '../../../components/ui/BotonPictograma';
 import { MultimediaPaso } from './MultimediaPaso';
 
 const BOTON =
-  'w-32 py-2 px-2 rounded-2xl border-2 text-gray-950 text-base font-extrabold shadow-xs transition active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60';
+  'anillo-foco w-32 py-2 px-2 rounded-2xl border-2 text-gray-950 text-base font-extrabold shadow-xs transition active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60';
 
 export interface EstadoEjecucionTarea {
   indiceSubtarea: number;
@@ -17,10 +17,8 @@ interface TareaEnCursoViewProps {
   tarea: TareaAgenda;
   pictogramasPorId?: Record<string, Pictogram>;
   estadoInicial?: EstadoEjecucionTarea;
-  /** El alumno pasa al paso siguiente: el actual queda hecho. */
   onCompletarPaso?: (subtareaId: string) => void;
   onFinalizarTarea: () => void;
-  /** Se está guardando el final de la tarea: evita pulsar dos veces. */
   finalizando?: boolean;
   onCancelar: (estadoActual: EstadoEjecucionTarea) => void;
 }
@@ -71,7 +69,6 @@ export function TareaEnCursoView({
     return pictogramasPorId[pictogramaIdMostrado];
   }, [pictogramaIdMostrado, pictogramasPorId]);
 
-  // HU (subtareas multimedia): contenido de apoyo del paso actual
   const multimediaPaso =
     subtareaActiva?.multimediaUrl && subtareaActiva.multimediaTipo
       ? { url: subtareaActiva.multimediaUrl, tipo: subtareaActiva.multimediaTipo }
@@ -82,7 +79,7 @@ export function TareaEnCursoView({
   const esUltimoPaso = !tieneSubtareas || indiceSubtarea === subtareas.length - 1;
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#F7F4E9] flex flex-col justify-between px-6 py-4 select-none">
+    <div className="h-screen w-screen overflow-hidden bg-fondo flex flex-col justify-between px-6 py-4 select-none">
       <header className="flex items-center justify-between w-full shrink-0 h-20">
         <div className="flex items-center gap-5 min-w-0">
           <img
@@ -99,7 +96,6 @@ export function TareaEnCursoView({
           multimediaPaso ? 'max-w-5xl' : 'max-w-2xl'
         }`}
       >
-        {/* Título de la tarea + Paso X de Y sin recuadro */}
         <div className="space-y-0.5">
           <p className="text-2xl font-bold text-gray-900 truncate">{tarea.titulo}</p>
           {tieneSubtareas && (
@@ -109,20 +105,18 @@ export function TareaEnCursoView({
           )}
         </div>
 
-        {/* Pictograma y, si el paso lo tiene, su foto, vídeo o audio al lado */}
         <div className="flex items-center justify-center gap-5">
           {pictogramaMostrado?.imageUrl ? (
             <img
               src={pictogramaMostrado.imageUrl}
               alt={pictogramaMostrado.name}
-              className="size-pic-principal rounded-2xl object-contain bg-white border-2 border-gray-800 p-3 shadow-xs shrink-0"
+              className="size-pic-principal rounded-2xl object-contain bg-white border-2 border-borde p-3 shadow-xs shrink-0"
             />
           ) : pictogramaMostrado?.name ? (
-            <div className="size-pic-principal rounded-2xl bg-white border-2 border-gray-800 flex items-center justify-center text-xl font-extrabold text-gray-900 px-2 shrink-0">
+            <div className="size-pic-principal rounded-2xl bg-white border-2 border-borde flex items-center justify-center text-xl font-extrabold text-gray-900 px-2 shrink-0">
               {pictogramaMostrado.name}
             </div>
           ) : multimediaPaso ? null : (
-            // Hueco fijo para que no salte el layout entre pasos
             <div className="size-pic-principal shrink-0" aria-hidden="true" />
           )}
           {multimediaPaso && (
@@ -135,7 +129,6 @@ export function TareaEnCursoView({
           )}
         </div>
 
-        {/* Título y descripción del paso */}
         <div className="space-y-0.5 max-w-xl min-h-[60px] flex flex-col justify-center">
           <h2 className="text-3xl font-extrabold text-gray-900 break-words">
             {tituloMostrado}
@@ -145,7 +138,6 @@ export function TareaEnCursoView({
           )}
         </div>
 
-        {/* Tiempo */}
         <div
           aria-label="Tiempo transcurrido"
           className="text-4xl font-mono font-extrabold text-gray-900 tracking-wider"
@@ -153,14 +145,12 @@ export function TareaEnCursoView({
           {formatearCronometro(segundos)}
         </div>
 
-        {/* HU-69: una sola fila de controles con pictograma. Los huecos son fijos
-            para que nunca salte el layout; Siguiente y Finalizar comparten el último. */}
         <div className="flex items-stretch justify-center gap-3 pt-1 w-full">
           <BotonPictograma
             accion="anterior"
             disabled={!mostrarAnterior}
             onClick={() => setIndiceSubtarea((prev) => Math.max(0, prev - 1))}
-            className={`${BOTON} bg-white border-gray-800 ${
+            className={`${BOTON} bg-white border-borde ${
               mostrarAnterior ? 'hover:bg-gray-100' : 'invisible pointer-events-none'
             }`}
           />
@@ -168,7 +158,7 @@ export function TareaEnCursoView({
           <BotonPictograma
             accion={pausada ? 'continuar' : 'pausar'}
             onClick={() => setPausada((prev) => !prev)}
-            className={`${BOTON} bg-[#FBE7B4] hover:bg-[#F5DC9B] border-[#C69738]`}
+            className={`${BOTON} bg-amarillo-pastel hover:opacity-95 border-acento`}
           />
 
           <BotonPictograma
@@ -181,7 +171,7 @@ export function TareaEnCursoView({
                 pausada,
               })
             }
-            className={`${BOTON} bg-[#F2B08A] hover:bg-[#E79E74] border-[#C9855E]`}
+            className={`${BOTON} bg-tarjeta-3 hover:opacity-95 border-tarjeta-3-borde`}
           />
 
           {esUltimoPaso ? (
@@ -190,7 +180,7 @@ export function TareaEnCursoView({
               texto={finalizando ? 'Guardando…' : 'Finalizar'}
               disabled={finalizando}
               onClick={onFinalizarTarea}
-              className={`${BOTON} bg-[#95C2B2] hover:bg-[#7FB3A1] border-[#6A9988]`}
+              className={`${BOTON} bg-tarjeta-2 hover:opacity-95 border-tarjeta-2-borde`}
             />
           ) : (
             <BotonPictograma
@@ -200,7 +190,7 @@ export function TareaEnCursoView({
                 if (subtareaActiva) onCompletarPaso?.(subtareaActiva.id);
                 setIndiceSubtarea((prev) => Math.min(subtareas.length - 1, prev + 1));
               }}
-              className={`${BOTON} bg-white hover:bg-gray-100 border-gray-800`}
+              className={`${BOTON} bg-white hover:bg-gray-100 border-borde`}
             />
           )}
         </div>

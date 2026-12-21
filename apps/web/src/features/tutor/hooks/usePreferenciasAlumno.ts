@@ -8,20 +8,21 @@ import {
 } from '@agenda/shared';
 import { guardarPreferencias, leerPreferencias } from '../../../lib/api/preferences';
 
-type Opciones = Required<UpdateAccessibilityPreferencesRequest>;
-
 type Resultado =
   | { ok: true; datos: AccessibilityPreferences }
   | { ok: false; mensaje: string };
 
 function esPreferencias(datos: unknown, studentId: string): datos is AccessibilityPreferences {
   if (typeof datos !== 'object' || datos === null) return false;
-  const p = datos as AccessibilityPreferences;
+  const p = datos as Record<string, unknown>;
   return (
     p.studentId === studentId &&
-    TEXT_SIZES.includes(p.textSize) &&
-    FONTS.includes(p.font) &&
-    PALETTES.includes(p.palette)
+    typeof p.textSize === 'string' &&
+    (TEXT_SIZES as readonly string[]).includes(p.textSize) &&
+    typeof p.font === 'string' &&
+    (FONTS as readonly string[]).includes(p.font) &&
+    typeof p.palette === 'string' &&
+    (PALETTES as readonly string[]).includes(p.palette)
   );
 }
 
@@ -59,20 +60,24 @@ export function usePreferenciasAlumno(token: string, studentId: string) {
   const [errorGuardado, setErrorGuardado] = useState('');
   const [estado, setEstado] = useState<'inicial' | 'guardando' | 'guardado'>('inicial');
 
+  const alumnoActivo = useRef(studentId);
   const guardadas = useRef<AccessibilityPreferences | null>(null);
   // Las peticiones van de una en una: así el último cambio pulsado es el que queda
   const cola = useRef<Promise<void>>(Promise.resolve());
   const pendientes = useRef(0);
 
   useEffect(() => {
+    alumnoActivo.current = studentId;
+    if (!studentId) return;
+
     let cancelada = false;
     resolver(
       leerPreferencias(token, studentId),
       studentId,
       'No se pudieron cargar las preferencias',
     ).then((r) => {
-      if (cancelada) return;
-      if ('datos' in r) {
+      if (cancelada || alumnoActivo.current !== studentId) return;
+      if (r.ok) {
         guardadas.current = r.datos;
         setPreferencias(r.datos);
         setErrorCarga('');
@@ -86,25 +91,30 @@ export function usePreferenciasAlumno(token: string, studentId: string) {
   }, [token, studentId]);
 
   const guardar = (parche: UpdateAccessibilityPreferencesRequest): void => {
+    if (!studentId) return;
+    const objetivoId = studentId;
+
     setErrorGuardado('');
     setEstado('guardando');
     pendientes.current += 1;
 
     cola.current = cola.current.then(async () => {
       const r = await resolver(
-        guardarPreferencias(token, studentId, parche),
-        studentId,
+        guardarPreferencias(token, objetivoId, parche),
+        objetivoId,
         'No se pudieron guardar los cambios',
       );
       pendientes.current -= 1;
 
-      if ('datos' in r) {
-        guardadas.current = r.datos;
-        setPreferencias(r.datos);
-      } else {
-        setErrorGuardado(r.mensaje);
+      if (alumnoActivo.current === objetivoId) {
+        if (r.ok) {
+          guardadas.current = r.datos;
+          setPreferencias(r.datos);
+        } else {
+          setErrorGuardado(r.mensaje);
+        }
+        if (pendientes.current === 0) setEstado('guardado');
       }
-      if (pendientes.current === 0) setEstado('guardado');
     });
   };
 

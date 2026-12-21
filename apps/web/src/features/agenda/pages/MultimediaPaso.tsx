@@ -8,7 +8,7 @@ interface MultimediaPasoProps {
   titulo: string;
 }
 
-const MARCO = 'rounded-2xl border-2 border-gray-800 bg-white shadow-xs shrink-0';
+const MARCO = 'rounded-2xl border-2 border-borde bg-white shadow-xs shrink-0';
 
 /** Foto, vídeo o audio de apoyo de un paso, a la altura del pictograma principal. */
 export function MultimediaPaso({ url, tipo, titulo }: MultimediaPasoProps) {

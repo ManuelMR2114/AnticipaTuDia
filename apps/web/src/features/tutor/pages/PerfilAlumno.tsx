@@ -130,13 +130,18 @@ const muestraPaleta = (colores: string[], borde: string) => (
 const PALETAS: Opcion<Palette>[] = [
   {
     valor: 'suave',
-    etiqueta: 'Colores suaves',
+    etiqueta: 'Clásico (suave)',
     muestra: muestraPaleta(['#9bbad8', '#95c4b4', '#f3b18f'], 'border-[1.5px] border-[#1a1a1a]'),
   },
   {
-    valor: 'intensa',
-    etiqueta: 'Colores intensos',
-    muestra: muestraPaleta(['#7fb0e0', '#6fd0b0', '#ff9d6e'], ''),
+    valor: 'bosque',
+    etiqueta: 'Bosque',
+    muestra: muestraPaleta(['#7fb0a3', '#d8c37e', '#d99b78'], 'border-[1.5px] border-[#1a1a1a]'),
+  },
+  {
+    valor: 'oceano',
+    etiqueta: 'Océano',
+    muestra: muestraPaleta(['#78b7d0', '#b8a9e3', '#e89b9b'], 'border-[1.5px] border-[#1a1a1a]'),
   },
 ];
 
@@ -177,7 +182,6 @@ function GrupoOpciones<T extends string>({
               className="sr-only"
             />
             <span aria-hidden="true">{opcion.muestra}</span>
-            {/* Marca de selección: que no dependa solo del color del borde */}
             <span
               aria-hidden="true"
               className="absolute -top-3 -right-3 hidden size-7 items-center justify-center rounded-full bg-azul-oscuro text-white group-has-[:checked]:flex"
@@ -325,7 +329,6 @@ function Preferencias({
         </div>
 
         {errorGuardado && <p role="alert" className={claseError}>{errorGuardado}</p>}
-        {/* Siempre montado para que los lectores de pantalla anuncien el cambio */}
         <p role="status" className="min-h-[1.5em] text-nav font-semibold text-azul-oscuro">
           {!errorGuardado && estado === 'guardando' && 'Guardando...'}
           {!errorGuardado && estado === 'guardado' && !hayCambios && 'Cambios guardados'}
@@ -355,7 +358,6 @@ function Preferencias({
 /** HU-60: perfil de un alumno visto por su tutor, con sus preferencias de accesibilidad. */
 export default function PerfilAlumno({ sesion }: PerfilAlumnoProps) {
   const { estudianteId = '' } = useParams();
-  // El nombre sale de la lista del tutor, así también está al recargar la página
   const { alumnos } = useMisAlumnos(sesion);
   const nombre = alumnos.find((a) => a.studentId === estudianteId)?.fullName;
 
@@ -368,7 +370,6 @@ export default function PerfilAlumno({ sesion }: PerfilAlumnoProps) {
         Volver a mis alumnos
       </Link>
       <div className="flex items-center gap-[1.5vw]">
-        {/* HU-67: avatar del alumno junto a su nombre */}
         {estudianteId && (
           <AvatarAlumno studentId={estudianteId} nombre={nombre ?? 'el alumno'} tamano="grande" decorativo />
         )}

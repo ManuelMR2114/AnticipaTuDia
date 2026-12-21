@@ -53,9 +53,9 @@ interface VistaAgendaProps {
 }
 
 const COLORES_TARJETA = [
-  'bg-[#6D9DC5] border-[#4A779D]', // Azul
-  'bg-[#95C2B2] border-[#6A9988]', // Verde agua
-  'bg-[#F2B08A] border-[#C9855E]', // Salmón
+  'bg-tarjeta-1 border-tarjeta-1-borde',
+  'bg-tarjeta-2 border-tarjeta-2-borde',
+  'bg-tarjeta-3 border-tarjeta-3-borde',
 ];
 
 const DIAS_SEMANA_CONFIG = [
@@ -169,13 +169,13 @@ function obtenerClaseBotonDia({
       : 'w-16 h-11 rounded-xl font-bold text-2xl flex items-center justify-center';
 
   if (estaSeleccionado && esHoy) {
-    return `${baseTamano} bg-[#1B365D] text-white border-4 border-[#C69738] ring-2 ring-[#FBE7B4]`;
+    return `${baseTamano} bg-azul-oscuro text-white border-4 border-acento ring-2 ring-amarillo-pastel`;
   }
   if (estaSeleccionado) {
-    return `${baseTamano} bg-[#1B365D] text-white border-2 border-[#1B365D]`;
+    return `${baseTamano} bg-azul-oscuro text-white border-2 border-azul-oscuro`;
   }
   if (esHoy) {
-    return `${baseTamano} bg-[#FBE7B4] text-gray-950 border-4 border-[#C69738] hover:bg-[#F5DC9B]`;
+    return `${baseTamano} bg-amarillo-pastel text-gray-950 border-4 border-acento hover:opacity-90`;
   }
   return `${baseTamano} bg-white text-gray-900 border-2 border-gray-500 hover:bg-gray-100`;
 }
@@ -460,7 +460,7 @@ export function VistaAgenda({
   }
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#F7F4E9] flex flex-col justify-between p-6 select-none">
+    <div className="h-screen w-screen overflow-hidden bg-fondo flex flex-col justify-between p-6 select-none">
       <header className="flex items-center justify-between w-full shrink-0 h-28">
         <div className="flex items-center gap-6">
           <img
@@ -495,7 +495,7 @@ export function VistaAgenda({
               </svg>
               Salir
             </button>
-          )}          
+          )}
           {/* HU-67: el avatar propio del alumno (el mismo que ve su tutor) */}
           {estudianteId && (
             <AvatarAlumno
@@ -533,9 +533,9 @@ export function VistaAgenda({
                   tamano="pequeno"
                   aria-pressed={estaActivo}
                   onClick={() => manejarCambioPeriodo(p)}
-                  className={`px-3 py-1.5 rounded-xl font-bold text-base transition cursor-pointer border-2 [&>img]:rounded-md [&>img]:bg-white ${
+                  className={`anillo-foco px-3 py-1.5 rounded-xl font-bold text-base transition cursor-pointer border-2 [&>img]:rounded-md [&>img]:bg-white ${
                     estaActivo
-                      ? 'bg-[#1B365D] text-white border-[#1B365D]'
+                      ? 'bg-azul-oscuro text-white border-azul-oscuro'
                       : 'bg-white text-gray-800 border-gray-400 hover:bg-gray-100'
                   }`}
                 />
@@ -557,7 +557,7 @@ export function VistaAgenda({
                       key={dia.label}
                       type="button"
                       onClick={() => manejarElegirDiaSemana(dia.label)}
-                      className={`transition cursor-pointer shadow-sm ${obtenerClaseBotonDia({
+                      className={`anillo-foco transition cursor-pointer shadow-sm ${obtenerClaseBotonDia({
                         esHoy,
                         estaSeleccionado: activo,
                         tamano: 'semana',
@@ -612,7 +612,7 @@ export function VistaAgenda({
                         type="button"
                         onClick={() => manejarElegirDiaMes(dia)}
                         aria-label={`Día ${dia}`}
-                        className={`transition cursor-pointer flex items-center justify-center shadow-sm ${obtenerClaseBotonDia({
+                        className={`anillo-foco transition cursor-pointer flex items-center justify-center shadow-sm ${obtenerClaseBotonDia({
                           esHoy,
                           estaSeleccionado: activo,
                           tamano: 'mes',
@@ -671,7 +671,7 @@ export function VistaAgenda({
                       tamano="pequeno"
                       aria-label={`Ver tarea ${tarea.titulo}`}
                       onClick={() => manejarVerTarea(tarea)}
-                      className="w-24 py-1.5 px-2 rounded-2xl border-2 text-gray-900 font-bold text-base shadow-xs transition cursor-pointer active:scale-[0.98] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] border-gray-900 bg-white/95 hover:bg-white"
+                      className="anillo-foco w-24 py-1.5 px-2 rounded-2xl border-2 text-gray-900 font-bold text-base shadow-xs transition cursor-pointer active:scale-[0.98] border-gray-900 bg-white/95 hover:bg-white"
                     />
 
                     {puedeIniciar && (
@@ -681,7 +681,7 @@ export function VistaAgenda({
                         tamano="pequeno"
                         aria-label={`Iniciar tarea ${tarea.titulo}`}
                         onClick={() => setTareaParaComenzar(tarea)}
-                        className="w-28 py-1.5 px-2 rounded-2xl border-4 text-gray-900 font-black text-base shadow-xs transition cursor-pointer active:scale-[0.98] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] border-[#C69738] bg-[#FBE7B4] hover:bg-[#F5DC9B]"
+                        className="anillo-foco w-28 py-1.5 px-2 rounded-2xl border-4 text-gray-900 font-black text-base shadow-xs transition cursor-pointer active:scale-[0.98] border-acento bg-amarillo-pastel hover:opacity-90"
                       />
                     )}
                   </div>
@@ -702,7 +702,7 @@ export function VistaAgenda({
                     orientacion="horizontal"
                     tamano="pequeno"
                     onClick={() => setPaginaActual((p) => Math.max(0, p - 1))}
-                    className="px-4 py-1.5 rounded-xl bg-white border-2 border-gray-800 font-bold text-lg hover:bg-gray-100 cursor-pointer"
+                    className="anillo-foco px-4 py-1.5 rounded-xl bg-white border-2 border-gray-800 font-bold text-lg hover:bg-gray-100 cursor-pointer"
                   />
                 )}
               </div>
@@ -719,7 +719,7 @@ export function VistaAgenda({
                     orientacion="horizontal"
                     tamano="pequeno"
                     onClick={() => setPaginaActual((p) => Math.min(totalPaginas - 1, p + 1))}
-                    className="px-4 py-1.5 rounded-xl bg-white border-2 border-gray-800 font-bold text-lg hover:bg-gray-100 cursor-pointer"
+                    className="anillo-foco px-4 py-1.5 rounded-xl bg-white border-2 border-gray-800 font-bold text-lg hover:bg-gray-100 cursor-pointer"
                   />
                 )}
               </div>
@@ -735,7 +735,7 @@ export function VistaAgenda({
           orientacion="horizontal"
           tamano="pequeno"
           onClick={manejarAnadirTarea}
-          className="px-8 py-2.5 rounded-2xl bg-[#1B365D] hover:bg-[#132744] active:scale-[0.98] text-white text-2xl font-extrabold border-2 border-[#C69738] ring-4 ring-[#FBE7B4] shadow-lg transition cursor-pointer [&>img]:rounded-full [&>img]:bg-[#FBE7B4] [&>img]:p-1"
+          className="anillo-foco px-8 py-2.5 rounded-2xl bg-azul-oscuro hover:opacity-95 active:scale-[0.98] text-white text-2xl font-extrabold border-2 border-acento ring-4 ring-amarillo-pastel shadow-lg transition cursor-pointer [&>img]:rounded-full [&>img]:bg-amarillo-pastel [&>img]:p-1"
         />
         <CreditoArasaac />
       </footer>

@@ -15,8 +15,8 @@ export const FONTS = [
 ] as const;
 export type Font = (typeof FONTS)[number];
 
-// 'suave' es la paleta normal de la app; 'intensa', la del alto contraste.
-export const PALETTES = ['suave', 'intensa'] as const;
+// 3 paletas distintas guardadas en BD/API.
+export const PALETTES = ['suave', 'bosque', 'oceano'] as const;
 export type Palette = (typeof PALETTES)[number];
 
 /** Preferencias de accesibilidad de un alumno (HU-60). */

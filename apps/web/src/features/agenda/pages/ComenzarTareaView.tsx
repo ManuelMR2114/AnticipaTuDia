@@ -16,7 +16,7 @@ export function ComenzarTareaView({
   onMasTarde,
 }: ComenzarTareaViewProps) {
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#F7F4E9] flex flex-col justify-between p-6 select-none">
+    <div className="h-screen w-screen overflow-hidden bg-fondo flex flex-col justify-between p-6 select-none">
       <header className="flex items-center justify-between w-full shrink-0 h-24">
         <div className="flex items-center gap-5 min-w-0">
           <img
@@ -33,10 +33,10 @@ export function ComenzarTareaView({
           <img
             src={pictograma.imageUrl}
             alt={pictograma.name}
-            className="size-pic-principal rounded-2xl object-contain bg-white border-2 border-gray-800 p-3 shadow-xs shrink-0"
+            className="size-pic-principal rounded-2xl object-contain bg-white border-2 border-borde p-3 shadow-xs shrink-0"
           />
         ) : pictograma?.name ? (
-          <div className="size-pic-principal rounded-2xl bg-white border-2 border-gray-800 flex items-center justify-center text-xl font-extrabold text-gray-900 px-2 shrink-0">
+          <div className="size-pic-principal rounded-2xl bg-white border-2 border-borde flex items-center justify-center text-xl font-extrabold text-gray-900 px-2 shrink-0">
             {pictograma.name}
           </div>
         ) : null}
@@ -54,12 +54,12 @@ export function ComenzarTareaView({
           <BotonPictograma
             accion="iniciar"
             onClick={onEmpezar}
-            className="min-w-36 py-2.5 px-5 rounded-2xl active:scale-[0.98] text-white border-2 font-extrabold text-lg shadow-xs transition cursor-pointer bg-[#1B365D] hover:bg-[#132744] border-[#C69738] [&>img]:rounded-lg [&>img]:bg-white"
+            className="anillo-foco min-w-36 py-2.5 px-5 rounded-2xl active:scale-[0.98] text-white border-2 font-extrabold text-lg shadow-xs transition cursor-pointer bg-azul-oscuro hover:opacity-95 border-acento [&>img]:rounded-lg [&>img]:bg-white"
           />
           <BotonPictograma
             accion="masTarde"
             onClick={onMasTarde}
-            className="min-w-36 py-2.5 px-5 rounded-2xl active:scale-[0.98] text-gray-950 border-2 font-extrabold text-lg shadow-xs transition cursor-pointer bg-white hover:bg-gray-100 border-gray-800"
+            className="anillo-foco min-w-36 py-2.5 px-5 rounded-2xl active:scale-[0.98] text-gray-950 border-2 font-extrabold text-lg shadow-xs transition cursor-pointer bg-white hover:bg-gray-100 border-borde"
           />
         </div>
       </main>

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import type { SessionResponse } from '@agenda/shared';
-import type { Pictogram } from '@agenda/shared';
+import type { SessionResponse, Pictogram } from '@agenda/shared';
 import { listarPictogramas } from '../../../lib/api/pictograms';
 import { eliminarTarea } from '../../../lib/api/tasks';
 import { leerEstadoAgenda, rutaAgenda, rutaModificarTarea } from './estadoAgenda';
@@ -9,7 +8,6 @@ import { leerEstadoAgenda, rutaAgenda, rutaModificarTarea } from './estadoAgenda
 interface BorrarTareaPageProps {
   sesion: SessionResponse;
 }
-
 
 export default function BorrarTareaPage({ sesion }: BorrarTareaPageProps) {
   const { estudianteId } = useParams();
@@ -46,7 +44,6 @@ export default function BorrarTareaPage({ sesion }: BorrarTareaPageProps) {
       state: { nombreAlumno: state.nombreAlumno },
     });
 
- 
   const cancelar = () =>
     navigate(rutaModificarTarea(estudianteId ?? ''), {
       replace: true,
@@ -83,14 +80,14 @@ export default function BorrarTareaPage({ sesion }: BorrarTareaPageProps) {
 
   if (!tarea) {
     return (
-      <div className="h-screen w-screen overflow-hidden bg-[#F7F4E9] flex flex-col items-center justify-center gap-4 p-6">
+      <div className="h-screen w-screen overflow-hidden bg-fondo flex flex-col items-center justify-center gap-4 p-6">
         <p role="alert" className="text-2xl font-bold text-gray-800">
           No hay ninguna tarea seleccionada para borrar.
         </p>
         <button
           type="button"
           onClick={volverAAgenda}
-          className="py-2.5 px-6 rounded-xl bg-white hover:bg-gray-100 text-gray-900 border-2 border-gray-800 text-lg font-bold transition cursor-pointer"
+          className="anillo-foco py-2.5 px-6 rounded-xl bg-white hover:bg-gray-100 text-gray-900 border-2 border-borde text-lg font-bold transition cursor-pointer"
         >
           Volver a la agenda
         </button>
@@ -99,7 +96,7 @@ export default function BorrarTareaPage({ sesion }: BorrarTareaPageProps) {
   }
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#F7F4E9] flex flex-col justify-between p-6 select-none">
+    <div className="h-screen w-screen overflow-hidden bg-fondo flex flex-col justify-between p-6 select-none">
       <header className="flex items-center justify-between w-full shrink-0 h-20">
         <div className="flex items-center gap-5 min-w-0">
           <img
@@ -120,10 +117,10 @@ export default function BorrarTareaPage({ sesion }: BorrarTareaPageProps) {
           <img
             src={pictograma.imageUrl}
             alt={pictograma.name}
-            className="size-pic-principal rounded-2xl object-contain bg-white border-2 border-gray-800 p-3 shadow-xs shrink-0"
+            className="size-pic-principal rounded-2xl object-contain bg-white border-2 border-borde p-3 shadow-xs shrink-0"
           />
         ) : pictograma?.name ? (
-          <div className="size-pic-principal rounded-2xl bg-white border-2 border-gray-800 flex items-center justify-center text-xl font-extrabold text-gray-900 px-2 shrink-0">
+          <div className="size-pic-principal rounded-2xl bg-white border-2 border-borde flex items-center justify-center text-xl font-extrabold text-gray-900 px-2 shrink-0">
             {pictograma.name}
           </div>
         ) : null}
@@ -147,7 +144,7 @@ export default function BorrarTareaPage({ sesion }: BorrarTareaPageProps) {
             autoFocus
             disabled={borrando}
             onClick={confirmarBorrado}
-            className="w-full py-2.5 px-6 rounded-xl border-2 border-red-800 bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white text-xl font-extrabold transition cursor-pointer disabled:opacity-50"
+            className="anillo-foco w-full py-2.5 px-6 rounded-xl border-2 border-red-800 bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white text-xl font-extrabold transition cursor-pointer disabled:opacity-50"
           >
             {borrando ? 'Borrando…' : 'Sí, borrar'}
           </button>
@@ -156,7 +153,7 @@ export default function BorrarTareaPage({ sesion }: BorrarTareaPageProps) {
             type="button"
             disabled={borrando}
             onClick={cancelar}
-            className="w-full py-2.5 px-6 rounded-xl bg-white hover:bg-gray-100 active:scale-[0.98] text-gray-900 border-2 border-gray-800 text-lg font-bold transition cursor-pointer disabled:opacity-50"
+            className="anillo-foco w-full py-2.5 px-6 rounded-xl bg-white hover:bg-gray-100 active:scale-[0.98] text-gray-900 border-2 border-borde text-lg font-bold transition cursor-pointer disabled:opacity-50"
           >
             No, volver
           </button>
