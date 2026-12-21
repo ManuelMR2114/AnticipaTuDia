@@ -1,5 +1,7 @@
 import { useLocation, useNavigate } from 'react-router';
 import AvatarAlumno from '../../../components/ui/AvatarAlumno';
+import { Bloque, EsqueletoCarga } from '../../../components/ui/Esqueleto';
+import { ANCHOS_TEXTO } from '../../../components/ui/anchosEsqueleto';
 import type { SessionResponse } from '@agenda/shared';
 import { useMisAlumnos } from '../hooks/useMisAlumnos';
 
@@ -44,7 +46,23 @@ export default function CrearTareasTutor({ sesion }: CrearTareasTutorProps) {
       )}
 
       {cargando ? (
-        <p role="status" className="text-subtitulo italic text-black">Cargando alumnos...</p>
+        // Esqueleto con la forma de la rejilla real: avatar, nombre y botón «Crear tarea»
+        <EsqueletoCarga texto="Cargando alumnos...">
+          <ul className="grid max-w-[900px] grid-cols-1 gap-[1.4vh] sm:grid-cols-2">
+            {[...ANCHOS_TEXTO, ...ANCHOS_TEXTO].slice(0, 6).map((ancho, i) => (
+              <li
+                key={i}
+                className="flex items-center justify-between gap-3 rounded-xl border-[1.5px] border-black/10 px-5 py-3"
+              >
+                <span className="flex min-w-0 flex-1 items-center gap-3 text-[clamp(16px,1.2vw,24px)] font-semibold">
+                  <Bloque className="size-[clamp(40px,3vw,52px)] shrink-0 rounded-xl" />
+                  <Bloque className={`inline-block h-[0.9em] ${ancho}`} />
+                </span>
+                <Bloque className="h-[calc(clamp(14px,1vw,20px)*1.5+1rem+3px)] w-[clamp(100px,8vw,130px)] shrink-0 rounded-xl" />
+              </li>
+            ))}
+          </ul>
+        </EsqueletoCarga>
       ) : error ? (
         <div role="alert" className="rounded-xl border border-red-400 bg-red-100 p-3 text-sm font-medium text-red-700">
           {error}

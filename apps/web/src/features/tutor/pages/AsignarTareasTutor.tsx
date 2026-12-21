@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import AvatarAlumno from '../../../components/ui/AvatarAlumno';
+import { Bloque, EsqueletoCarga } from '../../../components/ui/Esqueleto';
+import { ANCHOS_TEXTO } from '../../../components/ui/anchosEsqueleto';
 import type { AssignTaskRequest, SessionResponse } from '@agenda/shared';
 import { asignarTarea } from '../../../lib/api/tasks';
 import { useMisAlumnos } from '../hooks/useMisAlumnos';
@@ -140,7 +142,25 @@ export default function AsignarTareasTutor({ sesion }: AsignarTareasProps) {
           <legend className={claseLabel}>Alumnos</legend>
 
           {cargando ? (
-            <p role="status" className="text-subtitulo italic text-black">Cargando alumnos...</p>
+            // Esqueleto con la forma real: «Seleccionar todos» y la rejilla de alumnos
+            <EsqueletoCarga texto="Cargando alumnos...">
+              <div className="mb-[1.4vh] flex items-center gap-3 text-[clamp(14px,1vw,20px)] font-semibold">
+                <Bloque className="size-5 rounded" />
+                <Bloque className="inline-block h-[0.9em] w-[clamp(110px,9vw,160px)]" />
+              </div>
+              <ul className="grid grid-cols-1 gap-[1.4vh] sm:grid-cols-2">
+                {ANCHOS_TEXTO.slice(0, 4).map((ancho) => (
+                  <li
+                    key={ancho}
+                    className="flex items-center gap-3 rounded-xl border-[1.5px] border-black/10 px-5 py-3 text-[clamp(16px,1.2vw,24px)] font-semibold"
+                  >
+                    <Bloque className="size-5 shrink-0 rounded" />
+                    <Bloque className="size-[clamp(40px,3vw,52px)] shrink-0 rounded-xl" />
+                    <Bloque className={`inline-block h-[0.9em] ${ancho}`} />
+                  </li>
+                ))}
+              </ul>
+            </EsqueletoCarga>
           ) : errorCarga ? (
             <div role="alert" className="rounded-xl border border-red-400 bg-red-100 p-3 text-sm font-medium text-red-700">
               {errorCarga}
@@ -182,6 +202,11 @@ export default function AsignarTareasTutor({ sesion }: AsignarTareasProps) {
             </div>
           )}
           <label htmlFor="elegir-tarea" className="sr-only">Elegir tarea</label>
+          {cargandoGuardadas ? (
+            <EsqueletoCarga texto="Cargando tareas guardadas…">
+              <Bloque className="h-[clamp(44px,4.6vh,60px)] w-full rounded-xl" />
+            </EsqueletoCarga>
+          ) : (
           <select
             id="elegir-tarea"
             value={tareaId}
@@ -189,7 +214,7 @@ export default function AsignarTareasTutor({ sesion }: AsignarTareasProps) {
             disabled={cargandoGuardadas}
             className={claseInput}
           >
-            <option value="">{cargandoGuardadas ? 'Cargando tareas guardadas…' : 'Elegir tarea…'}</option>
+            <option value="">Elegir tarea…</option>
             {tareasGuardadas.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.title}
@@ -197,6 +222,7 @@ export default function AsignarTareasTutor({ sesion }: AsignarTareasProps) {
             ))}
             <option value={OTRA}>Otra tarea…</option>
           </select>
+          )}
           {!cargandoGuardadas && !errorGuardadas && tareasGuardadas.length === 0 && (
             <p className="mt-[1.2vh] text-[clamp(14px,1vw,20px)] italic text-black">
               Todavía no tienes tareas guardadas: créalas en «Tareas guardadas».

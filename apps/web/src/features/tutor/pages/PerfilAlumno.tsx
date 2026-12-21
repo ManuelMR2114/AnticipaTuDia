@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import type { Font, Palette, SessionResponse, TextSize } from '@agenda/shared';
 import AvatarAlumno from '../../../components/ui/AvatarAlumno';
+import { Bloque, EsqueletoCarga } from '../../../components/ui/Esqueleto';
 import { useMisAlumnos } from '../hooks/useMisAlumnos';
 import { usePreferenciasAlumno } from '../hooks/usePreferenciasAlumno';
 
@@ -228,6 +229,36 @@ function TarjetaMuestra({
 
 const claseError = 'rounded-xl border border-red-400 bg-red-100 p-3 font-medium text-red-700';
 
+/** Esqueleto con la forma real: los tres grupos de opciones y la vista previa. */
+function EsqueletoPreferencias() {
+  const grupos = [
+    { opciones: TAMANOS.length, tarjeta: 'size-20' },
+    { opciones: FUENTES.length, tarjeta: 'size-20' },
+    { opciones: PALETAS.length, tarjeta: 'h-20 w-[160px]' },
+  ];
+  return (
+    <EsqueletoCarga texto="Cargando preferencias...">
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_380px]">
+        <div className="flex flex-col gap-8">
+          {grupos.map((grupo, i) => (
+            <div key={i}>
+              <p className="mb-3 text-tarjeta font-bold">
+                <Bloque className="inline-block h-[0.9em] w-[clamp(140px,12vw,220px)] align-middle" />
+              </p>
+              <div className="flex flex-wrap gap-x-10 gap-y-4">
+                {Array.from({ length: grupo.opciones }, (_, j) => (
+                  <Bloque key={j} className={`${grupo.tarjeta} rounded-2xl`} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <Bloque className="h-[180px] w-full rounded-2xl" />
+      </div>
+    </EsqueletoCarga>
+  );
+}
+
 function Preferencias({
   token,
   estudianteId,
@@ -244,7 +275,7 @@ function Preferencias({
 
   if (errorCarga) return <p role="alert" className={claseError}>{errorCarga}</p>;
   if (!preferencias) {
-    return <p role="status" className="text-subtitulo italic text-black">Cargando preferencias...</p>;
+    return <EsqueletoPreferencias />;
   }
 
   return (

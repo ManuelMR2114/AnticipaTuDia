@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { Bloque, EsqueletoCarga } from '../../../components/ui/Esqueleto';
+import { ANCHOS_TEXTO } from '../../../components/ui/anchosEsqueleto';
 import type { UserSummary, UserRole } from '@agenda/shared';
 
 type RolLista = Extract<UserRole, 'student' | 'tutor' | 'family' | 'specialist' | 'teacher' | 'admin' >;
@@ -26,21 +28,15 @@ interface ListaUsuariosProps {
 
 const FILAS_ESQUELETO = 5;
 
-/** Bloque gris que late suavemente; quieto si el usuario ha pedido reducir el movimiento. */
-function Bloque({ className }: { className: string }) {
-  return <div aria-hidden="true" className={`rounded-lg bg-black/10 motion-safe:animate-pulse ${className}`} />;
-}
-
 function EsqueletoLista() {
   return (
-    <div role="status" aria-busy="true">
-      <span className="sr-only">Cargando usuarios...</span>
+    <EsqueletoCarga texto="Cargando usuarios...">
 
       {/* Buscador: mismas medidas que la etiqueta y el campo reales */}
       <Bloque className="mb-[1.2vh] h-[clamp(22px,1.9vw,36px)] w-[clamp(150px,13vw,260px)]" />
       <Bloque className="mb-[3vh] h-[clamp(44px,4.6vh,60px)] w-full max-w-[520px] rounded-xl" />
 
-      <ul aria-hidden="true" className="flex flex-col gap-[1.4vh]">
+      <ul className="flex flex-col gap-[1.4vh]">
         {Array.from({ length: FILAS_ESQUELETO }, (_, i) => (
           <li
             key={i}
@@ -50,7 +46,7 @@ function EsqueletoLista() {
             <div className="min-w-0 flex-1">
               <p className="text-[clamp(16px,1.2vw,24px)] font-semibold">
                 {/* Anchos distintos por fila para que parezcan nombres reales */}
-                <Bloque className={`inline-block h-[0.9em] align-middle ${['w-[45%]', 'w-[60%]', 'w-[38%]', 'w-[52%]', 'w-[42%]'][i % 5]}`} />
+                <Bloque className={`inline-block h-[0.9em] align-middle ${ANCHOS_TEXTO[i % ANCHOS_TEXTO.length]}`} />
               </p>
               <p className="text-[clamp(13px,0.9vw,18px)]">
                 <Bloque className="inline-block h-[0.9em] w-[30%] align-middle" />
@@ -60,7 +56,7 @@ function EsqueletoLista() {
           </li>
         ))}
       </ul>
-    </div>
+    </EsqueletoCarga>
   );
 }
 

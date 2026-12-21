@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import AvatarAlumno from '../../../components/ui/AvatarAlumno';
+import { Bloque, EsqueletoCarga } from '../../../components/ui/Esqueleto';
+import { ANCHOS_TEXTO } from '../../../components/ui/anchosEsqueleto';
 import type { SessionResponse, Task } from '@agenda/shared';
 import { eliminarTarea, listarAgenda } from '../../../lib/api/tasks';
 import { useMisAlumnos } from '../hooks/useMisAlumnos';
@@ -173,6 +175,10 @@ export default function EliminarTareasTutor({ sesion }: EliminarTareasProps) {
             <div role="alert" className="rounded-xl border border-red-400 bg-red-100 p-3 text-sm font-medium text-red-700">
               {errorAlumnos}
             </div>
+          ) : cargandoAlumnos ? (
+            <EsqueletoCarga texto="Cargando alumnos...">
+              <Bloque className="h-[clamp(44px,4.6vh,60px)] w-full rounded-xl" />
+            </EsqueletoCarga>
           ) : (
             <select
               id="alumno"
@@ -182,11 +188,7 @@ export default function EliminarTareasTutor({ sesion }: EliminarTareasProps) {
               disabled={cargandoAlumnos || ocupado}
             >
               <option value="">
-                {cargandoAlumnos
-                  ? 'Cargando alumnos...'
-                  : alumnos.length === 0
-                    ? 'No tienes alumnos asignados'
-                    : 'Selecciona un alumno'}
+                {alumnos.length === 0 ? 'No tienes alumnos asignados' : 'Selecciona un alumno'}
               </option>
               {alumnos.map((a) => (
                 <option key={a.studentId} value={a.studentId}>
@@ -228,7 +230,27 @@ export default function EliminarTareasTutor({ sesion }: EliminarTareasProps) {
       {!alumnoId ? (
         <p className="text-subtitulo italic text-black">Elige un alumno para ver sus tareas</p>
       ) : cargando ? (
-        <p role="status" className="text-subtitulo italic text-black">Cargando tareas...</p>
+        // Esqueleto con la forma de la lista real: título, hora y estado, y el botón «Eliminar»
+        <EsqueletoCarga texto="Cargando tareas...">
+          <ul className="flex max-w-[900px] flex-col gap-[1.4vh]">
+            {ANCHOS_TEXTO.slice(0, 4).map((ancho) => (
+              <li
+                key={ancho}
+                className="flex items-center justify-between gap-4 rounded-xl border-[1.5px] border-black/10 px-5 py-3"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-[clamp(16px,1.2vw,24px)] font-semibold">
+                    <Bloque className={`inline-block h-[0.9em] align-middle ${ancho}`} />
+                  </p>
+                  <p className="text-[clamp(13px,0.9vw,18px)]">
+                    <Bloque className="inline-block h-[0.9em] w-[25%] align-middle" />
+                  </p>
+                </div>
+                <Bloque className="h-[clamp(36px,4vh,52px)] w-[clamp(90px,7vw,120px)] shrink-0 rounded-xl" />
+              </li>
+            ))}
+          </ul>
+        </EsqueletoCarga>
       ) : errorCarga ? (
         <div role="alert" className="rounded-xl border border-red-400 bg-red-100 p-3 text-sm font-medium text-red-700">
           {errorCarga}

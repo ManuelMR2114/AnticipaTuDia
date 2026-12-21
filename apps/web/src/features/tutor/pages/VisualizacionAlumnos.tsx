@@ -2,6 +2,8 @@ import type { SessionResponse } from '@agenda/shared';
 import { useMisAlumnos } from '../hooks/useMisAlumnos';
 import AvatarAlumno from '../../../components/ui/AvatarAlumno';
 import { Link } from 'react-router';
+import { Bloque, EsqueletoCarga } from '../../../components/ui/Esqueleto';
+import { ANCHOS_TEXTO } from '../../../components/ui/anchosEsqueleto';
 
 interface VisualizacionAlumnosProps {
   // Sesión del tutor
@@ -32,10 +34,29 @@ export default function VisualizacionAlumnos({ sesion }: VisualizacionAlumnosPro
       </div>
 
       {/* Se define los estados que puede tener la pantalla: cargando los alumnos, si hay un error, si no hay alumnos o la lista de alumnos asociados al tutor */}
+      {/* Esqueleto con la forma de la lista real: avatar, nombre y botones */}
       {cargando && (
-        <p role="status" className="text-subtitulo italic text-black">
-          Cargando alumnos...
-        </p>
+        <EsqueletoCarga texto="Cargando alumnos...">
+          <ul className="flex flex-col gap-[1.4vh]">
+            {ANCHOS_TEXTO.slice(0, 4).map((ancho) => (
+              <li
+                key={ancho}
+                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border-[1.5px] border-black/10 px-5 py-4"
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-4">
+                  <Bloque className="size-[clamp(56px,4.2vw,76px)] shrink-0 rounded-2xl" />
+                  <p className="min-w-0 flex-1 text-[clamp(16px,1.2vw,24px)] font-semibold">
+                    <Bloque className={`inline-block h-[0.9em] align-middle ${ancho}`} />
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-3">
+                  {esTutor && <Bloque className="h-[clamp(36px,4vh,52px)] w-[clamp(100px,8vw,140px)] rounded-xl" />}
+                  <Bloque className="h-[clamp(36px,4vh,52px)] w-[clamp(100px,8vw,140px)] rounded-xl" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </EsqueletoCarga>
       )}
 
       {!cargando && error && (

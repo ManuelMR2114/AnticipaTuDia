@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import type { Pictogram, SessionResponse, TaskTemplate } from '@agenda/shared';
 import BotonPictograma from '../../components/ui/BotonPictograma';
+import { Bloque, EsqueletoCarga } from '../../components/ui/Esqueleto';
+import { ANCHOS_TEXTO } from '../../components/ui/anchosEsqueleto';
 import { listarPictogramas } from '../../lib/api/pictograms';
 import { eliminarTareaGuardada } from '../../lib/api/templates';
 import { destinoTrasLogin } from '../auth/destino';
@@ -125,7 +127,33 @@ export default function TareasGuardadasPage({ sesion }: TareasGuardadasPageProps
         )}
 
         {cargando ? (
-          <p role="status" className="text-2xl italic text-gray-800">Cargando tareas guardadas…</p>
+          // Esqueleto con la forma de una página de la lista: pictograma, título, pasos y botones
+          <EsqueletoCarga texto="Cargando tareas guardadas…">
+            <ul className="flex flex-col gap-3">
+              {ANCHOS_TEXTO.slice(0, POR_PAGINA).map((ancho) => (
+                <li
+                  key={ancho}
+                  className="flex items-center justify-between gap-3 px-6 py-3 rounded-2xl border-2 border-[#4A779D]/30 bg-[#6D9DC5]/15"
+                >
+                  <div className="min-w-0 flex flex-1 items-center gap-4">
+                    <Bloque className="size-pic-lista shrink-0 rounded-xl" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-2xl font-bold">
+                        <Bloque className={`inline-block h-[0.9em] align-middle ${ancho}`} />
+                      </p>
+                      <p className="text-lg">
+                        <Bloque className="inline-block h-[0.9em] w-[18%] align-middle" />
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <Bloque className="h-[calc(var(--spacing-pic-lista)+2.5rem)] w-[76px] rounded-2xl" />
+                    <Bloque className="h-[calc(var(--spacing-pic-lista)+2.5rem)] w-[76px] rounded-2xl" />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </EsqueletoCarga>
         ) : error ? (
           <p role="alert" className="rounded-xl border border-red-400 bg-red-100 p-3 text-lg font-medium text-red-700">
             {error}
